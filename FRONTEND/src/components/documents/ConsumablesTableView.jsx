@@ -122,20 +122,6 @@ export default React.memo(function ConsumablesTableView({
               </Text>
             </TouchableOpacity>
           )}
-
-          <TouchableOpacity
-            style={[
-              styles.heroScanBtn,
-              { paddingHorizontal: 14, paddingVertical: 8, gap: 6 }
-            ]}
-            onPress={() => onAddConsumable ? onAddConsumable() : null}
-            title={isPetc ? "Add Office Supplies" : "Add Consumable"}
-          >
-            <Plus size={16} color="#ffffff" />
-            <Text style={styles.heroScanBtnText}>
-              {isPetc ? 'Add Office Supplies' : 'Add Consumable'}
-            </Text>
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -394,36 +380,6 @@ export default React.memo(function ConsumablesTableView({
                 </TouchableOpacity>
               );
             })}
-
-            {/* 4. Summary Totals Footer Row */}
-            <View style={[
-              styles.tableRowHeader,
-              isLight && styles.tableRowHeaderLight,
-              {
-                backgroundColor: isLight ? '#f8fafc' : '#0b1120',
-                borderTopWidth: 2,
-                borderTopColor: isLight ? '#cbd5e1' : '#334155',
-                minHeight: 48
-              }
-            ]}>
-              <View style={{ width: 75 + 105 + 210 + 150 + 125, paddingLeft: 16, justifyContent: 'center' }}>
-                <Text style={{ fontWeight: '800', fontSize: 12, color: isLight ? '#1e293b' : '#f8fafc', letterSpacing: 0.5 }}>
-                  TOTAL INVENTORY ({totalItems} {totalItems === 1 ? 'ITEM' : 'ITEMS'})
-                </Text>
-              </View>
-              <Text style={{ width: 75, textAlign: 'right', paddingRight: 8, fontWeight: '800', fontSize: 13, color: '#f47721' }}>
-                {totalQty}
-              </Text>
-              <View style={{ width: 115 + 115, paddingRight: 8, alignItems: 'flex-end', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8' }}>
-                  GRAND TOTAL:
-                </Text>
-              </View>
-              <Text style={{ width: 130, textAlign: 'right', paddingRight: 14, fontWeight: '800', fontSize: 14, color: '#10b981' }}>
-                ₱{totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </Text>
-              <View style={{ width: 105 }} />
-            </View>
           </View>
         </ScrollView>
       </ScrollView>
