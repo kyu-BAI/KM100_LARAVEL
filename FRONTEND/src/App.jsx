@@ -2115,7 +2115,11 @@ export default function App() {
     }
   };
 
-  const captureCameraSnapshotAndAutoSave = async () => {
+  const captureCameraSnapshotAndAutoSave = async (overrideDataUrl = null) => {
+    if (typeof overrideDataUrl === 'string' && overrideDataUrl.startsWith('data:image')) {
+      await handleProcessReceiptPhoto(overrideDataUrl);
+      return;
+    }
     if (videoRef.current) {
       const maxDim = 900;
       let w = videoRef.current.videoWidth || 900;
