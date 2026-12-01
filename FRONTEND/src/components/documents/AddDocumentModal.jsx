@@ -211,7 +211,7 @@ export default function AddDocumentModal({
           {/* Modal Header */}
           <View style={[styles.modalHeader, isMobile && styles.modalHeaderMobile, isLight && styles.modalHeaderLight]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-              {addMode !== 'options' ? (
+              {addMode !== 'options' && !editingConsumableId ? (
                 <TouchableOpacity
                   onPress={() => {
                     stopCamera();
@@ -241,13 +241,17 @@ export default function AddDocumentModal({
                   {addMode === 'options' && 'Add Document'}
                   {addMode === 'insert' && 'Insert Document from Device'}
                   {addMode === 'scan' && 'Scan Receipt Document'}
-                  {addMode === 'store-consumable' && (consumableEntity === 'PETC' ? 'Add Office Supplies' : 'Add Store Consumable')}
+                  {addMode === 'store-consumable' && (editingConsumableId
+                    ? (consumableEntity === 'PETC' ? 'Edit Office Supply' : 'Edit Store Consumable')
+                    : (consumableEntity === 'PETC' ? 'Add Office Supplies' : 'Add Store Consumable'))}
                 </Text>
                 <Text style={[styles.modalHeaderSub, isMobile && { fontSize: 11 }, isLight && styles.viewerSubtitleLight]} numberOfLines={1}>
                   {addMode === 'options' && (isAnyConsumables ? 'Choose an option to add supplies or documents' : 'Choose one of the two options below to add records')}
                   {addMode === 'insert' && `Target Category: ${activeNav?.label || 'General'}`}
                   {addMode === 'scan' && 'Choose receipt type and capture with camera'}
-                  {addMode === 'store-consumable' && (consumableEntity === 'PETC' ? 'Record office supplies inventory for PETC' : `Record store consumable inventory for ${consumableEntity || 'Store'}`)}
+                  {addMode === 'store-consumable' && (editingConsumableId
+                    ? `Quickly update quantity, stock status, or details for ${consumableEntity || 'PETC'}`
+                    : (consumableEntity === 'PETC' ? 'Record office supplies inventory for PETC' : `Record store consumable inventory for ${consumableEntity || 'Store'}`))}
                 </Text>
               </View>
             </View>
@@ -601,6 +605,47 @@ export default function AddDocumentModal({
                   </View>
                 )}
 
+                {/* Quick Stock Status Bar when Editing */}
+                {editingConsumableId && (
+                  <View style={{ marginBottom: 14 }}>
+                    <Text style={[styles.inputLabel, isLight && styles.inputLabelLight]}>
+                      STOCK INDICATOR *
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                      {['In Stock', 'Low Stock', 'No Stock'].map(st => {
+                        const cur = (consumableStatus || '').toLowerCase();
+                        const isSel = st === 'No Stock' ? (cur.includes('no') || cur.includes('out')) : cur === st.toLowerCase();
+                        const dotColor = st === 'In Stock' ? '#10b981' : st === 'Low Stock' ? '#f97316' : '#ef4444';
+                        return (
+                          <TouchableOpacity
+                            key={st}
+                            onPress={() => setConsumableStatus(st)}
+                            style={{
+                              flex: 1,
+                              minWidth: 100,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 6,
+                              paddingHorizontal: 10,
+                              paddingVertical: 9,
+                              borderRadius: 8,
+                              borderWidth: 1.5,
+                              borderColor: isSel ? dotColor : (isLight ? '#cbd5e1' : '#334155'),
+                              backgroundColor: isSel ? (isLight ? '#ffffff' : '#1e293b') : (isLight ? '#f8fafc' : '#0f172a')
+                            }}
+                          >
+                            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dotColor }} />
+                            <Text style={{ fontSize: 12.5, fontWeight: isSel ? '700' : '600', color: isSel ? dotColor : (isLight ? '#475569' : '#94a3b8') }}>
+                              {st}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+
                 {/* 3. Item No. & Date Row (Columns 1 & 2 from reference) */}
                 <View style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}>
                   <View style={{ flex: 0.8 }}>
@@ -793,9 +838,10 @@ export default function AddDocumentModal({
                     INVENTORY STATUS
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {['In Stock', 'Low Stock', 'Out of Stock'].map(st => {
-                      const isSel = consumableStatus === st;
-                      const dotColor = st === 'In Stock' ? '#10b981' : st === 'Low Stock' ? '#f59e0b' : '#ef4444';
+                    {['In Stock', 'Low Stock', 'No Stock'].map(st => {
+                      const cur = (consumableStatus || '').toLowerCase();
+                      const isSel = st === 'No Stock' ? (cur.includes('no') || cur.includes('out')) : cur === st.toLowerCase();
+                      const dotColor = st === 'In Stock' ? '#10b981' : st === 'Low Stock' ? '#f97316' : '#ef4444';
                       return (
                         <TouchableOpacity
                           key={st}

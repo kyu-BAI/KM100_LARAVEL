@@ -237,10 +237,16 @@ export default React.memo(function ConsumablesTableView({
               const particulars = item.title || preview.particulars || item.fileName?.replace(/\.item$/i, '') || '-';
               const supplier = item.supplier || preview.supplier || (item.establishment && item.establishment !== item.entity ? item.establishment : '') || '-';
               const orSiNo = item.orSiNo || preview.orSiNo || preview.or_si_no || '-';
-              const qty = parseFloat(item.quantity) || parseFloat(preview.quantity) || 1;
+              const rawQty = item.quantity ?? preview.quantity ?? 1;
+              const qty = isNaN(parseFloat(rawQty)) ? 1 : parseFloat(rawQty);
               const unitMeasure = item.unit || preview.unitMeasure || 'pcs';
               const amount = parseFloat(item.amount) || parseFloat(preview.amount) || 0;
               const unitCost = parseFloat(item.unitCost) || parseFloat(preview.unitCost) || (qty > 0 && amount > 0 ? (amount / qty) : 0);
+              const rawStatus = (item.status || preview.status || (qty <= 0 ? 'No Stock' : 'In Stock')).toLowerCase();
+              const isNoStock = rawStatus.includes('out') || rawStatus.includes('no') || qty <= 0;
+              const isLowStock = !isNoStock && rawStatus.includes('low');
+              const stockColor = isNoStock ? '#ef4444' : isLowStock ? '#f97316' : '#10b981';
+              const stockLabel = isNoStock ? 'No Stock' : isLowStock ? 'Low Stock' : 'In Stock';
 
               return (
                 <TouchableOpacity
@@ -272,13 +278,31 @@ export default React.memo(function ConsumablesTableView({
                     {dateVal}
                   </Text>
 
-                  {/* 3. Particulars */}
+                  {/* 3. Particulars + Stock Indicator */}
                   <View style={{ flex: 2, minWidth: 210, flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10 }}>
-                    <Package size={15} color="#f47721" />
+                    <View style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: stockColor,
+                      flexShrink: 0
+                    }} title={stockLabel} />
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.td, { fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc', fontSize: 13 }]} numberOfLines={1}>
-                        {particulars}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={[styles.td, { fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc', fontSize: 13, flexShrink: 1 }]} numberOfLines={1}>
+                          {particulars}
+                        </Text>
+                        <View style={{
+                          paddingHorizontal: 6,
+                          paddingVertical: 1.5,
+                          borderRadius: 999,
+                          backgroundColor: isNoStock ? 'rgba(239,68,68,0.12)' : isLowStock ? 'rgba(249,115,22,0.12)' : 'rgba(16,185,129,0.12)'
+                        }}>
+                          <Text style={{ fontSize: 10, fontWeight: '700', color: stockColor }}>
+                            {stockLabel}
+                          </Text>
+                        </View>
+                      </View>
                       {item.notes ? (
                         <Text style={{ fontSize: 10, color: isLight ? '#64748b' : '#94a3b8' }} numberOfLines={1}>
                           {item.notes}

@@ -140,7 +140,15 @@ export default React.memo(function DocumentTableView({
           {item.amount > 0 ? `₱${parseFloat(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
         </Text>
         <View style={[styles.td, { width: 130, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-          <View style={[styles.statusDot, { backgroundColor: (isConsumable || item.status === 'Verified') ? '#10b981' : '#f59e0b' }]} />
+          {(() => {
+            const st = (item.status || (isConsumable ? 'In Stock' : 'Verified')).toLowerCase();
+            const dotCol = (st.includes('out') || st.includes('no'))
+              ? '#ef4444'
+              : (st.includes('low') || (!isConsumable && st !== 'verified' && !st.includes('verified') && st !== 'recorded'))
+                ? '#f97316'
+                : '#10b981';
+            return <View style={[styles.statusDot, { backgroundColor: dotCol }]} />;
+          })()}
           <Text style={[styles.statusText, isLight && styles.statusTextLight]}>
             {item.status || (isConsumable ? 'In Stock' : 'Verified')}
           </Text>
