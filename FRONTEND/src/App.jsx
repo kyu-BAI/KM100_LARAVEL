@@ -1947,6 +1947,103 @@ export default function App() {
         }
       };
 
+      // Dedicated Consumables Receipt Path: expand extracted line items into 9-column Consumables rows
+      if (selectedReceiptType?.category === 'Consumables') {
+        const recordEntity = selectedReceiptType.entity || 'PETC';
+        const subCategoryName = recordEntity === 'PETC' ? 'Office supplies' : 'Store Consumables';
+        const subId = recordEntity === 'PETC'
+          ? 'petc-office-supplies'
+          : recordEntity.toLowerCase().includes('red')
+            ? 'red-goose-store-consumables'
+            : 'knoah-mari-store-consumables';
+
+        const lineItemsToSave = (Array.isArray(ocrLineItems) && ocrLineItems.length > 0)
+          ? ocrLineItems.filter(li => (li?.name || '').trim())
+          : [{ qty: '1', unit: 'pcs', name: description || receiptTitle, unitPrice: amt, amount: amt }];
+
+        const existingCount = items.filter(i =>
+          (i.category === 'Consumables' || i.categoryId === 'consumables') &&
+          (i.entity || '').toLowerCase() === recordEntity.toLowerCase()
+        ).length;
+
+        const createdMapped = [];
+        for (let idx = 0; idx < lineItemsToSave.length; idx++) {
+          const li = lineItemsToSave[idx];
+          const itemName = (li.name || description || 'Supply Item').trim();
+          const numQty = parseFloat(li.qty) || 1;
+          const unitMeasure = (li.unit || 'pcs').trim();
+          const numAmount = parseFloat(li.amount) || (numQty * (parseFloat(li.unitPrice) || 0)) || amt || 0;
+          const numUnitCost = parseFloat(li.unitPrice) || (numQty > 0 && numAmount > 0 ? Math.round((numAmount / numQty) * 100) / 100 : 0);
+          const itemNoVal = String(existingCount + idx + 1);
+          const itemId = `CNS-${Date.now()}-${idx + 1}`;
+
+          const previewData = {
+            itemNo: itemNoVal,
+            particulars: itemName,
+            supplier: establishment,
+            orSiNo: refCode,
+            date: receiptDate,
+            quantity: numQty,
+            unitMeasure,
+            unitCost: numUnitCost,
+            amount: numAmount,
+            establishment: recordEntity,
+            category: `Consumables > ${subCategoryName}`,
+            notes: `Scanned from receipt (${refCode})`,
+            status: 'In Stock',
+          };
+
+          const cnsRecord = {
+            id: itemId,
+            table: 'consumables_receipts',
+            file_name: `${itemName}.item`,
+            title: itemName,
+            establishment,
+            receipt_date: receiptDate,
+            category: 'Consumables',
+            category_id: 'consumables',
+            sub_category: subCategoryName,
+            sub_category_id: subId,
+            entity: recordEntity,
+            year: targetYear,
+            month: targetMonth,
+            amount: numAmount,
+            quantity: numQty,
+            unit: unitMeasure,
+            status: 'In Stock',
+            file_format: 'ITEM',
+            file_size: '1 KB',
+            file_path: idx === 0 ? capturedReceiptPhoto : null,
+            description: `OR/SI: ${refCode} | Supplier: ${establishment} | ${itemName} (${numQty} ${unitMeasure} @ ₱${numUnitCost})`,
+            notes: `Supplier: ${establishment} | OR/SI No: ${refCode}`,
+            preview_data: previewData,
+          };
+
+          const res = await backend.createReceipt(cnsRecord, 'consumables_receipts');
+          if (res?.error) {
+            throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save scanned consumable');
+          }
+
+          const mapped = mapFromDb(cnsRecord, 'consumables_receipts');
+          mapped.previewData = previewData;
+          mapped.supplier = establishment;
+          mapped.orSiNo = refCode;
+          mapped.unitCost = numUnitCost;
+          mapped.itemNo = itemNoVal;
+          createdMapped.push(mapped);
+        }
+
+        setItems(prev => {
+          const next = [...createdMapped, ...prev];
+          saveCachedItems(next, currentUser);
+          return next;
+        });
+
+        closeAddModal();
+        showNotice(`Scanned & saved ${createdMapped.length} ${createdMapped.length === 1 ? 'item' : 'items'} to ${subCategoryName}!`);
+        return;
+      }
+
       // 1. Direct Laravel MySQL API upsert to dedicated receipt table (e.g. petc_sales_receipts, knoah_mari_expense_receipts)
       const targetTable = selectedReceiptType.tableName;
       if (targetTable && targetTable !== 'inventory_items') {

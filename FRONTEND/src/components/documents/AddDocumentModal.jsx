@@ -507,7 +507,7 @@ export default function AddDocumentModal({
                   borderWidth: 1,
                   borderColor: isLight ? '#cbd5e1' : '#334155',
                   backgroundColor: isLight ? '#f1f5f9' : '#0f172a',
-                  marginBottom: 16
+                  marginBottom: 14
                 }}>
                   <Package size={16} color="#f59e0b" />
                   <Text style={{ fontSize: 12.5, color: isLight ? '#475569' : '#94a3b8' }}>
@@ -516,6 +516,90 @@ export default function AddDocumentModal({
                     </Text>
                   </Text>
                 </View>
+
+                {/* Quick Scan Supplies Receipt Trigger */}
+                {!editingConsumableId && (
+                  <View style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    padding: 12,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: isLight ? '#fed7aa' : 'rgba(244, 119, 33, 0.35)',
+                    backgroundColor: isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.1)',
+                    marginBottom: 16
+                  }}>
+                    <View style={{ flex: 1, minWidth: 180 }}>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: isLight ? '#9a3412' : '#fdba74' }}>
+                        Have a supplies receipt?
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: isLight ? '#c2410c' : '#fed7aa' }}>
+                        Scan or upload the receipt to auto-extract items into the table.
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          const targetId = consumableEntity === 'PETC'
+                            ? 'consumables-petc-office'
+                            : consumableEntity?.toLowerCase().includes('red')
+                              ? 'consumables-red-goose-store'
+                              : 'consumables-knoah-mari-store';
+                          const match = RECEIPT_TYPES.find(r => r.id === targetId);
+                          if (match && setSelectedReceiptType) setSelectedReceiptType(match);
+                          setAddMode('scan');
+                          if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+                            startCamera('environment');
+                          } else {
+                            setTimeout(() => document.getElementById('mobileCameraInput')?.click(), 50);
+                          }
+                        }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingHorizontal: 10,
+                          paddingVertical: 7,
+                          borderRadius: 6,
+                          backgroundColor: '#f47721'
+                        }}
+                      >
+                        <Camera size={14} color="#ffffff" />
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#ffffff' }}>Scan Receipt</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          const targetId = consumableEntity === 'PETC'
+                            ? 'consumables-petc-office'
+                            : consumableEntity?.toLowerCase().includes('red')
+                              ? 'consumables-red-goose-store'
+                              : 'consumables-knoah-mari-store';
+                          const match = RECEIPT_TYPES.find(r => r.id === targetId);
+                          if (match && setSelectedReceiptType) setSelectedReceiptType(match);
+                          setAddMode('scan');
+                          setTimeout(() => document.getElementById('receiptPhotoUploadInput')?.click(), 50);
+                        }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingHorizontal: 10,
+                          paddingVertical: 7,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          borderColor: isLight ? '#f47721' : '#fb923c',
+                          backgroundColor: isLight ? '#ffffff' : '#1e293b'
+                        }}
+                      >
+                        <UploadCloud size={14} color="#f47721" />
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#f47721' }}>Upload</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
 
                 {/* 3. Item No. & Date Row (Columns 1 & 2 from reference) */}
                 <View style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}>
@@ -798,7 +882,8 @@ export default function AddDocumentModal({
                 </Text>
                 <View style={styles.receiptTypeGrid}>
                   {RECEIPT_TYPES.filter(rt => {
-                    if (rt.id === 'consumables-petc-office' || rt.id === 'consumables-knoah-mari-store' || rt.id === 'consumables-red-goose-store') return false;
+                    if (!isAnyConsumables && (rt.id === 'consumables-petc-office' || rt.id === 'consumables-knoah-mari-store' || rt.id === 'consumables-red-goose-store')) return false;
+                    if (isAnyConsumables && rt.category !== 'Consumables') return false;
                     if (rt.category === 'Sales' || rt.category === 'Income') return false;
                     if (isAdmin || hasAllBranchesScope) return true;
                     if (isKnoahEmployee) return rt.entity === 'Knoah Mari' || rt.id.includes('knoah');
