@@ -335,7 +335,7 @@ export default function AuthPortalView({
                 </Text>
               </View>
               <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', lineHeight: 15 }}>
-                Enter credentials of an active administrator (e.g. admin@km100.ph / Admin123!) to authorize this new admin:
+                Enter credentials of an active administrator to authorize this new admin:
               </Text>
               <View style={styles.authInputGroup}>
                 <Text style={[styles.authLabel, isLight && styles.authLabelLight, { fontSize: 10 }]}>EXISTING ADMIN EMAIL</Text>

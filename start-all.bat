@@ -1,7 +1,7 @@
 @echo off
-title KM100 MacroSync Launcher
+title KM100 Launcher
 echo ========================================================
-echo   Launching KM100 MacroSync (Backend + Frontend)
+echo   Launching KM100 (Backend + Frontend)
 echo ========================================================
 start "KM100 Backend (Port 8000)" "%~dp0start-backend.bat"
 start "KM100 Frontend (Port 3000)" "%~dp0start-frontend.bat"
