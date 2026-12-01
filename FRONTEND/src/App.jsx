@@ -1755,11 +1755,7 @@ export default function App() {
 
       const hasReceiptData = Boolean((parsedEst.length >= 2) || (parsedAmt > 0) || (parsedOr.length >= 2));
       if (!hasReceiptData) {
-        setIsOcrProcessing(false);
-        setIsOcrVerifiedView(false);
-        setOcrValidationError('Unable to detect any valid receipt data (establishment, amount, or invoice number). Please take a clearer photo of an official receipt.');
-        showNotice('Scan Rejected: No receipt data found in photo.');
-        return;
+        showNotice('Receipt captured! Could not auto-read all fields — please verify or fill in the details below.');
       }
 
       // Valid receipt detected! Clear any validation error and proceed to review

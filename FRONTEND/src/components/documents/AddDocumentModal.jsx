@@ -1926,11 +1926,25 @@ export default function AddDocumentModal({
                           backgroundColor: '#000'
                         }}
                       />
-                      <View style={styles.cameraOverlayFrame}>
-                        <View style={styles.scannerCornerTL} />
-                        <View style={styles.scannerCornerTR} />
-                        <View style={styles.scannerCornerBL} />
-                        <View style={styles.scannerCornerBR} />
+                      <View style={[
+                        styles.cameraOverlayFrame,
+                        isMobile && {
+                          position: 'absolute',
+                          top: 12,
+                          bottom: 12,
+                          left: 14,
+                          right: 14,
+                          width: undefined,
+                          height: undefined,
+                          borderWidth: 2,
+                          borderColor: 'rgba(34, 197, 94, 0.55)',
+                          borderRadius: 12
+                        }
+                      ]}>
+                        <View style={[styles.scannerCornerTL, isMobile && { width: 34, height: 34, borderTopWidth: 4, borderLeftWidth: 4, borderColor: '#22c55e' }]} />
+                        <View style={[styles.scannerCornerTR, isMobile && { width: 34, height: 34, borderTopWidth: 4, borderRightWidth: 4, borderColor: '#22c55e' }]} />
+                        <View style={[styles.scannerCornerBL, isMobile && { width: 34, height: 34, borderBottomWidth: 4, borderLeftWidth: 4, borderColor: '#22c55e' }]} />
+                        <View style={[styles.scannerCornerBR, isMobile && { width: 34, height: 34, borderBottomWidth: 4, borderRightWidth: 4, borderColor: '#22c55e' }]} />
                         <Text style={styles.scannerGuideText}>
                           {receiptLengthMode === 'long'
                             ? `Long Receipt: Shoot top-to-bottom (${longReceiptShots.length} captured)`
