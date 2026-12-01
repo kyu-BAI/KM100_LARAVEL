@@ -196,6 +196,10 @@ export default function App() {
 
   // Tree expansion state
   const [expandedNodes, setExpandedNodes] = useState({
+    'est-petc': true,
+    'est-knoah': true,
+    'est-redgoose': true,
+    'est-stc': true,
     'sales': true,
     'income': true,
     'petc-sales': true,

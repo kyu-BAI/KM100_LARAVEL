@@ -176,775 +176,412 @@ export default React.memo(function SidebarDirectory({
 
               <View style={styles.separator} />
 
-              {/* 2. SALES */}
-              {(isAdmin || isPetcEmployee || isKnoahEmployee || isRedGooseEmployee || isSalesIncomeEmployee || hasAllBranchesScope) && (
-              <View style={styles.categoryBlock}>
-                <View
-                  style={[
-                    styles.treeItem,
-                    (activeNav.type === 'sales' || activeNav.type === 'petc-sales') && !activeNav.subCategory && styles.treeItemActive,
-                    { justifyContent: 'space-between' }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onPress={() => {
-                      setActiveNav({
-                        type: 'sales',
-                        year: null,
-                        month: null,
-                        subCategory: null,
-                        label: 'Sales'
-                      });
-                    }}
-                  >
-                    <TouchableOpacity onPress={() => toggleNode('sales')} style={styles.iconToggle}>
-                      {expandedNodes['sales'] ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#94a3b8" />}
-                    </TouchableOpacity>
-                    <Folder size={17} color="#34d399" />
-                    <Text style={[styles.treeCategoryTitle, (activeNav.type === 'sales' || activeNav.type === 'petc-sales') && styles.treeTextActive]} numberOfLines={1}>
-                      SALES
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
+              {[
+                {
+                  key: 'est-petc',
+                  name: 'PETC',
+                  visible: isAdmin || hasAllBranchesScope || isPetcEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
+                  tables: [
+                    {
+                      show: isAdmin || hasAllBranchesScope || isPetcEmployee || isSalesIncomeEmployee,
                       type: 'sales',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'Sales'
-                    })}
-                    title="Export Sales to Excel (.xlsx)"
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-                </View>
-
-                {expandedNodes['sales'] && (
-                  <View style={styles.treeChildren}>
-                    {[
-                      { id: 'sales-2026-petc', label: 'Sales 2026 (PETC)' },
-                      { id: 'red-goose-sales-2026', label: 'Red Goose Sales 2026' },
-                      { id: 'knoah-mari-sales-2026', label: 'Knoah Mari Sales 2026' },
-                    ]
-                    .filter(branch => {
-                      if (isAdmin || hasAllBranchesScope || isSalesIncomeEmployee) return true;
-                      if (isKnoahEmployee) return branch.id.includes('knoah');
-                      if (isRedGooseEmployee) return branch.id.includes('red-goose');
-                      if (isPetcEmployee) return branch.id.includes('petc');
-                      return false;
-                    })
-                    .map(branch => (
-                      <TouchableOpacity
-                        key={branch.id}
-                        style={[styles.treeSubItem, activeNav.subCategory === branch.id && styles.treeItemActive]}
-                        onPress={() => {
-                          setActiveNav({
-                            type: 'sales',
-                            year: null,
-                            month: null,
-                            subCategory: branch.id,
-                            label: `Sales > ${branch.label}`
-                          });
-                        }}
-                      >
-                        <ChevronRight size={12} color="#94a3b8" />
-                        <Text style={[styles.treeSubText, activeNav.subCategory === branch.id && styles.treeTextActive]} numberOfLines={1}>
-                          {branch.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
-              )}
-
-              {/* 3. INCOME */}
-              {(isAdmin || isPetcEmployee || isKnoahEmployee || isRedGooseEmployee || isSalesIncomeEmployee || hasAllBranchesScope) && (
-              <View style={styles.categoryBlock}>
-                <View
-                  style={[
-                    styles.treeItem,
-                    (activeNav.type === 'income' || activeNav.type === 'petc-income') && !activeNav.subCategory && styles.treeItemActive,
-                    { justifyContent: 'space-between' }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onPress={() => {
-                      setActiveNav({
-                        type: 'income',
-                        year: null,
-                        month: null,
-                        subCategory: null,
-                        label: 'Income'
-                      });
-                    }}
-                  >
-                    <TouchableOpacity onPress={() => toggleNode('income')} style={styles.iconToggle}>
-                      {expandedNodes['income'] ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#94a3b8" />}
-                    </TouchableOpacity>
-                    <Folder size={17} color="#60a5fa" />
-                    <Text style={[styles.treeCategoryTitle, (activeNav.type === 'income' || activeNav.type === 'petc-income') && styles.treeTextActive]} numberOfLines={1}>
-                      INCOME
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
+                      subCategory: 'sales-2026-petc',
+                      title: 'Sales',
+                      label: 'PETC > Sales 2026',
+                      color: '#34d399',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isPetcEmployee || isSalesIncomeEmployee,
                       type: 'income',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'Income'
-                    })}
-                    title="Export Income to Excel (.xlsx)"
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-                </View>
-
-                {expandedNodes['income'] && (
-                  <View style={styles.treeChildren}>
-                    {[
-                      { id: 'income-2026-petc', label: 'Income 2026 (PETC)' },
-                      { id: 'red-goose-income-2026', label: 'Red Goose Income 2026' },
-                      { id: 'knoah-mari-income-2026', label: 'Knoah Mari Income 2026' },
-                    ]
-                    .filter(branch => {
-                      if (isAdmin || hasAllBranchesScope || isSalesIncomeEmployee) return true;
-                      if (isKnoahEmployee) return branch.id.includes('knoah');
-                      if (isRedGooseEmployee) return branch.id.includes('red-goose');
-                      if (isPetcEmployee) return branch.id.includes('petc');
-                      return false;
-                    })
-                    .map(branch => (
-                      <TouchableOpacity
-                        key={branch.id}
-                        style={[styles.treeSubItem, activeNav.subCategory === branch.id && styles.treeItemActive]}
-                        onPress={() => {
-                          setActiveNav({
-                            type: 'income',
-                            year: null,
-                            month: null,
-                            subCategory: branch.id,
-                            label: `Income > ${branch.label}`
-                          });
-                        }}
-                      >
-                        <ChevronRight size={12} color="#94a3b8" />
-                        <Text style={[styles.treeSubText, activeNav.subCategory === branch.id && styles.treeTextActive]} numberOfLines={1}>
-                          {branch.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
-              )}
-
-              {/* 4. EXPENSES */}
-              <View style={styles.categoryBlock}>
-                <View
-                  style={[
-                    styles.treeItem,
-                    activeNav.type === 'expenses' && !activeNav.subCategory && styles.treeItemActive,
-                    { justifyContent: 'space-between' }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onPress={() => {
-                      setActiveNav({
-                        type: 'expenses',
-                        year: null,
-                        month: null,
-                        subCategory: null,
-                        label: 'Expenses'
-                      });
-                    }}
-                  >
-                    <TouchableOpacity onPress={() => toggleNode('expenses')} style={styles.iconToggle}>
-                      {expandedNodes['expenses'] ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#94a3b8" />}
-                    </TouchableOpacity>
-                    <Folder size={17} color="#f87171" />
-                    <Text style={[styles.treeCategoryTitle, activeNav.type === 'expenses' && styles.treeTextActive]} numberOfLines={1}>
-                      EXPENSES
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
+                      subCategory: 'income-2026-petc',
+                      title: 'Income',
+                      label: 'PETC > Income 2026',
+                      color: '#60a5fa',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isPetcEmployee,
                       type: 'expenses',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'Expenses'
-                    })}
-                    title="Export Expenses to Excel (.xlsx)"
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-                </View>
-
-                {expandedNodes['expenses'] && (
-                  <View style={styles.treeChildren}>
-                    {[
-                      { id: 'expenses-2026-petc', label: 'Expenses 2026 (PETC)' },
-                      { id: 'red-goose-2026', label: 'Red Goose Expenses 2026' },
-                      { id: 'knoah-mari-2026', label: 'Knoah Mari Expenses 2026' },
-                    ]
-                    .filter(branch => {
-                      if (isAdmin || hasAllBranchesScope) return true;
-                      if (isKnoahEmployee) return branch.id === 'knoah-mari-2026';
-                      if (isRedGooseEmployee) return branch.id === 'red-goose-2026';
-                      if (isPetcEmployee) return branch.id === 'expenses-2026-petc';
-                      return false;
-                    })
-                    .map(branch => (
-                      <TouchableOpacity
-                        key={branch.id}
-                        style={[styles.treeSubItem, activeNav.subCategory === branch.id && styles.treeItemActive]}
-                        onPress={() => {
-                          setActiveNav({
-                            type: 'expenses',
-                            year: null,
-                            month: null,
-                            subCategory: branch.id,
-                            label: `Expenses > ${branch.label}`
-                          });
-                        }}
-                      >
-                        <ChevronRight size={12} color="#94a3b8" />
-                        <Text style={[styles.treeSubText, activeNav.subCategory === branch.id && styles.treeTextActive]} numberOfLines={1}>
-                          {branch.label}
+                      subCategory: 'expenses-2026-petc',
+                      title: 'Expenses',
+                      label: 'PETC > Expenses 2026',
+                      color: '#f87171',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isPetcEmployee || isConsumablesEmployee,
+                      type: 'consumables',
+                      subCategory: 'petc-office-supplies',
+                      title: 'Consumables (Office Supplies)',
+                      label: 'PETC > Office supplies',
+                      color: '#fbbf24',
+                      icon: Package,
+                    },
+                    {
+                      show: isAdmin,
+                      type: 'vouchers',
+                      subCategory: 'vouchers-petc',
+                      title: 'Vouchers',
+                      label: 'PETC > Vouchers',
+                      color: '#a78bfa',
+                      icon: FileCheck,
+                    },
+                  ],
+                  hasInsurance: isAdmin || hasAllBranchesScope || isPetcEmployee,
+                },
+                {
+                  key: 'est-knoah',
+                  name: 'KNOAH MARI',
+                  visible: isAdmin || hasAllBranchesScope || isKnoahEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
+                  tables: [
+                    {
+                      show: isAdmin || hasAllBranchesScope || isKnoahEmployee || isSalesIncomeEmployee,
+                      type: 'sales',
+                      subCategory: 'knoah-mari-sales-2026',
+                      title: 'Sales',
+                      label: 'Knoah Mari > Sales 2026',
+                      color: '#34d399',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isKnoahEmployee || isSalesIncomeEmployee,
+                      type: 'income',
+                      subCategory: 'knoah-mari-income-2026',
+                      title: 'Income',
+                      label: 'Knoah Mari > Income 2026',
+                      color: '#60a5fa',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isKnoahEmployee,
+                      type: 'expenses',
+                      subCategory: 'knoah-mari-2026',
+                      title: 'Expenses',
+                      label: 'Knoah Mari > Expenses 2026',
+                      color: '#f87171',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isKnoahEmployee || isConsumablesEmployee,
+                      type: 'consumables',
+                      subCategory: 'knoah-mari-store-consumables',
+                      title: 'Consumables',
+                      label: 'Knoah Mari > Store Consumables',
+                      color: '#fbbf24',
+                      icon: Package,
+                    },
+                    {
+                      show: isAdmin,
+                      type: 'vouchers',
+                      subCategory: 'vouchers-knoah-mari',
+                      title: 'Vouchers',
+                      label: 'Knoah Mari > Vouchers',
+                      color: '#a78bfa',
+                      icon: FileCheck,
+                    },
+                  ],
+                },
+                {
+                  key: 'est-redgoose',
+                  name: 'RED GOOSE',
+                  visible: isAdmin || hasAllBranchesScope || isRedGooseEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
+                  tables: [
+                    {
+                      show: isAdmin || hasAllBranchesScope || isRedGooseEmployee || isSalesIncomeEmployee,
+                      type: 'sales',
+                      subCategory: 'red-goose-sales-2026',
+                      title: 'Sales',
+                      label: 'Red Goose > Sales 2026',
+                      color: '#34d399',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isRedGooseEmployee || isSalesIncomeEmployee,
+                      type: 'income',
+                      subCategory: 'red-goose-income-2026',
+                      title: 'Income',
+                      label: 'Red Goose > Income 2026',
+                      color: '#60a5fa',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isRedGooseEmployee,
+                      type: 'expenses',
+                      subCategory: 'red-goose-2026',
+                      title: 'Expenses',
+                      label: 'Red Goose > Expenses 2026',
+                      color: '#f87171',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isRedGooseEmployee || isConsumablesEmployee,
+                      type: 'consumables',
+                      subCategory: 'red-goose-store-consumables',
+                      title: 'Consumables',
+                      label: 'Red Goose > Store Consumables',
+                      color: '#fbbf24',
+                      icon: Package,
+                    },
+                    {
+                      show: isAdmin,
+                      type: 'vouchers',
+                      subCategory: 'vouchers-red-goose',
+                      title: 'Vouchers',
+                      label: 'Red Goose > Vouchers',
+                      color: '#a78bfa',
+                      icon: FileCheck,
+                    },
+                  ],
+                },
+                {
+                  key: 'est-stc',
+                  name: 'STC',
+                  visible: isAdmin,
+                  tables: [
+                    {
+                      show: isAdmin,
+                      type: 'vouchers',
+                      subCategory: 'vouchers-stc',
+                      title: 'Vouchers',
+                      label: 'STC > Vouchers',
+                      color: '#a78bfa',
+                      icon: FileCheck,
+                    },
+                  ],
+                },
+              ]
+                .filter(est => est.visible)
+                .map(est => (
+                  <View key={est.key} style={styles.categoryBlock}>
+                    <TouchableOpacity
+                      style={[styles.treeItem, { justifyContent: 'space-between' }]}
+                      onPress={() => toggleNode(est.key)}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                        {expandedNodes[est.key]
+                          ? <ChevronDown size={15} color="#94a3b8" />
+                          : <ChevronRight size={15} color="#94a3b8" />}
+                        <Building2 size={17} color="#f47721" />
+                        <Text style={styles.treeCategoryTitle} numberOfLines={1}>
+                          {est.name}
                         </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
+                      </View>
+                    </TouchableOpacity>
 
-              {/* 5. CONSUMABLES */}
-              {(isAdmin || isConsumablesEmployee || isPetcEmployee || isKnoahEmployee || isRedGooseEmployee || hasAllBranchesScope) && (
-              <View style={styles.categoryBlock}>
-                <View
-                  style={[
-                    styles.treeItem,
-                    activeNav.type === 'consumables' && !activeNav.subCategory && styles.treeItemActive,
-                    { justifyContent: 'space-between' }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onPress={() => {
-                      setActiveNav({
+                    {expandedNodes[est.key] && (
+                      <View style={styles.treeChildren}>
+                        {est.tables
+                          .filter(t => t.show)
+                          .map(table => {
+                            const IconComp = table.icon;
+                            const isActive = activeNav.type === table.type && activeNav.subCategory === table.subCategory;
+                            return (
+                              <View
+                                key={table.subCategory}
+                                style={[
+                                  styles.treeSubItem,
+                                  isActive && styles.treeItemActive,
+                                  { justifyContent: 'space-between' }
+                                ]}
+                              >
+                                <TouchableOpacity
+                                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
+                                  onPress={() => {
+                                    setActiveNav({
+                                      type: table.type,
+                                      year: null,
+                                      month: null,
+                                      subCategory: table.subCategory,
+                                      label: table.label
+                                    });
+                                  }}
+                                >
+                                  <IconComp size={14} color={table.color} />
+                                  <Text style={[styles.treeSubText, isActive && styles.treeTextActive]} numberOfLines={1}>
+                                    {table.title}
+                                  </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                  style={styles.treeFolderExportBtn}
+                                  onPress={() => exportFolderToExcel({
+                                    type: table.type,
+                                    year: null,
+                                    month: null,
+                                    subCategory: table.subCategory,
+                                    label: table.label
+                                  })}
+                                  title={`Export ${table.label} to Excel (.xlsx)`}
+                                >
+                                  <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
+                                </TouchableOpacity>
+                              </View>
+                            );
+                          })}
+
+                        {est.hasInsurance && (
+                          <View>
+                            <View
+                              style={[
+                                styles.treeSubItem,
+                                activeNav.type === 'petc-insurance' && !activeNav.year && styles.treeItemActive,
+                                { justifyContent: 'space-between' }
+                              ]}
+                            >
+                              <TouchableOpacity
+                                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
+                                onPress={() => {
+                                  setActiveNav({
+                                    type: 'petc-insurance',
+                                    year: null,
+                                    month: null,
+                                    subCategory: null,
+                                    label: 'PETC > Insurance'
+                                  });
+                                }}
+                              >
+                                <TouchableOpacity onPress={() => toggleNode('petc-insurance')} style={styles.iconToggle}>
+                                  {expandedNodes['petc-insurance']
+                                    ? <ChevronDown size={13} color="#94a3b8" />
+                                    : <ChevronRight size={13} color="#94a3b8" />}
+                                </TouchableOpacity>
+                                <ShieldCheck size={14} color="#2dd4bf" />
+                                <Text style={[styles.treeSubText, activeNav.type === 'petc-insurance' && styles.treeTextActive]} numberOfLines={1}>
+                                  Insurance
+                                </Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                style={styles.treeFolderExportBtn}
+                                onPress={() => exportFolderToExcel({
+                                  type: 'petc-insurance',
+                                  year: null,
+                                  month: null,
+                                  subCategory: null,
+                                  label: 'PETC > Insurance'
+                                })}
+                                title="Export PETC Insurance to Excel (.xlsx)"
+                              >
+                                <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
+                              </TouchableOpacity>
+                            </View>
+
+                            {expandedNodes['petc-insurance'] && (
+                              <View style={{ paddingLeft: 18 }}>
+                                {['2026', '2027'].map(yr => {
+                                  const yrKey = `petc-insurance-${yr}`;
+                                  return (
+                                    <View key={yr}>
+                                      <TouchableOpacity
+                                        style={[
+                                          styles.treeSubItem,
+                                          activeNav.type === 'petc-insurance' && activeNav.year === yr && !activeNav.month && styles.treeItemActive
+                                        ]}
+                                        onPress={() => {
+                                          setActiveNav({
+                                            type: 'petc-insurance',
+                                            year: yr,
+                                            month: null,
+                                            subCategory: null,
+                                            label: `PETC > Insurance > ${yr}`
+                                          });
+                                        }}
+                                      >
+                                        <TouchableOpacity onPress={() => toggleNode(yrKey)} style={styles.iconToggle}>
+                                          {expandedNodes[yrKey]
+                                            ? <ChevronDown size={13} color="#64748b" />
+                                            : <ChevronRight size={13} color="#64748b" />}
+                                        </TouchableOpacity>
+                                        <Calendar size={13} color="#2dd4bf" />
+                                        <Text style={[styles.treeSubText, activeNav.type === 'petc-insurance' && activeNav.year === yr && styles.treeTextActive]} numberOfLines={1}>
+                                          {yr}
+                                        </Text>
+                                      </TouchableOpacity>
+
+                                      {expandedNodes[yrKey] && (
+                                        <View style={styles.monthPillRow}>
+                                          {months.map(m => (
+                                            <TouchableOpacity
+                                              key={`ins-${yr}-${m}`}
+                                              style={[
+                                                styles.monthMiniPill,
+                                                activeNav.type === 'petc-insurance' && activeNav.year === yr && activeNav.month === m && styles.monthMiniPillActive
+                                              ]}
+                                              onPress={() => {
+                                                setActiveNav({
+                                                  type: 'petc-insurance',
+                                                  year: yr,
+                                                  month: m,
+                                                  subCategory: null,
+                                                  label: `PETC > Insurance > ${yr} > ${m}`
+                                                });
+                                              }}
+                                            >
+                                              <Text
+                                                style={[
+                                                  styles.monthMiniPillText,
+                                                  activeNav.type === 'petc-insurance' && activeNav.year === yr && activeNav.month === m && styles.monthMiniPillTextActive
+                                                ]}
+                                              >
+                                                {m}
+                                              </Text>
+                                            </TouchableOpacity>
+                                          ))}
+                                        </View>
+                                      )}
+                                    </View>
+                                  );
+                                })}
+                              </View>
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                ))}
+
+              {/* Combined All Supplies (Consumables across all branches) */}
+              {(isAdmin || hasAllBranchesScope) && (
+                <View style={styles.categoryBlock}>
+                  <View
+                    style={[
+                      styles.treeItem,
+                      activeNav.type === 'consumables' && activeNav.subCategory === 'all-supplies' && styles.treeItemActive,
+                      { justifyContent: 'space-between' }
+                    ]}
+                  >
+                    <TouchableOpacity
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
+                      onPress={() => {
+                        setActiveNav({
+                          type: 'consumables',
+                          year: null,
+                          month: null,
+                          subCategory: 'all-supplies',
+                          label: 'Consumables > All Supplies'
+                        });
+                      }}
+                    >
+                      <Package size={17} color="#fbbf24" />
+                      <Text style={[styles.treeCategoryTitle, activeNav.type === 'consumables' && activeNav.subCategory === 'all-supplies' && styles.treeTextActive]} numberOfLines={1}>
+                        ALL SUPPLIES
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.treeFolderExportBtn}
+                      onPress={() => exportFolderToExcel({
                         type: 'consumables',
                         year: null,
                         month: null,
-                        subCategory: null,
-                        label: 'Consumables'
-                      });
-                    }}
-                  >
-                    <TouchableOpacity onPress={() => toggleNode('consumables')} style={styles.iconToggle}>
-                      {expandedNodes['consumables'] ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#94a3b8" />}
-                    </TouchableOpacity>
-                    <Package size={17} color="#fbbf24" />
-                    <Text style={[styles.treeCategoryTitle, activeNav.type === 'consumables' && !activeNav.subCategory && styles.treeTextActive]} numberOfLines={1}>
-                      CONSUMABLES
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
-                      type: 'consumables',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'Consumables'
-                    })}
-                    title="Export Consumables to Excel (.xlsx)"
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-                </View>
-
-                {expandedNodes['consumables'] && (
-                  <View style={styles.treeChildren}>
-                    {/* PETC Dropdown */}
-                    {(isAdmin || isPetcEmployee || isConsumablesEmployee || hasAllBranchesScope) && (
-                      <View style={{ marginBottom: 3 }}>
-                        <View
-                          style={[
-                            styles.treeSubItem,
-                            (activeNav.type === 'consumables' && activeNav.subCategory === 'consumables-petc') && styles.treeItemActive,
-                            { justifyContent: 'space-between' }
-                          ]}
-                        >
-                          <TouchableOpacity
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                            onPress={() => {
-                              setActiveNav({
-                                type: 'consumables',
-                                year: null,
-                                month: null,
-                                subCategory: 'consumables-petc',
-                                label: 'Consumables > PETC'
-                              });
-                            }}
-                          >
-                            <TouchableOpacity onPress={() => toggleNode('consumables-petc')} style={styles.iconToggle}>
-                              {expandedNodes['consumables-petc'] ? <ChevronDown size={13} color="#94a3b8" /> : <ChevronRight size={13} color="#94a3b8" />}
-                            </TouchableOpacity>
-                            <Building2 size={14} color={isLight ? '#f47721' : '#f47721'} />
-                            <Text style={[styles.treeSubText, (activeNav.subCategory === 'consumables-petc' || activeNav.subCategory === 'petc-office-supplies') && styles.treeTextActive, { fontWeight: '600' }]} numberOfLines={1}>
-                              PETC
-                            </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={styles.treeFolderExportBtn}
-                            onPress={() => exportFolderToExcel({
-                              type: 'consumables',
-                              year: null,
-                              month: null,
-                              subCategory: 'consumables-petc',
-                              label: 'Consumables > PETC'
-                            })}
-                            title="Export PETC Consumables to Excel (.xlsx)"
-                          >
-                            <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
-                          </TouchableOpacity>
-                        </View>
-
-                        {expandedNodes['consumables-petc'] && (
-                          <View style={{ paddingLeft: 22, marginTop: 1 }}>
-                            <TouchableOpacity
-                              style={[
-                                styles.treeSubItem,
-                                activeNav.subCategory === 'petc-office-supplies' && styles.treeItemActive
-                              ]}
-                              onPress={() => {
-                                setActiveNav({
-                                  type: 'consumables',
-                                  year: null,
-                                  month: null,
-                                  subCategory: 'petc-office-supplies',
-                                  label: 'Consumables > PETC > Office supplies'
-                                });
-                              }}
-                            >
-                              <ChevronRight size={11} color="#94a3b8" />
-                              <Text style={[styles.treeSubText, activeNav.subCategory === 'petc-office-supplies' && styles.treeTextActive]} numberOfLines={1}>
-                                Office supplies
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        )}
-                      </View>
-                    )}
-
-                    {/* Knoah Mari Dropdown */}
-                    {(isAdmin || isKnoahEmployee || isConsumablesEmployee || hasAllBranchesScope) && (
-                      <View style={{ marginBottom: 3 }}>
-                        <View
-                          style={[
-                            styles.treeSubItem,
-                            (activeNav.type === 'consumables' && activeNav.subCategory === 'consumables-knoah-mari') && styles.treeItemActive,
-                            { justifyContent: 'space-between' }
-                          ]}
-                        >
-                          <TouchableOpacity
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                            onPress={() => {
-                              setActiveNav({
-                                type: 'consumables',
-                                year: null,
-                                month: null,
-                                subCategory: 'consumables-knoah-mari',
-                                label: 'Consumables > Knoah Mari'
-                              });
-                            }}
-                          >
-                            <TouchableOpacity onPress={() => toggleNode('consumables-knoah')} style={styles.iconToggle}>
-                              {expandedNodes['consumables-knoah'] ? <ChevronDown size={13} color="#94a3b8" /> : <ChevronRight size={13} color="#94a3b8" />}
-                            </TouchableOpacity>
-                            <Building2 size={14} color={isLight ? '#f47721' : '#f47721'} />
-                            <Text style={[styles.treeSubText, (activeNav.subCategory === 'consumables-knoah-mari' || activeNav.subCategory === 'knoah-mari-store-consumables') && styles.treeTextActive, { fontWeight: '600' }]} numberOfLines={1}>
-                              Knoah Mari
-                            </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={styles.treeFolderExportBtn}
-                            onPress={() => exportFolderToExcel({
-                              type: 'consumables',
-                              year: null,
-                              month: null,
-                              subCategory: 'consumables-knoah-mari',
-                              label: 'Consumables > Knoah Mari'
-                            })}
-                            title="Export Knoah Mari Consumables to Excel (.xlsx)"
-                          >
-                            <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
-                          </TouchableOpacity>
-                        </View>
-
-                        {expandedNodes['consumables-knoah'] && (
-                          <View style={{ paddingLeft: 22, marginTop: 1 }}>
-                            <TouchableOpacity
-                              style={[
-                                styles.treeSubItem,
-                                activeNav.subCategory === 'knoah-mari-store-consumables' && styles.treeItemActive
-                              ]}
-                              onPress={() => {
-                                setActiveNav({
-                                  type: 'consumables',
-                                  year: null,
-                                  month: null,
-                                  subCategory: 'knoah-mari-store-consumables',
-                                  label: 'Consumables > Knoah Mari > Store Consumables'
-                                });
-                              }}
-                            >
-                              <ChevronRight size={11} color="#94a3b8" />
-                              <Text style={[styles.treeSubText, activeNav.subCategory === 'knoah-mari-store-consumables' && styles.treeTextActive]} numberOfLines={1}>
-                                Store Consumables
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        )}
-                      </View>
-                    )}
-
-                    {/* Red Goose Dropdown */}
-                    {(isAdmin || isRedGooseEmployee || isConsumablesEmployee || hasAllBranchesScope) && (
-                      <View style={{ marginBottom: 3 }}>
-                        <View
-                          style={[
-                            styles.treeSubItem,
-                            (activeNav.type === 'consumables' && activeNav.subCategory === 'consumables-red-goose') && styles.treeItemActive,
-                            { justifyContent: 'space-between' }
-                          ]}
-                        >
-                          <TouchableOpacity
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                            onPress={() => {
-                              setActiveNav({
-                                type: 'consumables',
-                                year: null,
-                                month: null,
-                                subCategory: 'consumables-red-goose',
-                                label: 'Consumables > Red Goose'
-                              });
-                            }}
-                          >
-                            <TouchableOpacity onPress={() => toggleNode('consumables-redgoose')} style={styles.iconToggle}>
-                              {expandedNodes['consumables-redgoose'] ? <ChevronDown size={13} color="#94a3b8" /> : <ChevronRight size={13} color="#94a3b8" />}
-                            </TouchableOpacity>
-                            <Building2 size={14} color={isLight ? '#f47721' : '#f47721'} />
-                            <Text style={[styles.treeSubText, (activeNav.subCategory === 'consumables-red-goose' || activeNav.subCategory === 'red-goose-store-consumables') && styles.treeTextActive, { fontWeight: '600' }]} numberOfLines={1}>
-                              Red Goose
-                            </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={styles.treeFolderExportBtn}
-                            onPress={() => exportFolderToExcel({
-                              type: 'consumables',
-                              year: null,
-                              month: null,
-                              subCategory: 'consumables-red-goose',
-                              label: 'Consumables > Red Goose'
-                            })}
-                            title="Export Red Goose Consumables to Excel (.xlsx)"
-                          >
-                            <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
-                          </TouchableOpacity>
-                        </View>
-
-                        {expandedNodes['consumables-redgoose'] && (
-                          <View style={{ paddingLeft: 22, marginTop: 1 }}>
-                            <TouchableOpacity
-                              style={[
-                                styles.treeSubItem,
-                                activeNav.subCategory === 'red-goose-store-consumables' && styles.treeItemActive
-                              ]}
-                              onPress={() => {
-                                setActiveNav({
-                                  type: 'consumables',
-                                  year: null,
-
-                                  month: null,
-                                  subCategory: 'red-goose-store-consumables',
-                                  label: 'Consumables > Red Goose > Store Consumables'
-                                });
-                              }}
-                            >
-                              <ChevronRight size={11} color="#94a3b8" />
-                              <Text style={[styles.treeSubText, activeNav.subCategory === 'red-goose-store-consumables' && styles.treeTextActive]} numberOfLines={1}>
-                                Store Consumables
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        )}
-                      </View>
-                    )}
-
-                    {/* All Supplies (Combined View) */}
-                    {(isAdmin || hasAllBranchesScope) && (
-                      <TouchableOpacity
-                        style={[
-                          styles.treeSubItem,
-                          (activeNav.type === 'consumables' && activeNav.subCategory === 'all-supplies') && styles.treeItemActive,
-                          { marginTop: 4, borderTopWidth: 1, borderTopColor: isLight ? '#f1f5f9' : '#1e293b', paddingTop: 6 }
-                        ]}
-                        onPress={() => {
-                          setActiveNav({
-                            type: 'consumables',
-                            year: null,
-                            month: null,
-                            subCategory: 'all-supplies',
-                            label: 'Consumables > All Supplies'
-                          });
-                        }}
-                      >
-                        <ChevronRight size={11} color="#94a3b8" />
-                        <Text
-                          style={[
-                            styles.treeSubText,
-                            (activeNav.type === 'consumables' && activeNav.subCategory === 'all-supplies') && styles.treeTextActive,
-                            { fontWeight: '600' }
-                          ]}
-                          numberOfLines={1}
-                        >
-                          All Supplies
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
-              </View>
-              )}
-
-              {/* 6. VOUCHERS */}
-              {isAdmin && (
-              <View style={styles.categoryBlock}>
-                <View
-                  style={[
-                    styles.treeItem,
-                    activeNav.type === 'vouchers' && !activeNav.subCategory && styles.treeItemActive,
-                    { justifyContent: 'space-between' }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onPress={() => {
-                      setActiveNav({
-                        type: 'vouchers',
-                        year: null,
-                        month: null,
-                        subCategory: null,
-                        label: 'Vouchers'
-                      });
-                    }}
-                  >
-                    <TouchableOpacity onPress={() => toggleNode('vouchers')} style={styles.iconToggle}>
-                      {expandedNodes['vouchers'] ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#94a3b8" />}
-                    </TouchableOpacity>
-                    <FileCheck size={17} color="#a78bfa" />
-                    <Text style={[styles.treeCategoryTitle, activeNav.type === 'vouchers' && styles.treeTextActive]} numberOfLines={1}>
-                      VOUCHERS
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
-                      type: 'vouchers',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'Vouchers'
-                    })}
-                    title="Export Vouchers to Excel (.xlsx)"
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-                </View>
-
-                {expandedNodes['vouchers'] && (
-                  <View style={styles.treeChildren}>
-                    {[
-                      { id: 'vouchers-petc', label: 'PETC' },
-                      { id: 'vouchers-stc', label: 'STC' },
-                      { id: 'vouchers-knoah-mari', label: 'Knoah Mari' },
-                      { id: 'vouchers-red-goose', label: 'Red Goose' }
-                    ].map(branch => (
-                      <TouchableOpacity
-                        key={branch.id}
-                        style={[styles.treeSubItem, activeNav.subCategory === branch.id && styles.treeItemActive]}
-                        onPress={() => {
-                          setActiveNav({
-                            type: 'vouchers',
-                            year: null,
-                            month: null,
-                            subCategory: branch.id,
-                            label: `Vouchers > ${branch.label}`
-                          });
-                        }}
-                      >
-                        <ChevronRight size={12} color="#94a3b8" />
-                        <Text style={[styles.treeSubText, activeNav.subCategory === branch.id && styles.treeTextActive]} numberOfLines={1}>
-                          {branch.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
-
-              )}
-
-              {/* 7. PETC INSURANCE */}
-              {(isAdmin || isPetcEmployee || hasAllBranchesScope) && (
-              <View style={styles.categoryBlock}>
-                <View
-                  style={[
-                    styles.treeItem,
-                    activeNav.type === 'petc-insurance' && !activeNav.year && styles.treeItemActive,
-                    { justifyContent: 'space-between' }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onPress={() => {
-                      setActiveNav({
-                        type: 'petc-insurance',
-                        year: null,
-                        month: null,
-                        subCategory: null,
-                        label: 'PETC Insurance'
-                      });
-                    }}
-                  >
-                    <TouchableOpacity onPress={() => toggleNode('petc-insurance')} style={styles.iconToggle}>
-                      {expandedNodes['petc-insurance'] ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#94a3b8" />}
-                    </TouchableOpacity>
-                    <ShieldCheck size={17} color="#2dd4bf" />
-                    <Text style={[styles.treeCategoryTitle, activeNav.type === 'petc-insurance' && styles.treeTextActive]} numberOfLines={1}>
-                      PETC INSURANCE
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
-                      type: 'petc-insurance',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'PETC Insurance'
-                    })}
-                    title="Export PETC Insurance to Excel (.xlsx)"
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-                </View>
-
-                {expandedNodes['petc-insurance'] && (
-                  <View style={styles.treeChildren}>
-                    {/* 2026 */}
-                    <TouchableOpacity
-                      style={[styles.treeSubItem, activeNav.type === 'petc-insurance' && activeNav.year === '2026' && !activeNav.month && styles.treeItemActive]}
-                      onPress={() => {
-                        setActiveNav({
-                          type: 'petc-insurance',
-                          year: '2026',
-                          month: null,
-                          subCategory: null,
-                          label: 'PETC Insurance > 2026'
-                        });
-                      }}
+                        subCategory: 'all-supplies',
+                        label: 'Consumables > All Supplies'
+                      })}
+                      title="Export All Supplies to Excel (.xlsx)"
                     >
-                      <TouchableOpacity onPress={() => toggleNode('petc-insurance-2026')} style={styles.iconToggle}>
-                        {expandedNodes['petc-insurance-2026'] ? <ChevronDown size={13} color="#64748b" /> : <ChevronRight size={13} color="#64748b" />}
-                      </TouchableOpacity>
-                      <Calendar size={14} color="#2dd4bf" />
-                      <Text style={[styles.treeSubText, activeNav.type === 'petc-insurance' && activeNav.year === '2026' && styles.treeTextActive]} numberOfLines={1}>
-                        2026
-                      </Text>
+                      <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
                     </TouchableOpacity>
-
-                    {expandedNodes['petc-insurance-2026'] && (
-                      <View style={styles.monthPillRow}>
-                        {months.map(m => (
-                          <TouchableOpacity
-                            key={`ins-26-${m}`}
-                            style={[styles.monthMiniPill, activeNav.type === 'petc-insurance' && activeNav.year === '2026' && activeNav.month === m && styles.monthMiniPillActive]}
-                            onPress={() => {
-                              setActiveNav({
-                                type: 'petc-insurance',
-                                year: '2026',
-                                month: m,
-                                subCategory: null,
-                                label: `PETC Insurance > 2026 > ${m}`
-                              });
-                            }}
-                          >
-                            <Text style={[styles.monthMiniPillText, activeNav.type === 'petc-insurance' && activeNav.year === '2026' && activeNav.month === m && styles.monthMiniPillTextActive]}>
-                              {m}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    )}
-
-                    {/* 2027 */}
-                    <TouchableOpacity
-                      style={[styles.treeSubItem, activeNav.type === 'petc-insurance' && activeNav.year === '2027' && !activeNav.month && styles.treeItemActive]}
-                      onPress={() => {
-                        setActiveNav({
-                          type: 'petc-insurance',
-                          year: '2027',
-                          month: null,
-                          subCategory: null,
-                          label: 'PETC Insurance > 2027'
-                        });
-                      }}
-                    >
-                      <TouchableOpacity onPress={() => toggleNode('petc-insurance-2027')} style={styles.iconToggle}>
-                        {expandedNodes['petc-insurance-2027'] ? <ChevronDown size={13} color="#64748b" /> : <ChevronRight size={13} color="#64748b" />}
-                      </TouchableOpacity>
-                      <Calendar size={14} color="#2dd4bf" />
-                      <Text style={[styles.treeSubText, activeNav.type === 'petc-insurance' && activeNav.year === '2027' && styles.treeTextActive]} numberOfLines={1}>
-                        2027
-                      </Text>
-                    </TouchableOpacity>
-
-                    {expandedNodes['petc-insurance-2027'] && (
-                      <View style={styles.monthPillRow}>
-                        {months.map(m => (
-                          <TouchableOpacity
-                            key={`ins-27-${m}`}
-                            style={[styles.monthMiniPill, activeNav.type === 'petc-insurance' && activeNav.year === '2027' && activeNav.month === m && styles.monthMiniPillActive]}
-                            onPress={() => {
-                              setActiveNav({
-                                type: 'petc-insurance',
-                                year: '2027',
-                                month: m,
-                                subCategory: null,
-                                label: `PETC Insurance > 2027 > ${m}`
-                              });
-                            }}
-                          >
-                            <Text style={[styles.monthMiniPillText, activeNav.type === 'petc-insurance' && activeNav.year === '2027' && activeNav.month === m && styles.monthMiniPillTextActive]}>
-                              {m}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    )}
                   </View>
-                )}
-              </View>
+                </View>
               )}
             </ScrollView>
 
