@@ -61,9 +61,40 @@ export default function DocumentViewerModal({
     }
   }, [isImageMaximized, isModalMaximized]);
 
-  const receiptImageUri = (viewItem?.filePath?.startsWith('data:image') || viewItem?.filePath?.startsWith('http') || viewItem?.filePath?.startsWith('blob:'))
+  const rawReceiptImageUri = (viewItem?.filePath?.startsWith('data:image') || viewItem?.filePath?.startsWith('http') || viewItem?.filePath?.startsWith('blob:'))
     ? viewItem.filePath
     : viewItem?.previewData?.image;
+
+  const [resolvedImageUri, setResolvedImageUri] = useState(rawReceiptImageUri || '');
+
+  useEffect(() => {
+    let objectUrl = null;
+    if (!rawReceiptImageUri) {
+      setResolvedImageUri('');
+      return;
+    }
+    if (!rawReceiptImageUri.startsWith('http')) {
+      setResolvedImageUri(rawReceiptImageUri);
+      return;
+    }
+    let cancelled = false;
+    fetch(rawReceiptImageUri, { headers: { 'ngrok-skip-browser-warning': 'true' } })
+      .then(res => res.ok ? res.blob() : Promise.reject(new Error('Image fetch failed')))
+      .then(blob => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setResolvedImageUri(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setResolvedImageUri(rawReceiptImageUri);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [rawReceiptImageUri]);
+
+  const receiptImageUri = resolvedImageUri;
 
   const handleZoomIn = () => setZoomLevel(prev => Math.min(3, +(prev + 0.25).toFixed(2)));
   const handleZoomOut = () => setZoomLevel(prev => Math.max(0.5, +(prev - 0.25).toFixed(2)));
