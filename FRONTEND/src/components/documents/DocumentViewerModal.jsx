@@ -83,6 +83,7 @@ export default function DocumentViewerModal({
   };
 
   const isConsumable = viewItem?.category === 'Consumables' || viewItem?.subCategory?.includes('Store Consumables');
+  const isSalesOrIncome = viewItem?.category === 'Sales' || viewItem?.category === 'Income';
   const displayTitle = isConsumable ? (viewItem?.title || viewItem?.fileName?.replace(/\.item$/i, '')) : viewItem?.fileName;
 
   return (
@@ -198,13 +199,19 @@ export default function DocumentViewerModal({
                   </Text>
                 </View>
                 <View style={styles.viewerStatBox}>
-                  <Text style={styles.viewerStatLabel}>{isConsumable ? 'DATE RECORDED' : 'DATE SCANNED'}</Text>
+                  <Text style={styles.viewerStatLabel}>{(isConsumable || isSalesOrIncome) ? 'DATE RECORDED' : 'DATE SCANNED'}</Text>
                   <Text style={styles.viewerStatValue}>
                     {viewItem?.receiptDate || viewItem?.scannedDate || viewItem?.createdAt || '-'}
                   </Text>
                 </View>
                 <View style={styles.viewerStatBox}>
-                  <Text style={styles.viewerStatLabel}>{isConsumable ? 'QUANTITY & UNIT' : 'RECEIPT DATE (ISSUED)'}</Text>
+                  <Text style={styles.viewerStatLabel}>
+                    {isConsumable
+                      ? 'QUANTITY & UNIT'
+                      : isSalesOrIncome
+                        ? (viewItem?.category === 'Sales' ? 'SALES DATE' : 'INCOME DATE')
+                        : 'RECEIPT DATE (ISSUED)'}
+                  </Text>
                   <Text style={styles.viewerStatValue}>
                     {isConsumable
                       ? `${viewItem?.quantity || 1} ${viewItem?.unit || 'pcs'}`
