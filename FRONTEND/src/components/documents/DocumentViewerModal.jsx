@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../../services/api';
 import { View, Text, Modal, TouchableOpacity, ScrollView, Image } from 'react-native';
 import {
   FileSpreadsheet,
@@ -61,9 +62,16 @@ export default function DocumentViewerModal({
     }
   }, [isImageMaximized, isModalMaximized]);
 
-  const rawReceiptImageUri = (viewItem?.filePath?.startsWith('data:image') || viewItem?.filePath?.startsWith('http') || viewItem?.filePath?.startsWith('blob:'))
+  const backendOrigin = (API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
+  const rawUriCandidate = (viewItem?.filePath?.startsWith('data:image') || viewItem?.filePath?.startsWith('http') || viewItem?.filePath?.startsWith('blob:') || viewItem?.filePath?.startsWith('/storage/'))
     ? viewItem.filePath
     : viewItem?.previewData?.image;
+
+  const rawReceiptImageUri = rawUriCandidate
+    ? rawUriCandidate
+        .replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, backendOrigin)
+        .replace(/^\/storage\//, `${backendOrigin}/storage/`)
+    : '';
 
   const [resolvedImageUri, setResolvedImageUri] = useState(rawReceiptImageUri || '');
 
