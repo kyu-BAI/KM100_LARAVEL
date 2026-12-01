@@ -1846,21 +1846,33 @@ export default function AddDocumentModal({
                     </View>
                   </View>
                 ) : cameraActive ? (
-                  /* Live Camera Viewfinder with Scanner Frame */
-                  <View style={styles.cameraContainer}>
+                  /* Live Camera Viewfinder with Scanner Frame (Full-screen on mobile) */
+                  <View style={isMobile ? {
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 9999,
+                    backgroundColor: '#000000',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between'
+                  } : styles.cameraContainer}>
                     {/* Short vs Long Receipt Mode Selector */}
                     <View style={{
                       flexDirection: 'row',
-                      backgroundColor: isLight ? '#e2e8f0' : '#0f172a',
-                      borderRadius: 8,
-                      padding: 3,
-                      marginBottom: 8,
-                      gap: 4
+                      backgroundColor: isMobile ? 'rgba(15, 23, 42, 0.85)' : (isLight ? '#e2e8f0' : '#0f172a'),
+                      borderRadius: isMobile ? 0 : 8,
+                      padding: isMobile ? 8 : 3,
+                      paddingTop: isMobile ? 12 : 3,
+                      marginBottom: isMobile ? 0 : 8,
+                      gap: 6,
+                      zIndex: 10
                     }}>
                       <TouchableOpacity
                         style={{
                           flex: 1,
-                          paddingVertical: 6,
+                          paddingVertical: 8,
                           paddingHorizontal: 10,
                           borderRadius: 6,
                           alignItems: 'center',
@@ -1872,9 +1884,9 @@ export default function AddDocumentModal({
                         }}
                       >
                         <Text style={{
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: '700',
-                          color: receiptLengthMode === 'short' ? '#ffffff' : (isLight ? '#475569' : '#94a3b8')
+                          color: receiptLengthMode === 'short' ? '#ffffff' : (isMobile ? '#cbd5e1' : (isLight ? '#475569' : '#94a3b8'))
                         }}>
                           Short Receipt (1 Shot)
                         </Text>
@@ -1882,7 +1894,7 @@ export default function AddDocumentModal({
                       <TouchableOpacity
                         style={{
                           flex: 1,
-                          paddingVertical: 6,
+                          paddingVertical: 8,
                           paddingHorizontal: 10,
                           borderRadius: 6,
                           alignItems: 'center',
@@ -1891,112 +1903,127 @@ export default function AddDocumentModal({
                         onPress={() => setReceiptLengthMode('long')}
                       >
                         <Text style={{
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: '700',
-                          color: receiptLengthMode === 'long' ? '#ffffff' : (isLight ? '#475569' : '#94a3b8')
+                          color: receiptLengthMode === 'long' ? '#ffffff' : (isMobile ? '#cbd5e1' : (isLight ? '#475569' : '#94a3b8'))
                         }}>
                           Long Receipt (Multi-Shot)
                         </Text>
                       </TouchableOpacity>
                     </View>
 
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      style={{ width: '100%', height: isSmallMobile ? 240 : isMobile ? 300 : 360, objectFit: 'cover', borderRadius: 8, backgroundColor: '#000' }}
-                    />
-                    <View style={styles.cameraOverlayFrame}>
-                      <View style={styles.scannerCornerTL} />
-                      <View style={styles.scannerCornerTR} />
-                      <View style={styles.scannerCornerBL} />
-                      <View style={styles.scannerCornerBR} />
-                      <Text style={styles.scannerGuideText}>
-                        {receiptLengthMode === 'long'
-                          ? `Long Receipt: Shoot top-to-bottom (${longReceiptShots.length} captured)`
-                          : 'Center receipt inside frame'}
-                      </Text>
+                    <View style={{ flex: isMobile ? 1 : undefined, position: 'relative', width: '100%', overflow: 'hidden' }}>
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        style={{
+                          width: '100%',
+                          height: isMobile ? '100%' : 360,
+                          objectFit: 'cover',
+                          borderRadius: isMobile ? 0 : 8,
+                          backgroundColor: '#000'
+                        }}
+                      />
+                      <View style={styles.cameraOverlayFrame}>
+                        <View style={styles.scannerCornerTL} />
+                        <View style={styles.scannerCornerTR} />
+                        <View style={styles.scannerCornerBL} />
+                        <View style={styles.scannerCornerBR} />
+                        <Text style={styles.scannerGuideText}>
+                          {receiptLengthMode === 'long'
+                            ? `Long Receipt: Shoot top-to-bottom (${longReceiptShots.length} captured)`
+                            : 'Center receipt inside frame'}
+                        </Text>
+                      </View>
                     </View>
 
-                    {/* Thumbnail strip for Long Receipt multi-shot captures */}
-                    {receiptLengthMode === 'long' && longReceiptShots.length > 0 && (
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        style={{ marginTop: 8, maxHeight: 74 }}
-                        contentContainerStyle={{ gap: 8, paddingHorizontal: 2, alignItems: 'center' }}
-                      >
-                        {longReceiptShots.map((shot, idx) => (
-                          <View key={idx} style={{ position: 'relative', borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#34d399' }}>
-                            <Image source={{ uri: shot.dataUrl }} style={{ width: 52, height: 68 }} resizeMode="cover" />
-                            <TouchableOpacity
-                              style={{
-                                position: 'absolute',
-                                top: 2,
-                                right: 2,
-                                backgroundColor: 'rgba(15,23,42,0.8)',
-                                borderRadius: 10,
-                                width: 18,
-                                height: 18,
-                                alignItems: 'center',
-                                justifyContent: 'center'
-                              }}
-                              onPress={() => setLongReceiptShots(prev => prev.filter((_, i) => i !== idx))}
-                            >
-                              <X size={11} color="#ffffff" />
-                            </TouchableOpacity>
-                          </View>
-                        ))}
-                      </ScrollView>
-                    )}
-
-                    <View style={[styles.cameraActionRow, { flexWrap: 'wrap' }]}>
-                      {receiptLengthMode === 'short' ? (
-                        <TouchableOpacity
-                          style={styles.btnCaptureShutter}
-                          onPress={() => captureCameraSnapshotAndAutoSave()}
-                          disabled={isSavingScan || isOcrProcessing}
+                    {/* Bottom Controls + Thumbnail Strip */}
+                    <View style={isMobile ? {
+                      backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                      paddingHorizontal: 12,
+                      paddingTop: 8,
+                      paddingBottom: 16
+                    } : undefined}>
+                      {receiptLengthMode === 'long' && longReceiptShots.length > 0 && (
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          style={{ marginTop: isMobile ? 0 : 8, marginBottom: isMobile ? 8 : 0, maxHeight: 74 }}
+                          contentContainerStyle={{ gap: 8, paddingHorizontal: 2, alignItems: 'center' }}
                         >
-                          <Camera size={18} color="#fff" />
-                          <Text style={styles.btnCaptureShutterText}>{isSmallMobile ? 'Capture' : 'Capture & Read Receipt'}</Text>
-                        </TouchableOpacity>
-                      ) : (
-                        <>
+                          {longReceiptShots.map((shot, idx) => (
+                            <View key={idx} style={{ position: 'relative', borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#34d399' }}>
+                              <Image source={{ uri: shot.dataUrl }} style={{ width: 52, height: 68 }} resizeMode="cover" />
+                              <TouchableOpacity
+                                style={{
+                                  position: 'absolute',
+                                  top: 2,
+                                  right: 2,
+                                  backgroundColor: 'rgba(15,23,42,0.8)',
+                                  borderRadius: 10,
+                                  width: 18,
+                                  height: 18,
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}
+                                onPress={() => setLongReceiptShots(prev => prev.filter((_, i) => i !== idx))}
+                              >
+                                <X size={11} color="#ffffff" />
+                              </TouchableOpacity>
+                            </View>
+                          ))}
+                        </ScrollView>
+                      )}
+
+                      <View style={[styles.cameraActionRow, { flexWrap: 'wrap', position: isMobile ? 'relative' : undefined, bottom: isMobile ? 0 : undefined }]}>
+                        {receiptLengthMode === 'short' ? (
                           <TouchableOpacity
                             style={styles.btnCaptureShutter}
-                            onPress={captureLongReceiptShot}
+                            onPress={() => captureCameraSnapshotAndAutoSave()}
                             disabled={isSavingScan || isOcrProcessing}
                           >
                             <Camera size={18} color="#fff" />
-                            <Text style={styles.btnCaptureShutterText}>
-                              {`Add Shot (${longReceiptShots.length})`}
-                            </Text>
+                            <Text style={styles.btnCaptureShutterText}>{isSmallMobile ? 'Capture' : 'Capture & Read Receipt'}</Text>
                           </TouchableOpacity>
-
-                          {longReceiptShots.length > 0 && (
+                        ) : (
+                          <>
                             <TouchableOpacity
-                              style={[styles.btnCaptureShutter, { backgroundColor: '#10b981' }]}
-                              onPress={finishLongReceiptCapture}
+                              style={styles.btnCaptureShutter}
+                              onPress={captureLongReceiptShot}
                               disabled={isSavingScan || isOcrProcessing}
                             >
-                              <CheckCircle2 size={18} color="#fff" />
+                              <Camera size={18} color="#fff" />
                               <Text style={styles.btnCaptureShutterText}>
-                                {isSmallMobile ? `Done (${longReceiptShots.length})` : `Finish & Read (${longReceiptShots.length})`}
+                                {`Add Shot (${longReceiptShots.length})`}
                               </Text>
                             </TouchableOpacity>
-                          )}
-                        </>
-                      )}
 
-                      <TouchableOpacity style={styles.btnFlipCamera} onPress={flipCamera}>
-                        <RefreshCw size={14} color="#cbd5e1" />
-                        <Text style={styles.btnFlipCameraText}>Flip</Text>
-                      </TouchableOpacity>
+                            {longReceiptShots.length > 0 && (
+                              <TouchableOpacity
+                                style={[styles.btnCaptureShutter, { backgroundColor: '#10b981' }]}
+                                onPress={finishLongReceiptCapture}
+                                disabled={isSavingScan || isOcrProcessing}
+                              >
+                                <CheckCircle2 size={18} color="#fff" />
+                                <Text style={styles.btnCaptureShutterText}>
+                                  {isSmallMobile ? `Done (${longReceiptShots.length})` : `Finish & Read (${longReceiptShots.length})`}
+                                </Text>
+                              </TouchableOpacity>
+                            )}
+                          </>
+                        )}
 
-                      <TouchableOpacity style={styles.btnCancelCamera} onPress={() => { setLongReceiptShots([]); stopCamera(); }}>
-                        <Text style={styles.btnCancelCameraText}>Close</Text>
-                      </TouchableOpacity>
+                        <TouchableOpacity style={styles.btnFlipCamera} onPress={flipCamera}>
+                          <RefreshCw size={14} color="#cbd5e1" />
+                          <Text style={styles.btnFlipCameraText}>Flip</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={styles.btnCancelCamera} onPress={() => { setLongReceiptShots([]); stopCamera(); }}>
+                          <Text style={styles.btnCancelCameraText}>Close</Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
                   </View>
                 ) : (
