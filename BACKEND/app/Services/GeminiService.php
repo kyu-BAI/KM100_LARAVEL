@@ -19,8 +19,8 @@ use Throwable;
 class GeminiService
 {
     protected ?string $apiKey;
-    protected string $primaryModel = 'gemini-3.8-flash';
-    protected array $fallbackModels = ['gemini-3.5-flash'];
+    protected string $primaryModel = 'gemini-2.5-flash';
+    protected array $fallbackModels = ['gemini-2.0-flash', 'gemini-1.5-flash'];
     protected string $apiBase = 'https://generativelanguage.googleapis.com/v1beta';
 
     public function __construct(?string $apiKey = null)
@@ -200,7 +200,7 @@ Important:
             try {
                 $endpoint = "{$this->apiBase}/models/{$model}:generateContent";
 
-                $response = Http::timeout(35)
+                $response = Http::timeout(12)
                     ->withHeaders(['x-goog-api-key' => $this->apiKey])
                     ->post($endpoint, [
                     'contents' => [
