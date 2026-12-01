@@ -341,6 +341,15 @@ export default React.memo(function SidebarDirectory({
                   tables: [
                     {
                       show: isAdmin,
+                      type: 'expenses',
+                      subCategory: 'stc-2026',
+                      title: 'Expenses',
+                      label: 'STC > Expenses 2026',
+                      color: '#f87171',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin,
                       type: 'vouchers',
                       subCategory: 'vouchers-stc',
                       title: 'Vouchers',

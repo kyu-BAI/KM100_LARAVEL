@@ -928,15 +928,17 @@ export default function AddDocumentModal({
                 </Text>
                 <View style={styles.receiptTypeGrid}>
                   {RECEIPT_TYPES.filter(rt => {
-                    if (!isAnyConsumables && (rt.id === 'consumables-petc-office' || rt.id === 'consumables-knoah-mari-store' || rt.id === 'consumables-red-goose-store')) return false;
-                    if (isAnyConsumables && rt.category !== 'Consumables') return false;
-                    if (rt.category === 'Sales' || rt.category === 'Income') return false;
+                    if (isAnyConsumables) {
+                      if (rt.category !== 'Consumables') return false;
+                    } else {
+                      if (rt.category !== 'Expenses') return false;
+                    }
                     if (isAdmin || hasAllBranchesScope) return true;
                     if (isKnoahEmployee) return rt.entity === 'Knoah Mari' || rt.id.includes('knoah');
                     if (isRedGooseEmployee) return rt.entity === 'Red Goose' || rt.id.includes('red');
                     if (isPetcEmployee) return rt.entity === 'PETC' || rt.id.includes('petc');
-                    if (isConsumablesEmployee) return false;
-                    if (isSalesIncomeEmployee) return rt.category.includes('Sales') || rt.category.includes('Income') || rt.categoryId === 'sales' || rt.categoryId === 'income';
+                    if (isConsumablesEmployee) return isAnyConsumables;
+                    if (isSalesIncomeEmployee) return false;
                     return false;
                   }).map(rt => {
                     const isSelected = selectedReceiptType.id === rt.id;

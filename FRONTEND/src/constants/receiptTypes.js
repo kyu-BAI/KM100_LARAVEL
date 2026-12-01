@@ -111,6 +111,17 @@ export const RECEIPT_TYPES = [
     prefix: 'EXP-KM'
   },
   {
+    id: 'expenses-stc',
+    name: 'STC Expense Receipt',
+    tableName: 'stc_expense_receipts',
+    description: 'STC branch operational expenses, utilities, and disbursements',
+    category: 'Expenses',
+    categoryId: 'expenses',
+    subCategory: 'STC Expenses 2026',
+    entity: 'STC',
+    prefix: 'EXP-STC'
+  },
+  {
     id: 'consumables-petc-office',
     name: 'PETC Office Supplies Receipt',
     tableName: 'consumables_receipts',
