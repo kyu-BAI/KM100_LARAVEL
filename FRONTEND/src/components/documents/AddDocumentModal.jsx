@@ -148,9 +148,9 @@ export default function AddDocumentModal({
 
   const captureLongReceiptShot = () => {
     if (!videoRef?.current) return;
-    const maxW = 900;
-    let w = videoRef.current.videoWidth || 900;
-    let h = videoRef.current.videoHeight || 675;
+    const maxW = 1280;
+    let w = videoRef.current.videoWidth || 1280;
+    let h = videoRef.current.videoHeight || 960;
     if (w > maxW) {
       h = Math.round((h * maxW) / w);
       w = maxW;
@@ -159,7 +159,7 @@ export default function AddDocumentModal({
     canvas.width = w;
     canvas.height = h;
     canvas.getContext('2d').drawImage(videoRef.current, 0, 0, w, h);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
     setLongReceiptShots(prev => [...prev, { dataUrl, width: w, height: h }]);
   };
 

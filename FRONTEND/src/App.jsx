@@ -2117,9 +2117,9 @@ export default function App() {
       return;
     }
     if (videoRef.current) {
-      const maxDim = 900;
-      let w = videoRef.current.videoWidth || 900;
-      let h = videoRef.current.videoHeight || 675;
+      const maxDim = 1400;
+      let w = videoRef.current.videoWidth || 1280;
+      let h = videoRef.current.videoHeight || 960;
       if (w > maxDim || h > maxDim) {
         if (w > h) {
           h = Math.round((h * maxDim) / w);
@@ -2134,7 +2134,7 @@ export default function App() {
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(videoRef.current, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
       await handleProcessReceiptPhoto(dataUrl);
     }
   };

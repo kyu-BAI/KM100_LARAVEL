@@ -190,8 +190,10 @@ First, determine whether this image is a genuine physical or digital receipt, sa
   ]
 }
 Important:
-- Read all items and entries into line_items accurately.
-- Set amount to the final GRAND TOTAL.
+- Read all items and entries into line_items accurately (exact qty, unit_price, amount).
+- Set amount to the final GRAND TOTAL / AMOUNT DUE (never use CASH tendered or CHANGE).
+- For or_number, extract the OR / SI / Invoice / Reference number (never use the store TIN).
+- Convert any date format (e.g. MM/DD/YYYY, MMM DD, YYYY) to YYYY-MM-DD.
 - Do NOT hallucinate data. Return ONLY the raw JSON object without markdown fences.";
 
         $modelsToTry = array_merge([$this->primaryModel], $this->fallbackModels);
@@ -217,7 +219,7 @@ Important:
                         ],
                     ],
                     'generationConfig' => [
-                        'temperature' => 0.1,
+                        'temperature' => 0.0,
                         'response_mime_type' => 'application/json',
                     ],
                 ]);
