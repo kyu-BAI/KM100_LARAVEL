@@ -405,15 +405,17 @@ export default function DocumentViewerModal({
                     style={[styles.scannedImageViewerBox, { position: 'relative', cursor: 'zoom-in' }]}
                     title="Click image to open in full screen inspection mode"
                   >
-                    <Image
-                      source={{ uri: receiptImageUri }}
+                    <img
+                      src={receiptImageUri}
+                      alt="Scanned receipt"
                       style={{
                         width: '100%',
                         height: isModalMaximized ? 540 : 380,
+                        objectFit: 'contain',
                         borderRadius: 8,
-                        backgroundColor: isLight ? '#f8fafc' : '#0c1322'
+                        backgroundColor: isLight ? '#f8fafc' : '#0c1322',
+                        display: 'block'
                       }}
-                      resizeMode="contain"
                     />
                     <TouchableOpacity
                       activeOpacity={0.8}
