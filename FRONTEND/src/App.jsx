@@ -1793,13 +1793,13 @@ export default function App() {
       showNotice(`Receipt verified as ${selectedReceiptType?.name}! Please review details.`);
     };
 
-    // Safety fallback: maximum 12 seconds wait time for AI recognition
+    // Safety fallback: maximum 45 seconds wait time for AI recognition + offline fallback
     const safetyTimer = setTimeout(() => {
       if (!finished) {
         finished = true;
         applyOcrResult(null);
       }
-    }, 12000);
+    }, 45000);
 
     try {
       const parsed = await runOcrOnImage(dataUrl, (prog, msg) => {

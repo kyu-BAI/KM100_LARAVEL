@@ -13,6 +13,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-native-web": "^0.19.13",
+    "tesseract.js": "^7.0.0",
     "xlsx-js-style": "^1.2.0"
   },
   "devDependencies": {
