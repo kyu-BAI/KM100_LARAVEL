@@ -123,6 +123,7 @@ export default function AddDocumentModal({
   handleSaveStoreConsumable,
   isLight,
   isMobile,
+  isSmallMobile = false,
   styles
 }) {
   const userDept = (currentUser?.department || currentUser?.assignedBranch || '').toLowerCase();
