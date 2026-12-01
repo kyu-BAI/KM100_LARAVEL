@@ -120,6 +120,16 @@ async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !endpoint.includes('/auth/login') &&
+      !endpoint.includes('/auth/register') &&
+      typeof window !== 'undefined'
+    ) {
+      setAuthToken(null);
+      setStoredUser(null);
+      window.dispatchEvent(new CustomEvent('km100:unauthorized'));
+    }
     const message = data?.message || `Request failed with status ${response.status}`;
     const error = new Error(message);
     error.status = response.status;

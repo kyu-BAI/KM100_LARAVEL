@@ -2176,6 +2176,16 @@ export default function App() {
   };
 
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onUnauthorized = () => {
+      setCurrentUser(null);
+      setAuthError('Your session expired. Please sign in again.');
+    };
+    window.addEventListener('km100:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('km100:unauthorized', onUnauthorized);
+  }, []);
+
   // Close top-most open modal with Escape key for keyboard accessibility
   useEffect(() => {
     if (typeof window === 'undefined') return;
