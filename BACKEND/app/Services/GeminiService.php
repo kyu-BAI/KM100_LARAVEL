@@ -19,8 +19,8 @@ use Throwable;
 class GeminiService
 {
     protected ?string $apiKey;
-    protected string $primaryModel = 'gemini-2.5-flash';
-    protected array $fallbackModels = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+    protected string $primaryModel = 'gemini-3.5-flash-lite';
+    protected array $fallbackModels = ['gemini-3.8-flash'];
     protected string $apiBase = 'https://generativelanguage.googleapis.com/v1beta';
 
     public function __construct(?string $apiKey = null)
@@ -67,11 +67,10 @@ class GeminiService
         $lastError = 'Unknown error';
 
         foreach ($this->getAvailableModels() as $model) {
-            $endpoint = "{$this->apiBase}/models/{$model}:generateContent";
+            $endpoint = "{$this->apiBase}/models/{$model}:generateContent?key={$this->apiKey}";
 
             try {
                 $response = Http::timeout(15)
-                    ->withHeaders(['x-goog-api-key' => $this->apiKey])
                     ->post($endpoint, [
                     'contents' => [
                         [
@@ -200,10 +199,9 @@ Important:
 
         foreach ($modelsToTry as $model) {
             try {
-                $endpoint = "{$this->apiBase}/models/{$model}:generateContent";
+                $endpoint = "{$this->apiBase}/models/{$model}:generateContent?key={$this->apiKey}";
 
-                $response = Http::timeout(12)
-                    ->withHeaders(['x-goog-api-key' => $this->apiKey])
+                $response = Http::timeout(20)
                     ->post($endpoint, [
                     'contents' => [
                         [
@@ -336,11 +334,10 @@ Important:
         $lastError = 'Unknown error';
 
         foreach ($modelsToTry as $candidateModel) {
-            $endpoint = "{$this->apiBase}/models/{$candidateModel}:generateContent";
+            $endpoint = "{$this->apiBase}/models/{$candidateModel}:generateContent?key={$this->apiKey}";
 
             try {
                 $response = Http::timeout(15)
-                    ->withHeaders(['x-goog-api-key' => $this->apiKey])
                     ->post($endpoint, $payload);
 
                 if ($response->successful()) {
