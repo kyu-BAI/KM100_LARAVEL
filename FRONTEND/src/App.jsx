@@ -705,6 +705,8 @@ export default function App() {
     if (!silent) setLoading(true);
     setIsSyncing(true);
 
+    let anySuccess = false;
+
     try {
       const tablesToQuery = forceFull ? ALL_RECEIPT_TABLES : ['inventory_items'];
       const queries = tablesToQuery.map(table => backend.fetchTable(table));
@@ -748,7 +750,7 @@ export default function App() {
       });
 
       // Update items from database whenever API queries return
-      const anySuccess = responses.some(res => res.status === 'fulfilled' && res.value && !res.value.error);
+      anySuccess = responses.some(res => res.status === 'fulfilled' && res.value && !res.value.error);
       if (anySuccess) {
         const mergedItems = Array.from(itemMap.values()).sort((a, b) => {
           const dateA = new Date(a.createdAt || 0).getTime();
@@ -762,7 +764,15 @@ export default function App() {
       }
     } catch (err) {
       console.warn('Realtime fetch fallback:', err);
+      anySuccess = false;
     } finally {
+      // Never present cached rows as current data: if the API could not be
+      // reached, drop them so the UI mirrors the database only.
+      if (!anySuccess) {
+        setItems([]);
+        clearCachedItems(currentUser);
+        setCacheSyncLabel('Offline');
+      }
       isFetchingRef.current = false;
       setIsSyncing(false);
       setLoading(false);

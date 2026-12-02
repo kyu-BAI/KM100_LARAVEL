@@ -5,14 +5,12 @@ echo   Launching KM100 (Backend + Frontend)
 echo ========================================================
 start "KM100 Backend (Port 8000)" "%~dp0start-backend.bat"
 start "KM100 Frontend (Port 3000)" "%~dp0start-frontend.bat"
-set "NGROK_EXE=ngrok"
-where ngrok >nul 2>&1
-if not %errorlevel%==0 (
-  if exist "%LOCALAPPDATA%\Programs\ngrok\ngrok.exe" (
-    set "NGROK_EXE=%LOCALAPPDATA%\Programs\ngrok\ngrok.exe"
-  ) else (
-    set "NGROK_EXE="
-  )
+set "NGROK_EXE="
+if exist "%LOCALAPPDATA%\Programs\ngrok\ngrok.exe" (
+  set "NGROK_EXE=%LOCALAPPDATA%\Programs\ngrok\ngrok.exe"
+) else (
+  where ngrok >nul 2>&1
+  if not errorlevel 1 set "NGROK_EXE=ngrok"
 )
 if defined NGROK_EXE (
   start "KM100 ngrok Tunnel" "%NGROK_EXE%" http --url=steam-cannot-unluckily.ngrok-free.dev 8000

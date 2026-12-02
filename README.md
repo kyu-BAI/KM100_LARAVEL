@@ -61,6 +61,8 @@ Use the pre-configured root batch scripts:
    * Copy `BACKEND/.env.example` to `BACKEND/.env`
    * Configure MySQL database credentials (`DB_DATABASE=km100`)
    * Run migrations: `php artisan migrate`
+   * Link the public storage disk so scanned receipts are served at `/storage/...`: `php artisan storage:link`
+     (Windows: if `BACKEND/public/storage` already exists as a plain folder, remove it first and run `mklink /J "BACKEND\public\storage" "BACKEND\storage\app\public"` — a missing link is why receipt photos show as broken images.)
 
 2. **Frontend:**
    * Copy `FRONTEND/.env.example` to `FRONTEND/.env`
