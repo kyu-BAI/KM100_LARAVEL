@@ -128,10 +128,14 @@ class FileStorageService
                 $foreignRecord = $model::where(function ($q) use ($cleanPath, $url) {
                     $q->where('file_path', 'like', "%{$cleanPath}%")
                       ->orWhere('file_path', 'like', "%{$url}%");
-                })->first();
+                })->first(['entity']);
 
-                if ($foreignRecord && !empty($foreignRecord->entity) && strtolower(trim($foreignRecord->entity)) !== $userBranchLower) {
-                    throw new AccessDeniedHttpException("Unauthorized access to file belonging to branch: [{$foreignRecord->entity}].");
+                if ($foreignRecord) {
+                    if (!empty($foreignRecord->entity) && strtolower(trim($foreignRecord->entity)) !== $userBranchLower) {
+                        throw new AccessDeniedHttpException("Unauthorized access to file belonging to branch: [{$foreignRecord->entity}].");
+                    }
+                    // Verified ownership via mirrored/primary record; skip scanning remaining tables
+                    break;
                 }
             }
         }

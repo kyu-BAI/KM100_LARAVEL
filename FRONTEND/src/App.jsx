@@ -84,6 +84,7 @@ import { mapFromDb, mapToDb } from './services/dataMapper';
 import { backend, isLaravelDriver } from './services/backendAdapter';
 import { getAuthToken, getStoredUser, setStoredUser, setAuthToken } from './services/api';
 import { runOcrOnImage } from './services/ocrService';
+import { seedReceiptImageCache, prefetchReceiptImages } from './services/imageService';
 import { loadCachedItems, saveCachedItems, getCacheSyncTime, clearCachedItems, loadUserCachedItems, saveUserCachedItems } from './services/cacheService';
 
 export default function App() {
@@ -761,6 +762,7 @@ export default function App() {
         saveCachedItems(mergedItems, currentUser);
         setCacheSyncLabel('Just now');
         lastSyncAtRef.current = Date.now();
+        prefetchReceiptImages(mergedItems, 12);
       }
     } catch (err) {
       console.warn('Realtime fetch fallback:', err);
@@ -1380,15 +1382,6 @@ export default function App() {
         preview_data: previewData
       };
 
-      if (isLaravelDriver()) {
-        const res = isEditing
-          ? await backend.updateReceipt(id, 'consumables_receipts', record)
-          : await backend.createReceipt(record, 'consumables_receipts');
-        if (res?.error) {
-          throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save consumable to database');
-        }
-      }
-
       const mappedItem = mapFromDb(record, 'consumables_receipts');
       mappedItem.previewData = previewData;
       mappedItem.supplier = consumableSupplier.trim();
@@ -1396,17 +1389,40 @@ export default function App() {
       mappedItem.unitCost = numUnitCost;
       mappedItem.itemNo = itemNoVal;
 
+      const prevItemSnapshot = isEditing ? items.find(i => i.id === id) : null;
       setItems(prev => {
         const next = [mappedItem, ...prev.filter(i => i.id !== id)];
         saveCachedItems(next, currentUser);
         return next;
       });
       closeAddModal();
+      setIsSavingConsumable(false);
+      setEditingConsumableId(null);
       showNotice(`${recordEntity === 'PETC' ? 'Office supply' : 'Consumable'} "${itemName}" ${isEditing ? 'updated' : 'saved'} successfully!`);
+
+      if (isLaravelDriver()) {
+        const savePromise = isEditing
+          ? backend.updateReceipt(id, 'consumables_receipts', record)
+          : backend.createReceipt(record, 'consumables_receipts');
+        savePromise.then(res => {
+          if (res?.error) {
+            throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save consumable to database');
+          }
+        }).catch(err => {
+          console.error('Failed to save consumable:', err);
+          setItems(prev => {
+            const rolledBack = prevItemSnapshot
+              ? prev.map(i => (i.id === id ? prevItemSnapshot : i))
+              : prev.filter(i => i.id !== id);
+            saveCachedItems(rolledBack, currentUser);
+            return rolledBack;
+          });
+          showNotice(`Error saving consumable: ${err.message || 'Server error'}`, 'error');
+        });
+      }
     } catch (err) {
       console.error('Failed to save consumable:', err);
-      showNotice(`Error saving consumable: ${err.message || 'Server error'}`);
-    } finally {
+      showNotice(`Error saving consumable: ${err.message || 'Server error'}`, 'error');
       setIsSavingConsumable(false);
       setEditingConsumableId(null);
     }
@@ -1494,22 +1510,35 @@ export default function App() {
         }
       };
 
-      if (isLaravelDriver()) {
-        const res = isEditing
-          ? await backend.updateReceipt(recordId, targetTable, record)
-          : await backend.createReceipt(record, targetTable);
-        if (res?.error) {
-          throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save daily entry to database');
-        }
-      }
-
       const mapped = mapFromDb(record, targetTable);
+      const prevDailySnapshot = isEditing ? items.find(i => i.id === recordId) : null;
       setItems(prev => {
         const next = [mapped, ...prev.filter(i => i.id !== recordId)];
         saveCachedItems(next, currentUser);
         return next;
       });
       showNotice(`${labelType} for ${ent} (${recordDate}) ${isEditing ? 'updated' : 'saved'}!`);
+
+      if (isLaravelDriver()) {
+        const savePromise = isEditing
+          ? backend.updateReceipt(recordId, targetTable, record)
+          : backend.createReceipt(record, targetTable);
+        savePromise.then(res => {
+          if (res?.error) {
+            throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save daily entry to database');
+          }
+        }).catch(err => {
+          console.error('Failed to save daily sales/income:', err);
+          setItems(prev => {
+            const rolledBack = prevDailySnapshot
+              ? prev.map(i => (i.id === recordId ? prevDailySnapshot : i))
+              : prev.filter(i => i.id !== recordId);
+            saveCachedItems(rolledBack, currentUser);
+            return rolledBack;
+          });
+          showNotice(`Error saving daily entry: ${err.message || 'Server error'}`, 'error');
+        });
+      }
     } catch (err) {
       console.error('Failed to save daily sales/income:', err);
       showNotice(`Error saving daily entry: ${err.message || 'Server error'}`);
@@ -1957,6 +1986,9 @@ export default function App() {
         }
       };
 
+      // Capture local photo reference before closeAddModal clears state
+      const savedPhotoDataUrl = capturedReceiptPhoto;
+
       // Dedicated Consumables Receipt Path: expand extracted line items into 9-column Consumables rows
       if (selectedReceiptType?.category === 'Consumables') {
         const recordEntity = selectedReceiptType.entity || 'PETC';
@@ -1976,6 +2008,8 @@ export default function App() {
           (i.entity || '').toLowerCase() === recordEntity.toLowerCase()
         ).length;
 
+        const baseTs = Date.now();
+        const cnsRecords = [];
         const createdMapped = [];
         for (let idx = 0; idx < lineItemsToSave.length; idx++) {
           const li = lineItemsToSave[idx];
@@ -1985,7 +2019,7 @@ export default function App() {
           const numAmount = parseFloat(li.amount) || (numQty * (parseFloat(li.unitPrice) || 0)) || amt || 0;
           const numUnitCost = parseFloat(li.unitPrice) || (numQty > 0 && numAmount > 0 ? Math.round((numAmount / numQty) * 100) / 100 : 0);
           const itemNoVal = String(existingCount + idx + 1);
-          const itemId = `CNS-${Date.now()}-${idx + 1}`;
+          const itemId = `CNS-${baseTs}-${idx + 1}`;
 
           const previewData = {
             itemNo: itemNoVal,
@@ -2023,16 +2057,13 @@ export default function App() {
             status: 'In Stock',
             file_format: 'ITEM',
             file_size: '1 KB',
-            file_path: idx === 0 ? capturedReceiptPhoto : null,
+            file_path: idx === 0 ? savedPhotoDataUrl : null,
             description: `OR/SI: ${refCode} | Supplier: ${establishment} | ${itemName} (${numQty} ${unitMeasure} @ ₱${numUnitCost})`,
             notes: `Supplier: ${establishment} | OR/SI No: ${refCode}`,
             preview_data: previewData,
           };
 
-          const res = await backend.createReceipt(cnsRecord, 'consumables_receipts');
-          if (res?.error) {
-            throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save scanned consumable');
-          }
+          cnsRecords.push(cnsRecord);
 
           const mapped = mapFromDb(cnsRecord, 'consumables_receipts');
           mapped.previewData = previewData;
@@ -2043,21 +2074,48 @@ export default function App() {
           createdMapped.push(mapped);
         }
 
+        const createdIds = new Set(createdMapped.map(m => m.id));
         setItems(prev => {
-          const next = [...createdMapped, ...prev];
+          const next = [...createdMapped, ...prev.filter(i => !createdIds.has(i.id))];
           saveCachedItems(next, currentUser);
           return next;
         });
 
+        stopCamera();
         closeAddModal();
+        setIsSavingScan(false);
         showNotice(`Scanned & saved ${createdMapped.length} ${createdMapped.length === 1 ? 'item' : 'items'} to ${subCategoryName}!`);
+
+        Promise.all(cnsRecords.map(rec => backend.createReceipt(rec, 'consumables_receipts')))
+          .then(results => {
+            const firstErr = results.find(r => r?.error)?.error;
+            if (firstErr) {
+              throw new Error(firstErr?.data?.message || firstErr?.message || 'Failed to save scanned consumable');
+            }
+            const firstServerPath = results[0]?.data?.file_path;
+            if (firstServerPath && savedPhotoDataUrl) {
+              seedReceiptImageCache(firstServerPath, savedPhotoDataUrl);
+            }
+          })
+          .catch(err => {
+            console.error('Background save error (consumables):', err);
+            setItems(prev => {
+              const rolledBack = prev.filter(i => !createdIds.has(i.id));
+              saveCachedItems(rolledBack, currentUser);
+              return rolledBack;
+            });
+            showNotice('Failed to save scanned consumable: ' + (err.message || err), 'error');
+          });
         return;
       }
 
-      // 1. Direct Laravel MySQL API upsert to dedicated receipt table (e.g. petc_sales_receipts, knoah_mari_expense_receipts)
+      // 1. Direct optimistic UI update & immediate close (backend transaction mirrors inventory_items)
       const targetTable = selectedReceiptType.tableName;
-      if (targetTable && targetTable !== 'inventory_items') {
-        let dedicatedRecord = {
+      const saveTable = (targetTable && targetTable !== 'inventory_items') ? targetTable : 'inventory_items';
+
+      let savePayload;
+      if (saveTable !== 'inventory_items') {
+        savePayload = {
           id: scannedItemPayload.id,
           or_number: refCode,
           file_name: receiptFileName,
@@ -2074,7 +2132,7 @@ export default function App() {
           status: 'Scanned & Verified',
           file_format: 'JPG',
           file_size: scannedItemPayload.fileSize,
-          file_path: capturedReceiptPhoto,
+          file_path: savedPhotoDataUrl,
           notes: scannedItemPayload.notes,
           tags: scannedItemPayload.tags,
           preview_data: scannedItemPayload.previewData,
@@ -2082,41 +2140,54 @@ export default function App() {
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
-
-        if (targetTable.includes('expense') || targetTable.includes('consumables') || targetTable.includes('voucher')) {
-          dedicatedRecord.sub_category = scannedItemPayload.subCategory;
+        if (saveTable.includes('expense') || saveTable.includes('consumables') || saveTable.includes('voucher')) {
+          savePayload.sub_category = scannedItemPayload.subCategory;
         }
-
-        const { error: dedicatedErr } = await backend.saveReceipt(targetTable, dedicatedRecord);
-        if (dedicatedErr) {
-          console.error(`Dedicated table "${targetTable}" error:`, dedicatedErr);
-        }
+      } else {
+        savePayload = mapToDb(scannedItemPayload);
       }
 
-      // 2. Mirror into master inventory_items in MySQL
-      try {
-        const dbRow = mapToDb(scannedItemPayload);
-        await backend.saveReceipt('inventory_items', dbRow);
-      } catch (mirrorErr) {
-        console.warn('Master inventory mirror error:', mirrorErr);
-      }
-
-      // 3. Update local state immediately & persist to system cache
+      const optimisticItem = { ...scannedItemPayload, sourceTable: saveTable };
       setItems(prev => {
-        const next = [scannedItemPayload, ...prev.filter(i => i.id !== scannedItemPayload.id)];
-        saveCachedItems(next);
+        const next = [optimisticItem, ...prev.filter(i => i.id !== scannedItemPayload.id)];
+        saveCachedItems(next, currentUser);
         return next;
       });
 
-      // 4. Success feedback and close modal IMMEDIATELY
+      // Success feedback and close modal IMMEDIATELY (0ms delay)
       stopCamera();
       closeAddModal();
+      setIsSavingScan(false);
       showNotice(`Receipt from "${establishment}" (PHP ${amt.toLocaleString()}) saved as ${selectedReceiptType.category}!`);
-      fetchData(true);
+
+      // Persist once to Laravel (backend ReceiptService already mirrors dedicated tables -> inventory_items)
+      backend.saveReceipt(saveTable, savePayload)
+        .then(res => {
+          if (res?.error) {
+            throw new Error(res.error?.data?.message || res.error?.message || 'Database save failed');
+          }
+          const serverPath = res?.data?.file_path;
+          if (serverPath && savedPhotoDataUrl) {
+            seedReceiptImageCache(serverPath, savedPhotoDataUrl);
+            setItems(prev => {
+              const updated = prev.map(i => (i.id === scannedItemPayload.id ? { ...i, filePath: serverPath } : i));
+              saveCachedItems(updated, currentUser);
+              return updated;
+            });
+          }
+        })
+        .catch(err => {
+          console.error('Error saving scanned receipt:', err);
+          setItems(prev => {
+            const rolledBack = prev.filter(i => i.id !== scannedItemPayload.id);
+            saveCachedItems(rolledBack, currentUser);
+            return rolledBack;
+          });
+          showNotice('Failed to save scanned receipt: ' + (err.message || err), 'error');
+        });
     } catch (err) {
       console.error('Error saving scanned receipt:', err);
       showNotice('Failed to save scanned receipt: ' + (err.message || err), 'error');
-    } finally {
       setIsSavingScan(false);
     }
   };

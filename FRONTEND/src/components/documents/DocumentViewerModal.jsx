@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { API_BASE_URL } from '../../services/api';
 import { View, Text, Modal, TouchableOpacity, ScrollView, Image } from 'react-native';
 import {
   FileSpreadsheet,
@@ -25,7 +24,11 @@ import {
   ChevronUp,
   ListFilter
 } from 'lucide-react';
-import { rotateImageDataUrl } from '../../services/imageService';
+import {
+  rotateImageDataUrl,
+  getCachedReceiptImage,
+  fetchReceiptImageWithCache
+} from '../../services/imageService';
 
 export default function DocumentViewerModal({
   viewItem,
@@ -62,72 +65,25 @@ export default function DocumentViewerModal({
     }
   }, [isImageMaximized, isModalMaximized]);
 
-  const backendOrigin = (API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
-  const isRenderableImageUri = (value) => {
-    if (typeof value !== 'string' || value.trim() === '') return false;
-    const v = value.trim();
-    return v.startsWith('data:image') || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('blob:') ||
-      v.startsWith('/storage/') || v.startsWith('storage/');
-  };
-  // Prefer the persisted database file_path; fall back to any embedded preview image.
-  const rawUriCandidate = isRenderableImageUri(viewItem?.filePath)
-    ? viewItem.filePath
-    : (isRenderableImageUri(viewItem?.previewData?.image) ? viewItem.previewData.image : (viewItem?.previewData?.image || ''));
-
-  let rawReceiptImageUri = '';
-  if (rawUriCandidate) {
-    let normalized = String(rawUriCandidate).replace(/\\/g, '/').trim();
-    if (normalized.startsWith('storage/')) normalized = `/${normalized}`;
-    rawReceiptImageUri = normalized
-      .replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, backendOrigin)
-      .replace(/^\/?storage\//, `${backendOrigin}/storage/`);
-    // Relative storage URLs must target the backend origin, not the frontend origin
-    if (!/^(https?:|data:|blob:)/i.test(rawReceiptImageUri) && rawReceiptImageUri.startsWith('/')) {
-      rawReceiptImageUri = `${backendOrigin}${rawReceiptImageUri}`;
-    }
-  }
-
-  const [resolvedImageUri, setResolvedImageUri] = useState(rawReceiptImageUri || '');
+  const cachedSnapshot = getCachedReceiptImage(viewItem);
+  const hasImageSource = cachedSnapshot.hasSource;
+  const [fetchedImageUri, setFetchedImageUri] = useState(cachedSnapshot.uri || '');
 
   useEffect(() => {
-    let objectUrl = null;
-    if (!rawReceiptImageUri) {
-      setResolvedImageUri('');
+    const snap = getCachedReceiptImage(viewItem);
+    if (snap.isReady) {
+      setFetchedImageUri(snap.uri || '');
       return;
     }
-    if (!rawReceiptImageUri.startsWith('http')) {
-      setResolvedImageUri(rawReceiptImageUri);
-      return;
-    }
+    setFetchedImageUri('');
     let cancelled = false;
-    const storageMatch = rawReceiptImageUri.match(/\/storage\/(.+)$/);
-    const fetchUrl = storageMatch
-      ? `${(API_BASE_URL || '').replace(/\/$/, '')}/files/${storageMatch[1]}`
-      : rawReceiptImageUri;
-    const headers = { 'ngrok-skip-browser-warning': 'true' };
-    try {
-      const token = typeof window !== 'undefined' && window.localStorage?.getItem('km100_auth_token');
-      if (token && storageMatch) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-    } catch {}
-    fetch(fetchUrl, { headers })
-      .then(res => res.ok ? res.blob() : Promise.reject(new Error('Image fetch failed')))
-      .then(blob => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setResolvedImageUri(objectUrl);
-      })
-      .catch(() => {
-        if (!cancelled) setResolvedImageUri(rawReceiptImageUri);
-      });
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [rawReceiptImageUri]);
+    fetchReceiptImageWithCache(viewItem).then(uri => {
+      if (!cancelled && uri) setFetchedImageUri(uri);
+    });
+    return () => { cancelled = true; };
+  }, [viewItem?.id, viewItem?.filePath, viewItem?.previewData?.image]);
 
-  const receiptImageUri = resolvedImageUri;
+  const receiptImageUri = cachedSnapshot.isReady ? cachedSnapshot.uri : fetchedImageUri;
 
   const handleZoomIn = () => setZoomLevel(prev => Math.min(3, +(prev + 0.25).toFixed(2)));
   const handleZoomOut = () => setZoomLevel(prev => Math.max(0.5, +(prev - 0.25).toFixed(2)));
@@ -389,7 +345,7 @@ export default function DocumentViewerModal({
               )}
 
               {/* Scanned Physical Receipt Image Attachment */}
-              {receiptImageUri && (
+              {hasImageSource && (
                 <View style={styles.viewerSection}>
                   <View style={styles.previewHeaderRow}>
                     <Text style={styles.viewerSectionTitle}>SCANNED PHYSICAL DOCUMENT PHOTO</Text>
@@ -469,18 +425,33 @@ export default function DocumentViewerModal({
                     style={[styles.scannedImageViewerBox, { position: 'relative', cursor: 'zoom-in' }]}
                     title="Click image to open in full screen inspection mode"
                   >
-                    <img
-                      src={receiptImageUri}
-                      alt="Scanned receipt"
-                      style={{
+                    {receiptImageUri ? (
+                      <img
+                        src={receiptImageUri}
+                        alt="Scanned receipt"
+                        style={{
+                          width: '100%',
+                          height: isModalMaximized ? 540 : 380,
+                          objectFit: 'contain',
+                          borderRadius: 8,
+                          backgroundColor: isLight ? '#f8fafc' : '#0c1322',
+                          display: 'block'
+                        }}
+                      />
+                    ) : (
+                      <View style={{
                         width: '100%',
                         height: isModalMaximized ? 540 : 380,
-                        objectFit: 'contain',
                         borderRadius: 8,
                         backgroundColor: isLight ? '#f8fafc' : '#0c1322',
-                        display: 'block'
-                      }}
-                    />
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        <Text style={{ fontSize: 13, color: isLight ? '#64748b' : '#94a3b8' }}>
+                          Loading receipt photo...
+                        </Text>
+                      </View>
+                    )}
                     <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={(e) => {

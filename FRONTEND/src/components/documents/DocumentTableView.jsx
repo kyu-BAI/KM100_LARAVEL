@@ -15,6 +15,7 @@ import {
   Ticket,
   Layers
 } from 'lucide-react';
+import { prefetchReceiptImageForItem } from '../../services/imageService';
 
 const CATEGORY_ORDER = [
   'Sales',
@@ -109,6 +110,8 @@ export default React.memo(function DocumentTableView({
           isLight && styles.tableRowLight,
           idx % 2 === 1 && (isLight ? styles.tableRowAltLight : styles.tableRowAlt)
         ]}
+        onMouseEnter={() => prefetchReceiptImageForItem(item)}
+        onPressIn={() => prefetchReceiptImageForItem(item)}
         onPress={() => onViewItem(item)}
       >
         <Text style={[styles.td, { width: 45, textAlign: 'center', color: '#64748b' }]}>{idx + 1}</Text>

@@ -8,6 +8,7 @@ import {
   Edit3,
   Trash2
 } from 'lucide-react';
+import { prefetchReceiptImageForItem } from '../../services/imageService';
 
 export default function DocumentCardsView({
   filteredItems,
@@ -29,6 +30,8 @@ export default function DocumentCardsView({
           <TouchableOpacity
             key={item.id}
             style={[styles.mobileCard, isLight && styles.mobileCardLight]}
+            onMouseEnter={() => prefetchReceiptImageForItem(item)}
+            onPressIn={() => prefetchReceiptImageForItem(item)}
             onPress={() => onViewItem(item)}
           >
             <View style={styles.mobileCardHeader}>

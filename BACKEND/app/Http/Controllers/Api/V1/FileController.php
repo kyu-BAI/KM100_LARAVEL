@@ -116,7 +116,9 @@ class FileController extends Controller
     {
         $realPath = $this->storageService->resolveFilePath($path, $request->user());
 
-        return response()->file($realPath);
+        return response()->file($realPath, [
+            'Cache-Control' => 'private, max-age=86400, immutable',
+        ]);
     }
 
     /**
