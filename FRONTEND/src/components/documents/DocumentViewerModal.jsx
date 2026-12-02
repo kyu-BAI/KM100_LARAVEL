@@ -63,15 +63,29 @@ export default function DocumentViewerModal({
   }, [isImageMaximized, isModalMaximized]);
 
   const backendOrigin = (API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
-  const rawUriCandidate = (viewItem?.filePath?.startsWith('data:image') || viewItem?.filePath?.startsWith('http') || viewItem?.filePath?.startsWith('blob:') || viewItem?.filePath?.startsWith('/storage/'))
+  const isRenderableImageUri = (value) => {
+    if (typeof value !== 'string' || value.trim() === '') return false;
+    const v = value.trim();
+    return v.startsWith('data:image') || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('blob:') ||
+      v.startsWith('/storage/') || v.startsWith('storage/');
+  };
+  // Prefer the persisted database file_path; fall back to any embedded preview image.
+  const rawUriCandidate = isRenderableImageUri(viewItem?.filePath)
     ? viewItem.filePath
-    : viewItem?.previewData?.image;
+    : (isRenderableImageUri(viewItem?.previewData?.image) ? viewItem.previewData.image : (viewItem?.previewData?.image || ''));
 
-  const rawReceiptImageUri = rawUriCandidate
-    ? rawUriCandidate
-        .replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, backendOrigin)
-        .replace(/^\/storage\//, `${backendOrigin}/storage/`)
-    : '';
+  let rawReceiptImageUri = '';
+  if (rawUriCandidate) {
+    let normalized = String(rawUriCandidate).replace(/\\/g, '/').trim();
+    if (normalized.startsWith('storage/')) normalized = `/${normalized}`;
+    rawReceiptImageUri = normalized
+      .replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, backendOrigin)
+      .replace(/^\/?storage\//, `${backendOrigin}/storage/`);
+    // Relative storage URLs must target the backend origin, not the frontend origin
+    if (!/^(https?:|data:|blob:)/i.test(rawReceiptImageUri) && rawReceiptImageUri.startsWith('/')) {
+      rawReceiptImageUri = `${backendOrigin}${rawReceiptImageUri}`;
+    }
+  }
 
   const [resolvedImageUri, setResolvedImageUri] = useState(rawReceiptImageUri || '');
 
@@ -86,7 +100,18 @@ export default function DocumentViewerModal({
       return;
     }
     let cancelled = false;
-    fetch(rawReceiptImageUri, { headers: { 'ngrok-skip-browser-warning': 'true' } })
+    const storageMatch = rawReceiptImageUri.match(/\/storage\/(.+)$/);
+    const fetchUrl = storageMatch
+      ? `${(API_BASE_URL || '').replace(/\/$/, '')}/files/${storageMatch[1]}`
+      : rawReceiptImageUri;
+    const headers = { 'ngrok-skip-browser-warning': 'true' };
+    try {
+      const token = typeof window !== 'undefined' && window.localStorage?.getItem('km100_auth_token');
+      if (token && storageMatch) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+    } catch {}
+    fetch(fetchUrl, { headers })
       .then(res => res.ok ? res.blob() : Promise.reject(new Error('Image fetch failed')))
       .then(blob => {
         if (cancelled) return;
@@ -364,7 +389,7 @@ export default function DocumentViewerModal({
               )}
 
               {/* Scanned Physical Receipt Image Attachment */}
-              {receiptImageUri && !isConsumable && (
+              {receiptImageUri && (
                 <View style={styles.viewerSection}>
                   <View style={styles.previewHeaderRow}>
                     <Text style={styles.viewerSectionTitle}>SCANNED PHYSICAL DOCUMENT PHOTO</Text>
