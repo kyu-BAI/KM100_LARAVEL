@@ -101,6 +101,7 @@ class ReceiptService
                 'status',
                 'file_format',
                 'file_size',
+                'file_path',
                 'notes',
                 'tags',
                 'preview_data',
