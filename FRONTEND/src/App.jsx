@@ -2436,95 +2436,99 @@ export default function App() {
         </View>
       )}
 
-      <TopHeader
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        openAddModal={openAddModal}
-        exportFolderToExcel={exportFolderToExcel}
-        activeNav={activeNav}
-        fetchData={fetchData}
-        isSyncing={isSyncing}
-        currentUser={currentUser}
-        isAdmin={isAdmin}
-        isEmployee={isEmployee}
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        setShowEmployeeModal={setShowEmployeeModal}
-        width={width}
-        isDesktop={isDesktop}
-        isMobile={isMobile}
-        isSmallMobile={isSmallMobile}
-        isLight={isLight}
-        styles={styles}
-      />
-
-      {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}
-      <View style={[styles.mainContent, isLight && styles.mainContentLight]}>
-        <SidebarDirectory
-          sidebarOpen={sidebarOpen}
-          setSidebarOpen={setSidebarOpen}
-          isDrawerMode={isDrawerMode}
-          activeNav={activeNav}
-          setActiveNav={setActiveNav}
-          items={items}
-          filteredItems={filteredItems}
-          showAllFiles={showAllFiles}
-          handleToggleShowAll={handleToggleShowAll}
-          openAddModal={openAddModal}
-          exportFolderToExcel={exportFolderToExcel}
-          expandedNodes={expandedNodes}
-          toggleNode={toggleNode}
-          currentUser={currentUser}
-          isAdmin={isAdmin}
-          isEmployee={isEmployee}
-          isKnoahEmployee={isKnoahEmployee}
-          isRedGooseEmployee={isRedGooseEmployee}
-          isPetcEmployee={isPetcEmployee}
-          isConsumablesEmployee={isConsumablesEmployee}
-          isSalesIncomeEmployee={isSalesIncomeEmployee}
-          isLight={isLight}
-          styles={styles}
-        />
-
-        {/* MAIN VIEWING AREA */}
-        <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color="#f47721" /></View>}>
-        {currentPage === 'admin' && isAdmin ? (
-          <AdminPortalPage
+      {currentPage === 'admin' && isAdmin ? (
+        <View style={[styles.mainContent, isLight && styles.mainContentLight]}>
+          <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color="#f47721" /></View>}>
+            <AdminPortalPage
+              currentUser={currentUser}
+              onLogout={handleLogout}
+              onBackToInventory={() => setCurrentPage('inventory')}
+              employees={employees}
+              handleCreateEmployee={handleCreateEmployee}
+              handleDeleteEmployee={handleDeleteEmployee}
+              empFullName={empFullName}
+              setEmpFullName={setEmpFullName}
+              empEmail={empEmail}
+              setEmpEmail={setEmpEmail}
+              empPassword={empPassword}
+              setEmpPassword={setEmpPassword}
+              empConfirmPassword={empConfirmPassword}
+              setEmpConfirmPassword={setEmpConfirmPassword}
+              empRole={empRole}
+              setEmpRole={setEmpRole}
+              empDepartment={empDepartment}
+              setEmpDepartment={setEmpDepartment}
+              showEmpPassword={showEmpPassword}
+              setShowEmpPassword={setShowEmpPassword}
+              empLoading={empLoading}
+              empError={empError}
+              EMPLOYEE_ROLES={EMPLOYEE_ROLES}
+              EMPLOYEE_DEPARTMENTS={EMPLOYEE_DEPARTMENTS}
+              isLight={isLight}
+              isMobile={isMobile}
+              styles={styles}
+            />
+          </Suspense>
+        </View>
+      ) : (
+        <>
+          <TopHeader
+            sidebarOpen={sidebarOpen}
+            setSidebarOpen={setSidebarOpen}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            openAddModal={openAddModal}
+            exportFolderToExcel={exportFolderToExcel}
+            activeNav={activeNav}
+            fetchData={fetchData}
+            isSyncing={isSyncing}
             currentUser={currentUser}
-            onLogout={handleLogout}
-            onBackToInventory={() => setCurrentPage('inventory')}
-            employees={employees}
-            handleCreateEmployee={handleCreateEmployee}
-            handleDeleteEmployee={handleDeleteEmployee}
-            empFullName={empFullName}
-            setEmpFullName={setEmpFullName}
-            empEmail={empEmail}
-            setEmpEmail={setEmpEmail}
-            empPassword={empPassword}
-            setEmpPassword={setEmpPassword}
-            empConfirmPassword={empConfirmPassword}
-            setEmpConfirmPassword={setEmpConfirmPassword}
-            empRole={empRole}
-            setEmpRole={setEmpRole}
-            empDepartment={empDepartment}
-            setEmpDepartment={setEmpDepartment}
-            showEmpPassword={showEmpPassword}
-            setShowEmpPassword={setShowEmpPassword}
-            empLoading={empLoading}
-            empError={empError}
-            EMPLOYEE_ROLES={EMPLOYEE_ROLES}
-            EMPLOYEE_DEPARTMENTS={EMPLOYEE_DEPARTMENTS}
-            isLight={isLight}
+            isAdmin={isAdmin}
+            isEmployee={isEmployee}
+            currentPage={currentPage}
+            setCurrentPage={setCurrentPage}
+            setShowEmployeeModal={setShowEmployeeModal}
+            width={width}
+            isDesktop={isDesktop}
             isMobile={isMobile}
+            isSmallMobile={isSmallMobile}
+            isLight={isLight}
             styles={styles}
           />
-        ) : (
-          <View
-            accessibilityRole="main"
-            style={[styles.contentArea, isLight && styles.contentAreaLight]}
-          >
+
+          {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}
+          <View style={[styles.mainContent, isLight && styles.mainContentLight]}>
+            <SidebarDirectory
+              sidebarOpen={sidebarOpen}
+              setSidebarOpen={setSidebarOpen}
+              isDrawerMode={isDrawerMode}
+              activeNav={activeNav}
+              setActiveNav={setActiveNav}
+              items={items}
+              filteredItems={filteredItems}
+              showAllFiles={showAllFiles}
+              handleToggleShowAll={handleToggleShowAll}
+              openAddModal={openAddModal}
+              exportFolderToExcel={exportFolderToExcel}
+              expandedNodes={expandedNodes}
+              toggleNode={toggleNode}
+              currentUser={currentUser}
+              isAdmin={isAdmin}
+              isEmployee={isEmployee}
+              isKnoahEmployee={isKnoahEmployee}
+              isRedGooseEmployee={isRedGooseEmployee}
+              isPetcEmployee={isPetcEmployee}
+              isConsumablesEmployee={isConsumablesEmployee}
+              isSalesIncomeEmployee={isSalesIncomeEmployee}
+              isLight={isLight}
+              styles={styles}
+            />
+
+            {/* MAIN VIEWING AREA */}
+            <View
+              accessibilityRole="main"
+              style={[styles.contentArea, isLight && styles.contentAreaLight]}
+            >
 
             {/* 4. CLEAN SEARCH & FILTER ACTION BAR */}
             <View style={[styles.controlBar, isMobile && styles.controlBarMobile, isLight && styles.controlBarLight]}>
@@ -2751,9 +2755,9 @@ export default function App() {
               />
             )}
           </View>
-        )}
-        </Suspense>
-      </View>
+        </View>
+        </>
+      )}
 
       {/* EMPLOYEE STAFF PROFILE & LOGOUT MODAL */}
       <EmployeeSessionModal
