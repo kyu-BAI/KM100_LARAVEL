@@ -2,13 +2,9 @@ import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { TrendingUp, Wallet, CalendarDays, Award, RefreshCw, Activity } from 'lucide-react';
 
-const BRANCH_COLORS = {
-  PETC: '#10b981',
-  'Knoah Mari': '#2563eb',
-  'Red Goose': '#f59e0b',
-  Other: '#94a3b8'
-};
-const BRANCHES = ['PETC', 'Knoah Mari', 'Red Goose'];
+// Stable palette for "Revenue by Source" slices. The source is the
+// establishment / supplier name recorded on each database row.
+const SOURCE_PALETTE = ['#10b981', '#2563eb', '#f59e0b', '#8b5cf6', '#ec4899', '#0ea5e9', '#ef4444', '#14b8a6'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -65,12 +61,22 @@ function formatDateLabel(ymd) {
   return `${MONTHS_SHORT[parsed.month - 1]} ${parsed.day}`;
 }
 
-function normalizeBranch(entity) {
-  const value = String(entity || '').toLowerCase();
-  if (value.includes('knoah')) return 'Knoah Mari';
-  if (value.includes('red')) return 'Red Goose';
-  if (value.includes('petc')) return 'PETC';
-  return 'Other';
+// Deterministic color per source name so a slice keeps its color across renders.
+function colorForKey(key) {
+  const value = String(key || '');
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) % 1000003;
+  }
+  return SOURCE_PALETTE[hash % SOURCE_PALETTE.length];
+}
+
+// Bar-chart columns are narrow, so trim long establishment names there while
+// the donut legend keeps the full name.
+function shortenLabel(value, max = 10) {
+  const text = String(value || '').trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1)}…`;
 }
 
 function matchesMode(item, mode) {
@@ -319,10 +325,52 @@ function StatCard({ label, value, hint, icon: Icon, accent, theme }) {
   );
 }
 
+function ProductListCard({ title, subtitle, products, theme, accentColor }) {
+  const maxValue = Math.max(...products.map(product => product.value), 1);
+
+  return (
+    <ChartCard title={title} subtitle={subtitle} theme={theme}>
+      {products.length === 0 ? (
+        <Text style={{ fontSize: 10.5, color: theme.textMuted, paddingVertical: 16 }}>
+          No itemized product lines recorded for this establishment yet. Scanned receipts with line items will appear here.
+        </Text>
+      ) : (
+        <View style={{ gap: 9 }}>
+          {products.map((product, index) => (
+            <View key={product.name} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 10.5, fontWeight: '700', color: theme.textPrimary }}>
+                  {index + 1}. {product.name}
+                </Text>
+                {product.qty > 0 && (
+                  <Text style={{ fontSize: 9.5, fontWeight: '600', color: theme.textMuted }}>
+                    {product.qty} qty
+                  </Text>
+                )}
+                <Text style={{ fontSize: 10.5, fontWeight: '800', color: accentColor }}>
+                  {formatMoney(product.value, true)}
+                </Text>
+              </View>
+              <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.track }}>
+                <View style={{
+                  height: '100%',
+                  width: `${Math.max(4, (product.value / maxValue) * 100)}%`,
+                  borderRadius: 3,
+                  backgroundColor: SOURCE_PALETTE[index % SOURCE_PALETTE.length]
+                }} />
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+    </ChartCard>
+  );
+}
+
 export default React.memo(function SalesCharts({
   items = [],
-  allItems = [],
   mode = 'sales',
+  scopeLabel = '',
   isLight = true,
   lastSyncedAt = null,
   isSyncing = false,
@@ -342,13 +390,6 @@ export default React.memo(function SalesCharts({
     () => items.filter(item => matchesMode(item, mode)),
     [items, mode]
   );
-
-  // Branch comparison uses the full (server-scoped) dataset so admins can
-  // compare establishments even while a single branch folder is open.
-  const scopeItems = useMemo(() => {
-    const source = Array.isArray(allItems) && allItems.length > 0 ? allItems : items;
-    return source.filter(item => matchesMode(item, mode));
-  }, [allItems, items, mode]);
 
   const byDate = useMemo(() => {
     const map = new Map();
@@ -427,18 +468,45 @@ export default React.memo(function SalesCharts({
     return WEEKDAYS.map((weekday, index) => ({ key: weekday, label: weekday, value: buckets[index] }));
   }, [byDate]);
 
-  const byBranch = useMemo(() => {
-    const buckets = { PETC: 0, 'Knoah Mari': 0, 'Red Goose': 0, Other: 0 };
-    for (const item of scopeItems) {
-      buckets[normalizeBranch(item.entity)] += safeAmount(item);
+  // Segment the folder's rows by the establishment / supplier that was
+  // actually stored in the database. Because `viewItems` is already scoped to
+  // the open sidebar folder, every branch folder only charts its own data.
+  const bySource = useMemo(() => {
+    const map = new Map();
+    for (const item of viewItems) {
+      const name = String(item.establishment || item.supplier || '').trim() || 'Unspecified';
+      map.set(name, (map.get(name) || 0) + safeAmount(item));
     }
-    return [...BRANCHES, 'Other'].map(branch => ({
-      key: branch,
-      label: branch,
-      value: buckets[branch],
-      color: BRANCH_COLORS[branch]
-    }));
-  }, [scopeItems]);
+    return [...map.entries()]
+      .map(([name, value]) => ({ key: name, label: name, value, color: colorForKey(name) }))
+      .sort((a, b) => b.value - a.value);
+  }, [viewItems]);
+
+  // Top products come from the itemized lines saved on scanned receipts.
+  const topProducts = useMemo(() => {
+    const map = new Map();
+    for (const item of viewItems) {
+      const preview = item.previewData || {};
+      const lines = Array.isArray(preview.lineItems)
+        ? preview.lineItems
+        : Array.isArray(preview.line_items)
+          ? preview.line_items
+          : Array.isArray(preview.items)
+            ? preview.items
+            : [];
+      for (const line of lines) {
+        const name = String(line?.name || line?.item || line?.description || '').trim();
+        if (!name) continue;
+        const rawValue = Number(line?.amount ?? line?.total ?? line?.price);
+        const rawQty = Number(line?.qty ?? line?.quantity);
+        const current = map.get(name) || { name, value: 0, qty: 0 };
+        current.value += Number.isFinite(rawValue) && rawValue > 0 ? rawValue : 0;
+        current.qty += Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 0;
+        map.set(name, current);
+      }
+    }
+    return [...map.values()].sort((a, b) => b.value - a.value).slice(0, 5);
+  }, [viewItems]);
 
   const weekdayWeekend = useMemo(() => {
     let weekday = 0;
@@ -471,13 +539,23 @@ export default React.memo(function SalesCharts({
     return { key: bestKey, value: bestValue };
   }, [byDate]);
 
-  const branchTotal = byBranch.reduce((sum, branch) => sum + branch.value, 0);
-  const branchBarData = byBranch.filter(branch => branch.key !== 'Other' || branch.value > 0);
-  const topBranch = byBranch.reduce(
-    (best, branch) => (branch.value > best.value ? branch : best),
-    byBranch[0] || { label: '—', value: 0 }
-  );
-  const topBranchPercent = branchTotal > 0 ? Math.round((topBranch.value / branchTotal) * 100) : 0;
+  const sourceTotal = bySource.reduce((sum, source) => sum + source.value, 0);
+  const sourceBarData = bySource.length > 0
+    ? bySource.slice(0, 6).map(source => ({ ...source, label: shortenLabel(source.label) }))
+    : [{ key: 'none', label: 'No data', value: 0, color: theme.track }];
+  const sourceDonutSegments = bySource.length > 5
+    ? [
+        ...bySource.slice(0, 4),
+        {
+          key: 'other-sources',
+          label: 'Other sources',
+          value: bySource.slice(4).reduce((sum, source) => sum + source.value, 0),
+          color: '#94a3b8'
+        }
+      ]
+    : bySource;
+  const topSource = bySource[0] || { label: '—', value: 0 };
+  const topSourcePercent = sourceTotal > 0 ? Math.round((topSource.value / sourceTotal) * 100) : 0;
 
   const periodChange = prior7Total > 0
     ? Math.round(((last7Total - prior7Total) / prior7Total) * 100)
@@ -518,7 +596,7 @@ export default React.memo(function SalesCharts({
               {label} Analytics
             </Text>
             <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
-              Live overview computed from database records · auto-refreshes while this page is open
+              {scopeLabel ? `${scopeLabel} only` : 'All establishments'} · live from the database · auto-refreshes while this page is open
             </Text>
           </View>
         </View>
@@ -599,9 +677,9 @@ export default React.memo(function SalesCharts({
           color="#0ea5e9"
         />
         <BarChartCard
-          title={`${label} by Establishment`}
-          subtitle="All branches in your access scope"
-          data={branchBarData}
+          title={`Top ${label} Sources`}
+          subtitle="Grouped by the establishment / supplier on each entry"
+          data={sourceBarData}
           theme={theme}
           colorForPoint={point => point.color}
         />
@@ -610,11 +688,11 @@ export default React.memo(function SalesCharts({
       {/* Row 2: donut breakdowns */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <DonutCard
-          title="Branch Share"
-          subtitle="Share of total recorded amount"
-          segments={byBranch.filter(branch => branch.value > 0)}
-          centerValue={`${topBranchPercent}%`}
-          centerLabel={topBranch.label}
+          title="Revenue by Source"
+          subtitle="Share of the amount recorded in this establishment"
+          segments={sourceDonutSegments.filter(source => source.value > 0)}
+          centerValue={`${topSourcePercent}%`}
+          centerLabel={topSource.label}
           theme={theme}
           trackColor={theme.track}
         />
@@ -656,7 +734,18 @@ export default React.memo(function SalesCharts({
         />
       </View>
 
-      {/* Row 3: KPI stat cards */}
+      {/* Row 3: itemized product performance for this establishment */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <ProductListCard
+          title={`Top Selling Products · ${scopeLabel || 'All Establishments'}`}
+          subtitle="Aggregated from the itemized lines stored on each receipt"
+          products={topProducts}
+          theme={theme}
+          accentColor={accentColor}
+        />
+      </View>
+
+      {/* Row 4: KPI stat cards */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <StatCard
           label={`TOTAL ${label.toUpperCase()} (VIEW)`}

@@ -39,7 +39,6 @@ function getReadableDate(ymd) {
 export default React.memo(function SalesIncomeCalendarView({
   mode, // 'sales' | 'income'
   filteredItems,
-  allItems,
   onSaveDailyEntry,
   onDeleteItem,
   onExportExcel,
@@ -66,6 +65,16 @@ export default React.memo(function SalesIncomeCalendarView({
     if (sub.includes('petc') || isPetcEmployee) return 'PETC';
     return 'PETC';
   }, [activeNav?.subCategory, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee]);
+
+  // Name of the establishment folder currently open in the sidebar, so the
+  // analytics dashboard can label itself and stay scoped to that branch only.
+  const scopeLabel = useMemo(() => {
+    const sub = (activeNav?.subCategory || '').toLowerCase();
+    if (sub.includes('red')) return 'Red Goose';
+    if (sub.includes('knoah')) return 'Knoah Mari';
+    if (sub.includes('petc')) return 'PETC';
+    return '';
+  }, [activeNav?.subCategory]);
 
   const [selectedEntity, setSelectedEntity] = useState(defaultEntity);
   const [selectedDate, setSelectedDate] = useState(todayYMD);
@@ -286,8 +295,8 @@ export default React.memo(function SalesIncomeCalendarView({
         {/* Live Sales/Income Analytics Dashboard */}
         <SalesCharts
           items={filteredItems}
-          allItems={allItems}
           mode={mode}
+          scopeLabel={scopeLabel}
           isLight={isLight}
           lastSyncedAt={lastSyncedAt}
           isSyncing={isSyncing}

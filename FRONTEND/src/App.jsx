@@ -2758,7 +2758,6 @@ export default function App() {
               <SalesIncomeCalendarView
                 mode={isSalesView ? 'sales' : 'income'}
                 filteredItems={filteredItems}
-                allItems={items}
                 onSaveDailyEntry={handleSaveDailySalesIncome}
                 onDeleteItem={handleDeleteItem}
                 onExportExcel={() => exportFolderToExcel(activeNav)}
