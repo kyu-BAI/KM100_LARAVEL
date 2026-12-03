@@ -100,3 +100,42 @@ Multiple frontend `RECEIPT_TYPES` can share one table, and several map to `inven
 Allowed without asking: read/write repo files, run commands, start/stop local services, install deps,
 run migrations/seeds on `km100`/`km100_test` (back up first), commit, push feature branches, open PRs.
 Confirm first: push/merge to `main`, production deploys, destructive production DB ops, secret rotation/deletion.
+
+# KM100 PROJECT GUIDELINES
+
+## Project Structure
+
+- BACKEND contains the Laravel API.
+- FRONTEND contains the React application.
+- Keep backend and frontend responsibilities separate.
+- Inspect existing implementations before creating new modules.
+
+## Development Rules
+
+- Follow existing naming conventions and architecture.
+- Preserve existing functionality unless the task requires a change.
+- Validate data on the backend.
+- Keep frontend API requests compatible with backend routes.
+- Avoid duplicate services, components, and business logic.
+- Add tests for important behavior.
+- Do not introduce unnecessary dependencies.
+
+## Database Rules
+
+- Review existing migrations and models before changing the schema.
+- Preserve existing data relationships.
+- Never run destructive migrations without approval.
+- Never assume the active database is local or disposable.
+
+## Security Rules
+
+- Never commit .env files or credentials.
+- Never hardcode API keys.
+- Validate and authorize sensitive operations on the backend.
+- Do not expose private user information in logs or API responses.
+
+## Completion Requirements
+
+- List all changed files.
+- Report tests actually executed.
+- Identify incomplete work and known risks.
