@@ -9,6 +9,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { prefetchReceiptImageForItem } from '../../services/imageService';
+import StoreFolderSummary from './StoreFolderSummary';
 
 export default function DocumentCardsView({
   filteredItems,
@@ -18,10 +19,24 @@ export default function DocumentCardsView({
   isAdmin,
   isLight,
   activeNav,
-  styles
+  styles,
+  showStoreSummary = false,
+  summaryItems = [],
+  summaryScopeLabel = '',
+  onOpenSummaryFolder
 }) {
   return (
     <ScrollView style={styles.mobileCardList} showsVerticalScrollIndicator={false}>
+      {showStoreSummary && (
+        <View style={{ marginBottom: 12 }}>
+          <StoreFolderSummary
+            items={summaryItems}
+            scopeLabel={summaryScopeLabel}
+            isLight={isLight}
+            onOpenFolder={onOpenSummaryFolder}
+          />
+        </View>
+      )}
       {filteredItems.map((item, idx) => {
         const isConsumable = item.category === 'Consumables' || item.subCategory?.includes('Store Consumables');
         const displayName = isConsumable ? (item.title || item.fileName?.replace(/\.item$/i, '')) : item.fileName;

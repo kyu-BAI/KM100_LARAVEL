@@ -8,6 +8,7 @@ use App\Http\Resources\V1\UserResource;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class AuthController extends Controller
 {
@@ -74,8 +75,12 @@ class AuthController extends Controller
             'name' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'role' => 'nullable|string|in:admin,employee',
-            'branch' => 'nullable|string|max:100',
+            // This endpoint only provisions administrator accounts. Employee accounts
+            // are created by an administrator through /api/v1/employees, which enforces
+            // the role and branch allow-list.
+            'role' => 'nullable|string|in:admin',
+            // Administrators are global; branch-scoped accounts must be employees.
+            'branch' => 'nullable|string|in:All',
             'department' => 'nullable|string|max:100',
         ]);
 
@@ -103,7 +108,7 @@ class AuthController extends Controller
             }
 
             if ($adminExists && (!$currentUser || !$currentUser->isAdmin()) && !$authorizedByCredentials) {
-                throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException(
+                throw new AccessDeniedHttpException(
                     'Administrative account registration requires authorization from an active administrator. Please provide existing admin credentials or register from the authenticated Administrator portal.'
                 );
             }
@@ -165,11 +170,16 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
-            'branch' => 'nullable|string|max:100',
+            'branch' => 'nullable|string|in:PETC,Red Goose,Knoah Mari,All',
             'department' => 'nullable|string|max:100',
             'current_password' => 'nullable|required_with:password|string',
             'password' => 'nullable|string|min:6|confirmed',
         ]);
+
+        // Branch assignment is an administrative decision and controls data scope.
+        if ($request->filled('branch') && !$request->user()->isAdmin()) {
+            throw new AccessDeniedHttpException('Only administrators can change account branch assignments.');
+        }
 
         $user = $this->authService->updateProfile($request->user(), $validated);
 

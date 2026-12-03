@@ -151,6 +151,51 @@ class AuthTest extends TestCase
         $response->assertStatus(403);
     }
 
+    public function test_public_registration_cannot_create_employee_account(): void
+    {
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Self Provisioned Employee',
+            'email' => 'selfprovisioned@km100.ph',
+            'password' => 'RegisterPass123!',
+            'role' => 'employee',
+            'branch' => 'All',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['role']);
+
+        $this->assertDatabaseMissing('users', ['email' => 'selfprovisioned@km100.ph']);
+    }
+
+    public function test_employee_cannot_change_own_branch_via_profile(): void
+    {
+        $employee = User::where('email', 'knoahmari@km100.ph')->first();
+
+        $response = $this->actingAs($employee, 'sanctum')
+            ->putJson('/api/v1/auth/profile', [
+                'branch' => 'All',
+            ]);
+
+        $response->assertStatus(403);
+
+        $this->assertSame('Knoah Mari', $employee->fresh()->branch);
+    }
+
+    public function test_profile_rejects_unknown_branch_value(): void
+    {
+        $employee = User::where('email', 'knoahmari@km100.ph')->first();
+
+        $response = $this->actingAs($employee, 'sanctum')
+            ->putJson('/api/v1/auth/profile', [
+                'branch' => 'Unknown Branch',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['branch']);
+
+        $this->assertSame('Knoah Mari', $employee->fresh()->branch);
+    }
+
     public function test_unauthorized_user_cannot_access_protected_routes(): void
     {
         $response = $this->getJson('/api/v1/auth/me');

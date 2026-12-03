@@ -896,6 +896,23 @@ export default function App() {
   const isIncomeView = activeNav?.type === 'income' || activeNav?.type === 'petc-income';
   const isSalesOrIncomeView = isSalesView || isIncomeView;
 
+  // Drill down from the Store Summary cards into that subfolder's records.
+  const openStoreSummaryFolder = (folder) => {
+    const labels = { sales: 'Sales', income: 'Income', expenses: 'Expenses', consumables: 'Consumables' };
+    const folderLabel = labels[folder?.key] || folder?.label || 'Folder';
+    const branch = isEmployee && currentUser?.assignedBranch && currentUser.assignedBranch !== 'All'
+      ? currentUser.assignedBranch
+      : '';
+    setActiveNav({
+      type: folder?.key || 'all',
+      year: null,
+      month: null,
+      subCategory: null,
+      label: branch ? `${branch} > ${folderLabel}` : folderLabel
+    });
+    setSearchQuery('');
+  };
+
   // Keep Sales/Income analytics live: poll the database-backed feed while the
   // dashboard is open (paused when the browser tab is hidden).
   useEffect(() => {
@@ -2879,6 +2896,12 @@ export default function App() {
                 isLight={isLight}
                 activeNav={activeNav}
                 styles={styles}
+                showStoreSummary={activeNav.type === 'all'}
+                summaryItems={items}
+                summaryScopeLabel={isEmployee
+                  ? (currentUser?.assignedBranch || currentUser?.department || '')
+                  : 'All branches'}
+                onOpenSummaryFolder={openStoreSummaryFolder}
               />
             ) : (
               <DocumentTableView
@@ -2893,6 +2916,12 @@ export default function App() {
                 isLight={isLight}
                 activeNav={activeNav}
                 styles={styles}
+                showStoreSummary={activeNav.type === 'all'}
+                summaryItems={items}
+                summaryScopeLabel={isEmployee
+                  ? (currentUser?.assignedBranch || currentUser?.department || '')
+                  : 'All branches'}
+                onOpenSummaryFolder={openStoreSummaryFolder}
               />
             )}
           </View>

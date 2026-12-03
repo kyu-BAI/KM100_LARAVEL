@@ -16,6 +16,7 @@ import {
   Layers
 } from 'lucide-react';
 import { prefetchReceiptImageForItem } from '../../services/imageService';
+import StoreFolderSummary from './StoreFolderSummary';
 
 const CATEGORY_ORDER = [
   'Sales',
@@ -52,7 +53,11 @@ export default React.memo(function DocumentTableView({
   isAdmin,
   isLight,
   activeNav,
-  styles
+  styles,
+  showStoreSummary = false,
+  summaryItems = [],
+  summaryScopeLabel = '',
+  onOpenSummaryFolder
 }) {
   const isConsumablesTable = activeNav?.type === 'consumables';
   const isAllInventoryView = activeNav?.type === 'all';
@@ -274,6 +279,16 @@ export default React.memo(function DocumentTableView({
       )}
 
       <ScrollView style={styles.tableVertical} showsVerticalScrollIndicator={true}>
+        {showStoreSummary && (
+          <View style={{ paddingHorizontal: 20, paddingTop: 14 }}>
+            <StoreFolderSummary
+              items={summaryItems}
+              scopeLabel={summaryScopeLabel}
+              isLight={isLight}
+              onOpenFolder={onOpenSummaryFolder}
+            />
+          </View>
+        )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ minWidth: '100%' }}>
           <View style={styles.table}>
             <View style={[styles.tableRowHeader, isLight && styles.tableRowHeaderLight]}>

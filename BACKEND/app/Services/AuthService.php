@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class AuthService
 {
@@ -104,12 +105,19 @@ class AuthService
 
         RateLimiter::hit($throttleKey, 60);
 
+        // Invariant: registration provisions administrator accounts only. Employee
+        // accounts must be created by an administrator via the employee management
+        // service, which enforces role and branch rules.
+        if (($data['role'] ?? 'admin') !== 'admin') {
+            throw new AccessDeniedHttpException('Only administrator accounts can be created through registration.');
+        }
+
         $user = User::create([
             'name' => $data['name'] ?? 'System Admin',
             'email' => Str::lower(trim($data['email'])),
             'password' => Hash::make($data['password']),
-            'role' => $data['role'] ?? 'admin',
-            'branch' => $data['branch'] ?? 'All',
+            'role' => 'admin',
+            'branch' => 'All',
             'department' => $data['department'] ?? 'Administration',
             'is_active' => true,
         ]);
@@ -240,6 +248,12 @@ class AuthService
      */
     public function updateProfile(User $user, array $data): User
     {
+        // Branch assignment is administrative and controls data scope. Prevent
+        // self-service escalation (for example an employee switching to "All").
+        if (isset($data['branch']) && !$user->isAdmin()) {
+            throw new AccessDeniedHttpException('Only administrators can change account branch assignments.');
+        }
+
         if (!empty($data['password'])) {
             if (empty($data['current_password']) || !Hash::check($data['current_password'], $user->password)) {
                 throw ValidationException::withMessages([
