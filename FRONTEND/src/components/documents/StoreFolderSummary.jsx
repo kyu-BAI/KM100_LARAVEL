@@ -351,8 +351,6 @@ export default React.memo(function StoreFolderSummary({
     return points;
   }, [items]);
 
-  if (!summary.folders.some(folder => folder.count > 0)) return null;
-
   const totalIn = summary.totals.sales + summary.totals.income;
   const totalOut = summary.totals.expenses;
   const net = totalIn - totalOut;

@@ -208,10 +208,10 @@ export default React.memo(function DocumentTableView({
     );
   };
 
-  // Employee landing page: the summary is the whole dashboard, so the type
-  // filter bar and the inventory table are not rendered. Drill-down happens
-  // by opening one of the summary folder cards.
-  if (showStoreSummary && isAllInventoryView && !isAdmin) {
+  // All Inventory Files dashboard (employee and admin): the summary is the
+  // whole page, so the type filter bar and the inventory table are not
+  // rendered. Drill-down happens by opening one of the summary folder cards.
+  if (showStoreSummary && isAllInventoryView) {
     return (
       <ScrollView style={styles.tableVertical} showsVerticalScrollIndicator={true}>
         <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 }}>
@@ -297,16 +297,6 @@ export default React.memo(function DocumentTableView({
       )}
 
       <ScrollView style={styles.tableVertical} showsVerticalScrollIndicator={true}>
-        {showStoreSummary && (
-          <View style={{ paddingHorizontal: 20, paddingTop: 14 }}>
-            <StoreFolderSummary
-              items={summaryItems}
-              scopeLabel={summaryScopeLabel}
-              isLight={isLight}
-              onOpenFolder={onOpenSummaryFolder}
-            />
-          </View>
-        )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ minWidth: '100%' }}>
           <View style={styles.table}>
             <View style={[styles.tableRowHeader, isLight && styles.tableRowHeaderLight]}>

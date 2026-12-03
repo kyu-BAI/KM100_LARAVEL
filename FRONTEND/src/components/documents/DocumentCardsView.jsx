@@ -25,8 +25,8 @@ export default function DocumentCardsView({
   summaryScopeLabel = '',
   onOpenSummaryFolder
 }) {
-  // Employee landing page: show only the summary graphs, not the file cards.
-  if (showStoreSummary && activeNav?.type === 'all' && !isAdmin) {
+  // All Inventory Files dashboard: show only the summary graphs, not the file cards.
+  if (showStoreSummary && activeNav?.type === 'all') {
     return (
       <ScrollView style={styles.mobileCardList} showsVerticalScrollIndicator={false}>
         <StoreFolderSummary
@@ -41,16 +41,6 @@ export default function DocumentCardsView({
 
   return (
     <ScrollView style={styles.mobileCardList} showsVerticalScrollIndicator={false}>
-      {showStoreSummary && (
-        <View style={{ marginBottom: 12 }}>
-          <StoreFolderSummary
-            items={summaryItems}
-            scopeLabel={summaryScopeLabel}
-            isLight={isLight}
-            onOpenFolder={onOpenSummaryFolder}
-          />
-        </View>
-      )}
       {filteredItems.map((item, idx) => {
         const isConsumable = item.category === 'Consumables' || item.subCategory?.includes('Store Consumables');
         const displayName = isConsumable ? (item.title || item.fileName?.replace(/\.item$/i, '')) : item.fileName;
