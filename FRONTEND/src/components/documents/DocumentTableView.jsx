@@ -208,6 +208,24 @@ export default React.memo(function DocumentTableView({
     );
   };
 
+  // Employee landing page: the summary is the whole dashboard, so the type
+  // filter bar and the inventory table are not rendered. Drill-down happens
+  // by opening one of the summary folder cards.
+  if (showStoreSummary && isAllInventoryView && !isAdmin) {
+    return (
+      <ScrollView style={styles.tableVertical} showsVerticalScrollIndicator={true}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 }}>
+          <StoreFolderSummary
+            items={summaryItems}
+            scopeLabel={summaryScopeLabel}
+            isLight={isLight}
+            onOpenFolder={onOpenSummaryFolder}
+          />
+        </View>
+      </ScrollView>
+    );
+  }
+
   return (
     <View style={{ flex: 1 }}>
       {/* Segregation Type Pills Bar (only in All Inventory Files) */}

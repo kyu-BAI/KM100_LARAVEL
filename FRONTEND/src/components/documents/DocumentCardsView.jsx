@@ -25,6 +25,20 @@ export default function DocumentCardsView({
   summaryScopeLabel = '',
   onOpenSummaryFolder
 }) {
+  // Employee landing page: show only the summary graphs, not the file cards.
+  if (showStoreSummary && activeNav?.type === 'all' && !isAdmin) {
+    return (
+      <ScrollView style={styles.mobileCardList} showsVerticalScrollIndicator={false}>
+        <StoreFolderSummary
+          items={summaryItems}
+          scopeLabel={summaryScopeLabel}
+          isLight={isLight}
+          onOpenFolder={onOpenSummaryFolder}
+        />
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView style={styles.mobileCardList} showsVerticalScrollIndicator={false}>
       {showStoreSummary && (
