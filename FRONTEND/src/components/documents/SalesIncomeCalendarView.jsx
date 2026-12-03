@@ -13,6 +13,7 @@ import {
   Trash2,
   FileSpreadsheet
 } from 'lucide-react';
+import SalesCharts from './SalesCharts';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -38,6 +39,7 @@ function getReadableDate(ymd) {
 export default React.memo(function SalesIncomeCalendarView({
   mode, // 'sales' | 'income'
   filteredItems,
+  allItems,
   onSaveDailyEntry,
   onDeleteItem,
   onExportExcel,
@@ -47,6 +49,9 @@ export default React.memo(function SalesIncomeCalendarView({
   isRedGooseEmployee,
   isLight,
   activeNav,
+  lastSyncedAt,
+  isSyncing,
+  onRefresh,
   styles
 }) {
   const isSales = mode === 'sales';
@@ -277,6 +282,17 @@ export default React.memo(function SalesIncomeCalendarView({
             )}
           </View>
         </View>
+
+        {/* Live Sales/Income Analytics Dashboard */}
+        <SalesCharts
+          items={filteredItems}
+          allItems={allItems}
+          mode={mode}
+          isLight={isLight}
+          lastSyncedAt={lastSyncedAt}
+          isSyncing={isSyncing}
+          onRefresh={onRefresh}
+        />
 
         {/* Daily Input Form Card with Dropdown Calendar */}
         <View style={{

@@ -102,6 +102,8 @@ export default function App() {
   const [loading, setLoading] = useState(() => loadUserCachedItems(getStoredUser()).length === 0);
   const [isSyncing, setIsSyncing] = useState(false);
   const [cacheSyncLabel, setCacheSyncLabel] = useState(() => getCacheSyncTime(getStoredUser()));
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [backendUnreachable, setBackendUnreachable] = useState(false);
 
   // Unified single-source navigation state controlled 100% by left sidebar
   const [activeNav, _setActiveNav] = useState({
@@ -698,11 +700,20 @@ export default function App() {
   // Ref flag to ensure queries never run concurrently + cooldown tracking for maximum API efficiency
   const isFetchingRef = useRef(false);
   const lastSyncAtRef = useRef(0);
+  const pendingRefetchRef = useRef(false);
+  const lastLocalWriteAtRef = useRef(0);
+  const localWritesInFlightRef = useRef(0);
 
   // Fetch data via Laravel REST API (uses single mirrored master table by default for 92% fewer requests)
   const fetchData = async (silent = false, forceFull = false) => {
-    if (isFetchingRef.current) return;
+    if (isFetchingRef.current) {
+      // Queue a follow-up sync so a write made during an in-flight request is
+      // still picked up instead of being dropped by the concurrency guard.
+      pendingRefetchRef.current = true;
+      return;
+    }
     isFetchingRef.current = true;
+    const fetchStartedAt = Date.now();
     if (!silent) setLoading(true);
     setIsSyncing(true);
 
@@ -753,16 +764,26 @@ export default function App() {
       // Update items from database whenever API queries return
       anySuccess = responses.some(res => res.status === 'fulfilled' && res.value && !res.value.error);
       if (anySuccess) {
+        setBackendUnreachable(false);
         const mergedItems = Array.from(itemMap.values()).sort((a, b) => {
           const dateA = new Date(a.createdAt || 0).getTime();
           const dateB = new Date(b.createdAt || 0).getTime();
           return dateB - dateA;
         });
-        setItems(mergedItems);
-        saveCachedItems(mergedItems, currentUser);
-        setCacheSyncLabel('Just now');
-        lastSyncAtRef.current = Date.now();
-        prefetchReceiptImages(mergedItems, 12);
+
+        // If a local write (daily sales entry, delete, etc.) landed while this
+        // request was in flight, the payload predates it. Keep the optimistic
+        // state and queue a fresh read instead of rolling the UI backwards.
+        if (localWritesInFlightRef.current > 0 || lastLocalWriteAtRef.current > fetchStartedAt) {
+          pendingRefetchRef.current = true;
+        } else {
+          setItems(mergedItems);
+          saveCachedItems(mergedItems, currentUser);
+          setCacheSyncLabel('Just now');
+          lastSyncAtRef.current = Date.now();
+          setLastSyncedAt(Date.now());
+          prefetchReceiptImages(mergedItems, 12);
+        }
       }
     } catch (err) {
       console.warn('Realtime fetch fallback:', err);
@@ -774,10 +795,20 @@ export default function App() {
         setItems([]);
         clearCachedItems(currentUser);
         setCacheSyncLabel('Offline');
+        setBackendUnreachable(true);
+        showNotice('Cannot reach the backend server (port 8000 / ngrok). Please start Laravel & ngrok (start-all.bat) and click Sync.', 'error');
       }
       isFetchingRef.current = false;
       setIsSyncing(false);
       setLoading(false);
+
+      if (pendingRefetchRef.current) {
+        pendingRefetchRef.current = false;
+        // The pending save/delete will trigger its own refresh when it lands.
+        if (localWritesInFlightRef.current === 0) {
+          setTimeout(() => fetchData(true), 250);
+        }
+      }
     }
   };
 
@@ -864,6 +895,34 @@ export default function App() {
   const isSalesView = activeNav?.type === 'sales' || activeNav?.type === 'petc-sales';
   const isIncomeView = activeNav?.type === 'income' || activeNav?.type === 'petc-income';
   const isSalesOrIncomeView = isSalesView || isIncomeView;
+
+  // Keep Sales/Income analytics live: poll the database-backed feed while the
+  // dashboard is open (paused when the browser tab is hidden).
+  useEffect(() => {
+    if (!currentUser || !isSalesOrIncomeView) return undefined;
+
+    const LIVE_REFRESH_MS = 20000;
+    const liveInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchData(true);
+    }, LIVE_REFRESH_MS);
+
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        fetchData(true);
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      clearInterval(liveInterval);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
+  }, [currentUser, isSalesOrIncomeView]);
 
   // Filter items strictly based on the left sidebar navigation and employee branch scope
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -1517,17 +1576,30 @@ export default function App() {
         saveCachedItems(next, currentUser);
         return next;
       });
+      lastLocalWriteAtRef.current = Date.now();
+      localWritesInFlightRef.current += 1;
       showNotice(`${labelType} for ${ent} (${recordDate}) ${isEditing ? 'updated' : 'saved'}!`);
 
       if (isLaravelDriver()) {
         const savePromise = isEditing
           ? backend.updateReceipt(recordId, targetTable, record)
           : backend.createReceipt(record, targetTable);
+        let writeSettled = false;
+        const settleWrite = () => {
+          if (writeSettled) return;
+          writeSettled = true;
+          localWritesInFlightRef.current = Math.max(0, localWritesInFlightRef.current - 1);
+        };
         savePromise.then(res => {
+          settleWrite();
           if (res?.error) {
             throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save daily entry to database');
           }
+          // Pull the committed row back from the database so the analytics
+          // charts stay in sync with what was actually persisted.
+          fetchData(true);
         }).catch(err => {
+          settleWrite();
           console.error('Failed to save daily sales/income:', err);
           setItems(prev => {
             const rolledBack = prevDailySnapshot
@@ -1538,6 +1610,8 @@ export default function App() {
           });
           showNotice(`Error saving daily entry: ${err.message || 'Server error'}`, 'error');
         });
+      } else {
+        localWritesInFlightRef.current = Math.max(0, localWritesInFlightRef.current - 1);
       }
     } catch (err) {
       console.error('Failed to save daily sales/income:', err);
@@ -2260,6 +2334,7 @@ export default function App() {
         saveCachedItems(next, currentUser);
         return next;
       });
+      lastLocalWriteAtRef.current = Date.now();
       showNotice(`Deleted "${name}"`);
       if (viewItem?.id === id) setViewItem(null);
       setConfirmDeleteTarget(null);
@@ -2530,6 +2605,69 @@ export default function App() {
               style={[styles.contentArea, isLight && styles.contentAreaLight]}
             >
 
+            {/* BACKEND UNREACHABLE WARNING */}
+            {backendUnreachable && (
+              <View
+                accessibilityRole="alert"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  marginHorizontal: 12,
+                  marginTop: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderLeftWidth: 4,
+                  borderColor: '#fcd34d',
+                  borderLeftColor: '#f59e0b',
+                  backgroundColor: '#fffbeb'
+                }}
+              >
+                <View style={{ paddingTop: 1 }}>
+                  <AlertTriangle size={18} color="#d97706" />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#92400e' }}>
+                    Backend server unreachable
+                  </Text>
+                  <Text style={{ fontSize: 12, color: '#92400e', marginTop: 3 }}>
+                    Cannot reach the backend server (port 8000 / ngrok). Start Laravel & ngrok (start-all.bat), then retry to load the latest records.
+                  </Text>
+                  <TouchableOpacity
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      alignSelf: 'flex-start',
+                      gap: 6,
+                      marginTop: 9,
+                      paddingHorizontal: 11,
+                      paddingVertical: 7,
+                      borderRadius: 6,
+                      backgroundColor: '#f47721'
+                    }}
+                    onPress={() => fetchData(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Retry backend sync"
+                  >
+                    <RefreshCw size={13} color="#ffffff" />
+                    <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>Retry Sync</Text>
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setBackendUnreachable(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss backend unreachable warning"
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={{ paddingTop: 1 }}
+                >
+                  <X size={16} color="#b45309" />
+                </TouchableOpacity>
+              </View>
+            )}
+
             {/* 4. CLEAN SEARCH & FILTER ACTION BAR */}
             <View style={[styles.controlBar, isMobile && styles.controlBarMobile, isLight && styles.controlBarLight]}>
               <View style={[styles.controlBarLeft, isMobile && { width: '100%', justifyContent: 'space-between', gap: 8 }]}>
@@ -2620,6 +2758,7 @@ export default function App() {
               <SalesIncomeCalendarView
                 mode={isSalesView ? 'sales' : 'income'}
                 filteredItems={filteredItems}
+                allItems={items}
                 onSaveDailyEntry={handleSaveDailySalesIncome}
                 onDeleteItem={handleDeleteItem}
                 onExportExcel={() => exportFolderToExcel(activeNav)}
@@ -2629,6 +2768,9 @@ export default function App() {
                 isRedGooseEmployee={isRedGooseEmployee}
                 isLight={isLight}
                 activeNav={activeNav}
+                lastSyncedAt={lastSyncedAt}
+                isSyncing={isSyncing}
+                onRefresh={() => fetchData(true)}
                 styles={styles}
               />
             ) : filteredItems.length === 0 ? (
