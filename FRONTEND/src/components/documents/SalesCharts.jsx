@@ -1,11 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { TrendingUp, Wallet, CalendarDays, Award, RefreshCw, Activity } from 'lucide-react';
+import { TrendingUp, CalendarDays, Award, RefreshCw, Activity } from 'lucide-react';
 
 // Stable palette for "Revenue by Source" slices. The source is the
 // establishment / supplier name recorded on each database row.
 const SOURCE_PALETTE = ['#10b981', '#2563eb', '#f59e0b', '#8b5cf6', '#ec4899', '#0ea5e9', '#ef4444', '#14b8a6'];
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function pad2(value) {
@@ -49,12 +48,6 @@ function addDaysToKey(ymd, delta) {
   return keyFromParts(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
-function weekdayFromKey(ymd) {
-  const parsed = parseYMD(ymd);
-  if (!parsed) return 0;
-  return new Date(parsed.year, parsed.month - 1, parsed.day).getDay();
-}
-
 function formatDateLabel(ymd) {
   const parsed = parseYMD(ymd);
   if (!parsed) return ymd;
@@ -69,14 +62,6 @@ function colorForKey(key) {
     hash = (hash * 31 + value.charCodeAt(index)) % 1000003;
   }
   return SOURCE_PALETTE[hash % SOURCE_PALETTE.length];
-}
-
-// Bar-chart columns are narrow, so trim long establishment names there while
-// the donut legend keeps the full name.
-function shortenLabel(value, max = 10) {
-  const text = String(value || '').trim();
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1)}…`;
 }
 
 function matchesMode(item, mode) {
@@ -141,9 +126,9 @@ function useChartTheme(isLight) {
   }), [isLight]);
 }
 
-function ChartCard({ title, subtitle, theme, children }) {
+function ChartCard({ title, subtitle, theme, children, headerRight, cardStyle }) {
   return (
-    <View style={{
+    <View style={[{
       flexBasis: 250,
       flexGrow: 1,
       flexShrink: 1,
@@ -154,16 +139,21 @@ function ChartCard({ title, subtitle, theme, children }) {
       borderColor: theme.cardBorder,
       backgroundColor: theme.cardBg,
       boxShadow: theme.shadow
-    }}>
-      <Text
-        numberOfLines={1}
-        style={{ fontSize: 12.5, fontWeight: '800', color: theme.textPrimary, letterSpacing: 0.2 }}
-      >
-        {title}
-      </Text>
-      <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted, marginTop: 2 }}>
-        {subtitle}
-      </Text>
+    }, cardStyle]}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontSize: 12.5, fontWeight: '800', color: theme.textPrimary, letterSpacing: 0.2 }}
+          >
+            {title}
+          </Text>
+          <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted, marginTop: 2 }}>
+            {subtitle}
+          </Text>
+        </View>
+        {headerRight || null}
+      </View>
       <View style={{ marginTop: 12 }}>
         {children}
       </View>
@@ -171,65 +161,130 @@ function ChartCard({ title, subtitle, theme, children }) {
   );
 }
 
-function BarChartCard({ title, subtitle, data, theme, color, colorForPoint }) {
+function Bars({
+  data,
+  theme,
+  color,
+  colorForPoint,
+  height = 118,
+  maxBarHeight = 82,
+  barWidth = '68%',
+  valueFontSize = 8.5,
+  labelFontSize = 8.5
+}) {
   const maxValue = Math.max(...data.map(point => point.value), 1);
 
   return (
-    <ChartCard title={title} subtitle={subtitle} theme={theme}>
-      <View style={{ height: 118, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-        {data.map((point, index) => {
-          const barHeight = point.value > 0 ? Math.max(6, (point.value / maxValue) * 82) : 3;
-          const barColor = colorForPoint ? colorForPoint(point, index) : color;
-          return (
-            <View key={point.key} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-              <Text
-                numberOfLines={1}
-                style={{
-                  width: '100%',
-                  textAlign: 'center',
-                  fontSize: 8.5,
-                  fontWeight: '700',
-                  color: point.value > 0 ? theme.textMuted : 'transparent',
-                  marginBottom: 3
-                }}
-              >
-                {formatMoney(point.value, true)}
-              </Text>
-              <View style={{
-                width: '68%',
-                minWidth: 8,
-                height: barHeight,
-                borderRadius: 4,
-                backgroundColor: point.value > 0 ? barColor : theme.track
-              }} />
-              <Text
-                numberOfLines={1}
-                style={{
-                  width: '100%',
-                  textAlign: 'center',
-                  fontSize: 8.5,
-                  fontWeight: '600',
-                  color: theme.textMuted,
-                  marginTop: 5
-                }}
-              >
-                {point.label}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
+    <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+      {data.map((point, index) => {
+        const barHeight = point.value > 0 ? Math.max(6, (point.value / maxValue) * maxBarHeight) : 3;
+        const barColor = colorForPoint ? colorForPoint(point, index) : color;
+        return (
+          <View key={point.key} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                width: '100%',
+                textAlign: 'center',
+                fontSize: valueFontSize,
+                fontWeight: '700',
+                color: point.value > 0 ? theme.textMuted : 'transparent',
+                marginBottom: 3
+              }}
+            >
+              {formatMoney(point.value, true)}
+            </Text>
+            <View style={{
+              width: barWidth,
+              minWidth: 8,
+              height: barHeight,
+              borderRadius: 4,
+              backgroundColor: point.value > 0 ? barColor : theme.track
+            }} />
+            <Text
+              numberOfLines={1}
+              style={{
+                width: '100%',
+                textAlign: 'center',
+                fontSize: labelFontSize,
+                fontWeight: '600',
+                color: theme.textMuted,
+                marginTop: 5
+              }}
+            >
+              {point.label}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function BarChartCard({ title, subtitle, data, theme, color, colorForPoint, cardStyle, height, maxBarHeight, barWidth }) {
+  return (
+    <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
+      <Bars
+        data={data}
+        theme={theme}
+        color={color}
+        colorForPoint={colorForPoint}
+        height={height}
+        maxBarHeight={maxBarHeight}
+        barWidth={barWidth}
+      />
     </ChartCard>
   );
 }
 
-function DonutCard({ title, subtitle, segments, centerValue, centerLabel, theme, trackColor }) {
+// The headline trend: one dominant chart with the period total and momentum
+// shown in the card header so the eye lands here first.
+function FeaturedTrendCard({ title, subtitle, data, theme, color, totalValue, deltaPct, deltaLabel }) {
+  const deltaColor = deltaPct === null ? theme.textMuted : deltaPct > 0 ? '#10b981' : deltaPct < 0 ? '#ef4444' : theme.textMuted;
+
+  return (
+    <ChartCard
+      title={title}
+      subtitle={subtitle}
+      theme={theme}
+      cardStyle={{ flexBasis: 420, flexGrow: 2.2, minWidth: 300 }}
+      headerRight={
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text numberOfLines={1} style={{ fontSize: 19, fontWeight: '800', color }}>
+            {totalValue}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {deltaPct !== null && (
+              <Text style={{ fontSize: 10, fontWeight: '800', color: deltaColor }}>
+                {`${deltaPct > 0 ? '+' : ''}${deltaPct}%`}
+              </Text>
+            )}
+            <Text style={{ fontSize: 9.5, color: theme.textMuted }}>{deltaLabel}</Text>
+          </View>
+        </View>
+      }
+    >
+      <Bars
+        data={data}
+        theme={theme}
+        color={color}
+        height={176}
+        maxBarHeight={126}
+        barWidth="56%"
+        valueFontSize={10}
+        labelFontSize={10}
+      />
+    </ChartCard>
+  );
+}
+
+function DonutCard({ title, subtitle, segments, centerValue, centerLabel, theme, trackColor, cardStyle }) {
   const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
   const gradient = buildConicGradient(segments, total, trackColor);
   const legendSegments = segments.filter(segment => segment.value > 0);
 
   return (
-    <ChartCard title={title} subtitle={subtitle} theme={theme}>
+    <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 106 }}>
         <View style={{
           width: 104,
@@ -283,53 +338,57 @@ function DonutCard({ title, subtitle, segments, centerValue, centerLabel, theme,
   );
 }
 
-function StatCard({ label, value, hint, icon: Icon, accent, theme }) {
+function KpiTile({ label, value, hint, icon: Icon, accent, theme }) {
   return (
     <View style={{
-      flexBasis: 250,
+      flexBasis: 190,
       flexGrow: 1,
       flexShrink: 1,
-      minWidth: 220,
-      padding: 14,
+      minWidth: 165,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       backgroundColor: theme.cardBg,
-      boxShadow: theme.shadow,
-      gap: 4
+      boxShadow: theme.shadow
     }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: 10.5, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
+      <View style={{
+        width: 30,
+        height: 30,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.softBg,
+        borderWidth: 1,
+        borderColor: theme.cardBorder,
+        flexShrink: 0
+      }}>
+        <Icon size={14} color={accent} />
+      </View>
+      <View style={{ minWidth: 0, flex: 1 }}>
+        <Text numberOfLines={1} style={{ fontSize: 9.5, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
           {label}
         </Text>
-        <View style={{
-          width: 26,
-          height: 26,
-          borderRadius: 7,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.softBg,
-          borderWidth: 1,
-          borderColor: theme.cardBorder
-        }}>
-          <Icon size={13} color={accent} />
-        </View>
+        <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '800', color: accent }}>
+          {value}
+        </Text>
+        <Text numberOfLines={1} style={{ fontSize: 9.5, color: theme.textMuted }}>
+          {hint}
+        </Text>
       </View>
-      <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: accent }}>
-        {value}
-      </Text>
-      <Text numberOfLines={1} style={{ fontSize: 10, color: theme.textMuted }}>
-        {hint}
-      </Text>
     </View>
   );
 }
 
-function ProductListCard({ title, subtitle, products, theme, accentColor }) {
+function ProductListCard({ title, subtitle, products, theme, accentColor, cardStyle }) {
   const maxValue = Math.max(...products.map(product => product.value), 1);
 
   return (
-    <ChartCard title={title} subtitle={subtitle} theme={theme}>
+    <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
       {products.length === 0 ? (
         <Text style={{ fontSize: 10.5, color: theme.textMuted, paddingVertical: 16 }}>
           No itemized product lines recorded for this establishment yet. Scanned receipts with line items will appear here.
@@ -448,26 +507,6 @@ export default React.memo(function SalesCharts({
     return points;
   }, [todayKey, byDate]);
 
-  const thisMonthByWeek = useMemo(() => {
-    const monthKey = todayKey.slice(0, 7);
-    const buckets = [0, 0, 0, 0, 0];
-    for (const [key, value] of byDate.entries()) {
-      if (!key.startsWith(monthKey)) continue;
-      const day = Number(key.slice(8, 10));
-      const index = Math.min(4, Math.max(0, Math.floor((day - 1) / 7)));
-      buckets[index] += value;
-    }
-    return buckets.map((value, index) => ({ key: `W${index + 1}`, label: `W${index + 1}`, value }));
-  }, [todayKey, byDate]);
-
-  const byWeekday = useMemo(() => {
-    const buckets = [0, 0, 0, 0, 0, 0, 0];
-    for (const [key, value] of byDate.entries()) {
-      buckets[weekdayFromKey(key)] += value;
-    }
-    return WEEKDAYS.map((weekday, index) => ({ key: weekday, label: weekday, value: buckets[index] }));
-  }, [byDate]);
-
   // Segment the folder's rows by the establishment / supplier that was
   // actually stored in the database. Because `viewItems` is already scoped to
   // the open sidebar folder, every branch folder only charts its own data.
@@ -508,25 +547,6 @@ export default React.memo(function SalesCharts({
     return [...map.values()].sort((a, b) => b.value - a.value).slice(0, 5);
   }, [viewItems]);
 
-  const weekdayWeekend = useMemo(() => {
-    let weekday = 0;
-    let weekend = 0;
-    for (const [key, value] of byDate.entries()) {
-      const day = weekdayFromKey(key);
-      if (day === 0 || day === 6) weekend += value;
-      else weekday += value;
-    }
-    return { weekday, weekend };
-  }, [byDate]);
-
-  const recordedLast30 = useMemo(() => {
-    let count = 0;
-    for (let offset = 0; offset < 30; offset += 1) {
-      if (byDate.has(addDaysToKey(todayKey, -offset))) count += 1;
-    }
-    return count;
-  }, [todayKey, byDate]);
-
   const bestDay = useMemo(() => {
     let bestKey = null;
     let bestValue = 0;
@@ -539,34 +559,14 @@ export default React.memo(function SalesCharts({
     return { key: bestKey, value: bestValue };
   }, [byDate]);
 
-  const sourceTotal = bySource.reduce((sum, source) => sum + source.value, 0);
-  const sourceBarData = bySource.length > 0
-    ? bySource.slice(0, 6).map(source => ({ ...source, label: shortenLabel(source.label) }))
-    : [{ key: 'none', label: 'No data', value: 0, color: theme.track }];
-  const sourceDonutSegments = bySource.length > 5
-    ? [
-        ...bySource.slice(0, 4),
-        {
-          key: 'other-sources',
-          label: 'Other sources',
-          value: bySource.slice(4).reduce((sum, source) => sum + source.value, 0),
-          color: '#94a3b8'
-        }
-      ]
-    : bySource;
-  const topSource = bySource[0] || { label: '—', value: 0 };
+  const activeSources = bySource.filter(source => source.value > 0);
+  const sourceTotal = activeSources.reduce((sum, source) => sum + source.value, 0);
+  const topSource = activeSources[0] || { label: '—', value: 0 };
   const topSourcePercent = sourceTotal > 0 ? Math.round((topSource.value / sourceTotal) * 100) : 0;
 
   const periodChange = prior7Total > 0
     ? Math.round(((last7Total - prior7Total) / prior7Total) * 100)
     : null;
-
-  const weekdayTotal = weekdayWeekend.weekday + weekdayWeekend.weekend;
-  const weekdayPercent = weekdayTotal > 0
-    ? Math.round((weekdayWeekend.weekday / weekdayTotal) * 100)
-    : 0;
-
-  const recordedPercent = Math.round((recordedLast30 / 30) * 100);
 
   return (
     <View style={{ gap: 14 }}>
@@ -653,109 +653,9 @@ export default React.memo(function SalesCharts({
         </View>
       </View>
 
-      {/* Row 1: trend bar charts */}
+      {/* Compact KPI summary — the numbers people scan first */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <BarChartCard
-          title={`Daily ${label} · Last 7 Days`}
-          subtitle="Amount recorded per day"
-          data={last7}
-          theme={theme}
-          color={accentColor}
-        />
-        <BarChartCard
-          title={`Monthly ${label} · Last 6 Months`}
-          subtitle="Total amount recorded per month"
-          data={last6Months}
-          theme={theme}
-          color="#2563eb"
-        />
-        <BarChartCard
-          title={`This Month · Weekly ${label}`}
-          subtitle="Amount grouped by calendar week"
-          data={thisMonthByWeek}
-          theme={theme}
-          color="#0ea5e9"
-        />
-        <BarChartCard
-          title={`Top ${label} Sources`}
-          subtitle="Grouped by the establishment / supplier on each entry"
-          data={sourceBarData}
-          theme={theme}
-          colorForPoint={point => point.color}
-        />
-      </View>
-
-      {/* Row 2: donut breakdowns */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <DonutCard
-          title="Revenue by Source"
-          subtitle="Share of the amount recorded in this establishment"
-          segments={sourceDonutSegments.filter(source => source.value > 0)}
-          centerValue={`${topSourcePercent}%`}
-          centerLabel={topSource.label}
-          theme={theme}
-          trackColor={theme.track}
-        />
-        <DonutCard
-          title="Last 7 Days vs Prior 7"
-          subtitle="Recent momentum"
-          segments={[
-            { key: 'current', label: 'Last 7 days', value: last7Total, color: '#10b981' },
-            { key: 'prior', label: 'Prior 7 days', value: prior7Total, color: '#2563eb' }
-          ]}
-          centerValue={periodChange === null ? formatMoney(last7Total, true) : `${periodChange > 0 ? '+' : ''}${periodChange}%`}
-          centerLabel={periodChange === null ? '7-day total' : 'vs prior 7d'}
-          theme={theme}
-          trackColor={theme.track}
-        />
-        <DonutCard
-          title="Days Logged · Last 30 Days"
-          subtitle="Days with at least one recorded entry"
-          segments={[
-            { key: 'logged', label: 'Logged', value: recordedLast30, color: '#10b981' },
-            { key: 'missing', label: 'Not logged', value: 30 - recordedLast30, color: theme.track }
-          ]}
-          centerValue={`${recordedLast30}/30`}
-          centerLabel={`${recordedPercent}% covered`}
-          theme={theme}
-          trackColor={theme.track}
-        />
-        <DonutCard
-          title="Weekday vs Weekend"
-          subtitle="Where the amount is concentrated"
-          segments={[
-            { key: 'weekday', label: 'Weekdays', value: weekdayWeekend.weekday, color: '#10b981' },
-            { key: 'weekend', label: 'Weekend', value: weekdayWeekend.weekend, color: '#2563eb' }
-          ]}
-          centerValue={`${weekdayPercent}%`}
-          centerLabel="weekday"
-          theme={theme}
-          trackColor={theme.track}
-        />
-      </View>
-
-      {/* Row 3: itemized product performance for this establishment */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <ProductListCard
-          title={`Top Selling Products · ${scopeLabel || 'All Establishments'}`}
-          subtitle="Aggregated from the itemized lines stored on each receipt"
-          products={topProducts}
-          theme={theme}
-          accentColor={accentColor}
-        />
-      </View>
-
-      {/* Row 4: KPI stat cards */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <StatCard
-          label={`TOTAL ${label.toUpperCase()} (VIEW)`}
-          value={formatMoney(total)}
-          hint={`${viewItems.length} record${viewItems.length === 1 ? '' : 's'} in this folder`}
-          icon={Wallet}
-          accent={accentColor}
-          theme={theme}
-        />
-        <StatCard
+        <KpiTile
           label="TODAY"
           value={formatMoney(todayTotal)}
           hint={formatDateLabel(todayKey)}
@@ -763,7 +663,7 @@ export default React.memo(function SalesCharts({
           accent="#2563eb"
           theme={theme}
         />
-        <StatCard
+        <KpiTile
           label="AVERAGE / RECORDED DAY"
           value={formatMoney(averagePerDay)}
           hint={`${recordedDays} day${recordedDays === 1 ? '' : 's'} with entries`}
@@ -771,7 +671,7 @@ export default React.memo(function SalesCharts({
           accent="#0ea5e9"
           theme={theme}
         />
-        <StatCard
+        <KpiTile
           label="BEST DAY"
           value={formatMoney(bestDay.value)}
           hint={bestDay.key ? formatDateLabel(bestDay.key) : 'No entries yet'}
@@ -780,6 +680,57 @@ export default React.memo(function SalesCharts({
           theme={theme}
         />
       </View>
+
+      {/* Primary trend: daily pace leads, monthly context supports it */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <FeaturedTrendCard
+          title={`Daily ${label} · Last 7 Days`}
+          subtitle="Amount recorded per day"
+          data={last7}
+          theme={theme}
+          color={accentColor}
+          totalValue={formatMoney(last7Total, true)}
+          deltaPct={periodChange}
+          deltaLabel={periodChange === null ? '7-day total' : 'vs prior 7 days'}
+        />
+        <BarChartCard
+          title={`Monthly ${label} · Last 6 Months`}
+          subtitle="Total recorded per month"
+          data={last6Months}
+          theme={theme}
+          color="#2563eb"
+          cardStyle={{ flexBasis: 260, flexGrow: 1, minWidth: 250 }}
+        />
+      </View>
+
+      {/* Supporting breakdowns only when they add information:
+          multiple sources, or itemized receipt lines. */}
+      {(activeSources.length > 1 || topProducts.length > 0) && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {activeSources.length > 1 && (
+            <DonutCard
+              title={`${label} by Source`}
+              subtitle="Share of recorded amount per establishment / supplier"
+              segments={activeSources}
+              centerValue={`${topSourcePercent}%`}
+              centerLabel={topSource.label}
+              theme={theme}
+              trackColor={theme.track}
+              cardStyle={{ flexBasis: 300, flexGrow: 1, minWidth: 270 }}
+            />
+          )}
+          {topProducts.length > 0 && (
+            <ProductListCard
+              title={`Top Selling Products · ${scopeLabel || 'All Establishments'}`}
+              subtitle="Aggregated from the itemized lines stored on each receipt"
+              products={topProducts}
+              theme={theme}
+              accentColor={accentColor}
+              cardStyle={{ flexBasis: 320, flexGrow: 1.6, minWidth: 280 }}
+            />
+          )}
+        </View>
+      )}
     </View>
   );
 });
