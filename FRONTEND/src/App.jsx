@@ -2783,6 +2783,7 @@ export default function App() {
                 isKnoahEmployee={isKnoahEmployee}
                 isRedGooseEmployee={isRedGooseEmployee}
                 isLight={isLight}
+                isMobile={isMobile}
                 activeNav={activeNav}
                 lastSyncedAt={lastSyncedAt}
                 isSyncing={isSyncing}
