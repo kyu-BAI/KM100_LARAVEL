@@ -82,10 +82,10 @@ export default React.memo(function TopHeader({
           )}
         </TouchableOpacity>
 
-        <View style={styles.brandContainer}>
+        <View style={[styles.brandContainer, isSmallMobile && { gap: 8 }]}>
           <View style={{
-            width: isSmallMobile ? 32 : 38,
-            height: isSmallMobile ? 32 : 38,
+            width: isSmallMobile ? 30 : (isMobile ? 34 : 40),
+            height: isSmallMobile ? 30 : (isMobile ? 34 : 40),
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
@@ -99,24 +99,20 @@ export default React.memo(function TopHeader({
               resizeMode="contain"
             />
           </View>
-          <View style={{ gap: 2, minWidth: 0, justifyContent: 'center' }}>
-            <Text
-              style={[styles.brandTitle, isLight && styles.brandTitleLight, isMobile && { fontSize: 14 }]}
-              accessibilityRole="header"
-              aria-level="1"
-              numberOfLines={1}
-            >
-              <Text style={{ color: '#f47721', fontWeight: '800' }}>KM</Text>
-              <Text style={{ color: isLight ? '#252525' : '#f8fafc', fontWeight: '800' }}>
-                {width < 640 ? '100 Skills & Training' : '100 Skills and Training Center, Inc.'}
-              </Text>
-            </Text>
-            <Text
-              style={[styles.brandSub, isLight && styles.brandSubLight, isMobile && { fontSize: 11 }]}
-              numberOfLines={1}
-            >Document&Inventory Management System
-            </Text>
-          </View>
+          <Text
+            style={[
+              styles.brandTitle,
+              isLight && styles.brandTitleLight,
+              isMobile && { fontSize: 18 },
+              isSmallMobile && { fontSize: 16 }
+            ]}
+            accessibilityRole="header"
+            aria-level="1"
+            numberOfLines={1}
+          >
+            <Text style={{ color: '#f47721', fontWeight: '800' }}>KM</Text>
+            <Text style={{ color: isLight ? '#252525' : '#f8fafc', fontWeight: '800' }}>100</Text>
+          </Text>
         </View>
       </View>
 

@@ -458,7 +458,7 @@ export function createStyles(isLight = true) {
     brandContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10
+      gap: 12
     },
     brandBadge: {
       backgroundColor: '#f47721',
@@ -473,10 +473,10 @@ export function createStyles(isLight = true) {
       letterSpacing: 0.5
     },
     brandTitle: {
-      fontSize: 17,
+      fontSize: 22,
       fontWeight: '800',
       color: isLight ? '#252525' : '#ffffff',
-      letterSpacing: -0.2
+      letterSpacing: -0.5
     },
     brandTitleLight: {
       color: '#252525'
