@@ -3,8 +3,6 @@ import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import {
   TrendingUp,
   DollarSign,
-  Edit3,
-  Trash2,
   FileSpreadsheet,
   Plus
 } from 'lucide-react';
@@ -127,14 +125,6 @@ export default React.memo(function SalesIncomeCalendarView({
     return cells;
   }, [calendarCursor]);
 
-  const sortedItems = useMemo(() => {
-    return [...filteredItems].sort((a, b) => {
-      const da = a.receiptDate || a.scannedDate || '';
-      const db = b.receiptDate || b.scannedDate || '';
-      return db.localeCompare(da);
-    });
-  }, [filteredItems]);
-
   const totalRecorded = useMemo(() => {
     return filteredItems.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
   }, [filteredItems]);
@@ -192,15 +182,11 @@ export default React.memo(function SalesIncomeCalendarView({
     }
   };
 
-  const handleEditRow = (item) => {
-    const d = item.receiptDate || item.scannedDate || todayYMD;
-    setSelectedEntity(item.entity || defaultEntity);
-    setSelectedDate(d);
-    setEditingItemId(item.id);
-    setAmountInput(item.amount ? String(item.amount) : '');
-    setNotesInput(item.notes || item.description || '');
-    setCalendarOpen(false);
-    setEntryModalOpen(true);
+  const handleDeleteEditingEntry = () => {
+    if (!editingItemId) return;
+    const target = filteredItems.find(item => item.id === editingItemId);
+    closeEntryModal();
+    onDeleteItem(editingItemId, target?.fileName || target?.title || '');
   };
 
   const handleSubmit = async () => {
@@ -350,76 +336,6 @@ export default React.memo(function SalesIncomeCalendarView({
             onRefresh={onRefresh}
           />
 
-          {/* Recorded Daily Entries Table */}
-          <View style={{
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: isLight ? '#cbd5e1' : '#334155',
-            backgroundColor: isLight ? '#ffffff' : '#1e293b',
-            overflow: 'hidden'
-          }}>
-            <View style={[styles.tableRowHeader, isLight && styles.tableRowHeaderLight]}>
-              <Text style={[styles.th, { width: 45, textAlign: 'center' }, isLight && styles.thLight]}>#</Text>
-              <Text style={[styles.th, { width: 140 }, isLight && styles.thLight]}>DATE</Text>
-              <Text style={[styles.th, { flex: 1, minWidth: 120 }, isLight && styles.thLight]}>ESTABLISHMENT</Text>
-              <Text style={[styles.th, { flex: 2, minWidth: 200 }, isLight && styles.thLight]}>REMARKS / DESCRIPTION</Text>
-              <Text style={[styles.th, { width: 150, textAlign: 'right', paddingRight: 16 }, isLight && styles.thLight]}>
-                DAILY {isSales ? 'SALES' : 'INCOME'} (PHP)
-              </Text>
-              <Text style={[styles.th, { width: 100, textAlign: 'center' }, isLight && styles.thLight]}>ACTIONS</Text>
-            </View>
-
-            {sortedItems.length === 0 ? (
-              <View style={{ padding: 28, alignItems: 'center' }}>
-                <Text style={{ fontSize: 13.5, fontWeight: '600', color: isLight ? '#64748b' : '#94a3b8' }}>
-                  No daily {isSales ? 'sales' : 'income'} entries recorded yet. Click Add Daily {isSales ? 'Sales' : 'Income'} above to add one.
-                </Text>
-              </View>
-            ) : (
-              sortedItems.map((item, idx) => (
-                <View
-                  key={item.id}
-                  style={[
-                    styles.tableRow,
-                    isLight && styles.tableRowLight,
-                    idx % 2 === 1 && (isLight ? styles.tableRowAltLight : styles.tableRowAlt)
-                  ]}
-                >
-                  <Text style={[styles.td, { width: 45, textAlign: 'center', color: '#64748b' }]}>{idx + 1}</Text>
-                  <Text style={[styles.td, { width: 140, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }]}>
-                    {item.receiptDate || item.scannedDate || '-'}
-                  </Text>
-                  <Text style={[styles.td, { flex: 1, minWidth: 120 }, isLight && styles.tdLight]} numberOfLines={1}>
-                    {item.entity || '-'}
-                  </Text>
-                  <Text style={[styles.td, { flex: 2, minWidth: 200 }, isLight && styles.tdLight]} numberOfLines={1}>
-                    {item.notes || item.description || item.title || '-'}
-                  </Text>
-                  <Text style={[styles.td, { width: 150, textAlign: 'right', paddingRight: 16, fontWeight: '800', color: accentColor }]}>
-                    ₱{(parseFloat(item.amount) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </Text>
-                  <View style={[styles.td, { width: 100, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]}>
-                    <TouchableOpacity
-                      style={[styles.btnActionIcon, isLight && styles.btnActionIconLight, { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }]}
-                      onPress={() => handleEditRow(item)}
-                      title="Edit daily entry"
-                    >
-                      <Edit3 size={15} color="#f47721" />
-                    </TouchableOpacity>
-                    {isAdmin && (
-                      <TouchableOpacity
-                        style={[styles.btnActionIcon, isLight && styles.btnActionIconLight, { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }]}
-                        onPress={() => onDeleteItem(item.id, item.fileName || item.title)}
-                        title="Delete entry"
-                      >
-                        <Trash2 size={15} color="#ef4444" />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              ))
-            )}
-          </View>
         </View>
       </ScrollView>
 
@@ -454,6 +370,8 @@ export default React.memo(function SalesIncomeCalendarView({
         onNotesChange={setNotesInput}
         editingItemId={editingItemId}
         isSaving={isSaving}
+        isAdmin={isAdmin}
+        onDeleteEntry={handleDeleteEditingEntry}
         onSubmit={handleSubmit}
         onClose={closeEntryModal}
       />

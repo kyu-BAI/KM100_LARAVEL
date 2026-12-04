@@ -17,6 +17,7 @@ import {
   TrendingUp,
   DollarSign,
   Check,
+  Trash2,
   X
 } from 'lucide-react';
 
@@ -50,6 +51,8 @@ export default function DailyEntryModal({
   onNotesChange,
   editingItemId,
   isSaving,
+  isAdmin,
+  onDeleteEntry,
   onSubmit,
   onClose
 }) {
@@ -341,7 +344,31 @@ export default function DailyEntryModal({
             </ScrollView>
           </View>
 
-          <View style={[styles.modalFooter, isLight && styles.modalFooterLight, { justifyContent: 'flex-end' }]}>
+          <View style={[styles.modalFooter, isLight && styles.modalFooterLight]}>
+            {editingItemId && isAdmin && onDeleteEntry && (
+              <TouchableOpacity
+                onPress={onDeleteEntry}
+                disabled={isSaving}
+                title="Delete this daily entry"
+                accessibilityRole="button"
+                accessibilityLabel={`Delete this daily ${label.toLowerCase()} entry`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  marginRight: 'auto',
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.35)',
+                  backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)'
+                }}
+              >
+                <Trash2 size={15} color="#ef4444" />
+                <Text style={{ fontSize: 13, fontWeight: '600', color: '#ef4444' }}>Delete</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.btnSecondary}
               onPress={onClose}
