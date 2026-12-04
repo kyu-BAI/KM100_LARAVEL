@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { prefetchReceiptImageForItem } from '../../services/imageService';
 import StoreFolderSummary from './StoreFolderSummary';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default function DocumentCardsView({
   filteredItems,
@@ -23,8 +24,10 @@ export default function DocumentCardsView({
   showStoreSummary = false,
   summaryItems = [],
   summaryScopeLabel = '',
-  onOpenSummaryFolder
+  onOpenSummaryFolder,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   // All Inventory Files dashboard: show only the summary graphs, not the file cards.
   if (showStoreSummary && activeNav?.type === 'all') {
     return (
@@ -34,6 +37,7 @@ export default function DocumentCardsView({
           scopeLabel={summaryScopeLabel}
           isLight={isLight}
           onOpenFolder={onOpenSummaryFolder}
+          palette={palette}
         />
       </ScrollView>
     );
@@ -60,9 +64,9 @@ export default function DocumentCardsView({
                 ) : item.fileFormat === 'XLSX' ? (
                   <FileSpreadsheet size={20} color="#10b981" />
                 ) : item.fileFormat === 'JPG' || item.fileFormat === 'PNG' ? (
-                  <ImageIcon size={20} color={isLight ? '#f47721' : '#ff9345'} />
+                  <ImageIcon size={20} color={p.primary} />
                 ) : (
-                  <FileText size={20} color={isLight ? '#f47721' : '#ff9345'} />
+                  <FileText size={20} color={p.primary} />
                 )}
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -110,7 +114,7 @@ export default function DocumentCardsView({
                   accessibilityLabel={`Rename document ${displayName}`}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Edit3 size={15} color={isLight ? '#f47721' : '#ff9345'} />
+                  <Edit3 size={15} color={p.primary} />
                 </TouchableOpacity>
                 {isAdmin && (
                   <TouchableOpacity

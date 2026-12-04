@@ -170,7 +170,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
-            'branch' => 'nullable|string|in:PETC,Red Goose,Knoah Mari,All',
+            'branch' => 'nullable|string|in:PETC,Red Goose,Knoah Mari,STC,All',
             'department' => 'nullable|string|max:100',
             'current_password' => 'nullable|required_with:password|string',
             'password' => 'nullable|string|min:6|confirmed',

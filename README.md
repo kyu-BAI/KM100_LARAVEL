@@ -25,9 +25,16 @@ Comprehensive Multi-Branch Inventory and Scanned Receipt Management System with 
 
 Use the pre-configured root batch scripts:
 
-* **Start Everything (Backend + Frontend + Browser):**
+* **Start Everything (Backend + Frontend + Tunnel + published app):**
   ```cmd
   start-all.bat
+  ```
+  It warns if MySQL is not listening on 3306, waits for `GET /api/v1/health`, then opens the
+  published app. The deployed site reconnects on its own within ~10s once the tunnel is up.
+* **Start KM100 automatically after login/restart:**
+  ```cmd
+  enable-autostart.bat
+  disable-autostart.bat
   ```
 * **Start Backend Only (`http://127.0.0.1:8000`):**
   ```cmd
@@ -52,6 +59,24 @@ Use the pre-configured root batch scripts:
 | **Employee Staff** | **Knoah Mari** | Exclusively filtered to Knoah Mari branch expense receipts |
 | **Employee Staff** | **Red Goose** | Exclusively filtered to Red Goose branch expense receipts |
 | **Employee Staff** | **PETC** | Exclusively filtered to PETC branch expense & sales receipts |
+| **Employee Staff** | **STC** | Exclusively filtered to STC expenses & vouchers |
+
+### 🎨 Establishment branding
+
+Each account signs in to its own establishment, identified by the logo and the
+brand palette used across the shell:
+
+| Establishment | Logo | Palette |
+| :--- | :--- | :--- |
+| **KM100** (admin / sign-in) | KM100 corporate roundel | Orange `#F58220` |
+| **PETC** | PETC navy roundel | Navy `#223C87` |
+| **Knoah Mari** | Teal plaque | Teal `#3E8C9B` |
+| **Red Goose** | Red plaque | Red `#E2231A` |
+| **STC** | KM100 skills & training roundel | Charcoal `#3C3C3B` |
+
+Palettes live in `FRONTEND/src/constants/branding.js`, logo artwork in
+`FRONTEND/src/constants/brandLogos.js`, and both are applied automatically from
+the signed-in user's branch.
 
 ---
 

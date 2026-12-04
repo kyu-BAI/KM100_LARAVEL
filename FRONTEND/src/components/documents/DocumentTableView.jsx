@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { prefetchReceiptImageForItem } from '../../services/imageService';
 import StoreFolderSummary from './StoreFolderSummary';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 const CATEGORY_ORDER = [
   'Sales',
@@ -57,8 +58,10 @@ export default React.memo(function DocumentTableView({
   showStoreSummary = false,
   summaryItems = [],
   summaryScopeLabel = '',
-  onOpenSummaryFolder
+  onOpenSummaryFolder,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   const isConsumablesTable = activeNav?.type === 'consumables';
   const isAllInventoryView = activeNav?.type === 'all';
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('All');
@@ -126,7 +129,7 @@ export default React.memo(function DocumentTableView({
           ) : item.fileFormat === 'XLSX' ? (
             <FileSpreadsheet size={16} color="#10b981" />
           ) : (
-            <FileText size={16} color={isLight ? '#f47721' : '#ff9345'} />
+            <FileText size={16} color={p.primary} />
           )}
           <View style={{ flex: 1 }}>
             <Text style={[styles.td, { fontWeight: '600', color: isLight ? '#252525' : '#f8fafc' }]} numberOfLines={1}>
@@ -144,7 +147,7 @@ export default React.memo(function DocumentTableView({
         <Text style={[styles.td, { width: 120 }, isLight && styles.tdLight]}>
           {item.scannedDate || item.createdAt || (item.year ? `${item.year} ${item.month !== 'CURRENT' ? item.month : ''}`.trim() : item.receiptDate || '-')}
         </Text>
-        <Text style={[styles.td, { width: 130, textAlign: 'right', paddingRight: 16, fontWeight: '700', color: item.amount > 0 ? (isLight ? '#252525' : '#f47721') : (isLight ? '#888888' : '#64748b') }]}>
+        <Text style={[styles.td, { width: 130, textAlign: 'right', paddingRight: 16, fontWeight: '700', color: item.amount > 0 ? (isLight ? '#252525' : p.primary) : (isLight ? '#888888' : '#64748b') }]}>
           {item.amount > 0 ? `₱${parseFloat(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
         </Text>
         <View style={[styles.td, { width: 130, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
@@ -173,7 +176,7 @@ export default React.memo(function DocumentTableView({
             accessibilityLabel={`View details for ${displayName}`}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <FileText size={15} color={isLight ? '#f47721' : '#ff9345'} />
+            <FileText size={15} color={p.primary} />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnActionIcon, isLight && styles.btnActionIconLight, { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }]}
@@ -186,7 +189,7 @@ export default React.memo(function DocumentTableView({
             accessibilityLabel={`Rename document ${item.fileName}`}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Edit3 size={15} color={isLight ? '#f47721' : '#ff9345'} />
+            <Edit3 size={15} color={p.primary} />
           </TouchableOpacity>
           {isAdmin && (
             <TouchableOpacity
@@ -220,6 +223,7 @@ export default React.memo(function DocumentTableView({
             scopeLabel={summaryScopeLabel}
             isLight={isLight}
             onOpenFolder={onOpenSummaryFolder}
+            palette={palette}
           />
         </View>
       </ScrollView>
@@ -254,8 +258,8 @@ export default React.memo(function DocumentTableView({
               paddingVertical: 5,
               borderRadius: 999,
               borderWidth: 1,
-              borderColor: selectedTypeFilter === 'All' ? '#f47721' : (isLight ? '#cbd5e1' : '#334155'),
-              backgroundColor: selectedTypeFilter === 'All' ? '#f47721' : (isLight ? '#ffffff' : '#1e293b')
+              borderColor: selectedTypeFilter === 'All' ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
+              backgroundColor: selectedTypeFilter === 'All' ? p.primary : (isLight ? '#ffffff' : '#1e293b')
             }}
           >
             <Layers size={12} color={selectedTypeFilter === 'All' ? '#ffffff' : (isLight ? '#475569' : '#cbd5e1')} />

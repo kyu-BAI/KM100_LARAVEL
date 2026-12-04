@@ -107,12 +107,14 @@ KM100/
       │  ├─ documents/AddDocumentModal.jsx (2,211 lines), DocumentTableView,
       │  │   DocumentCardsView, ConsumablesTableView, DocumentViewerModal,
       │  │   RenameDocumentModal, SalesIncomeCalendarView, SalesCharts
+      │  ├─ brand/BrandLogo.jsx
       │  ├─ employee/EmployeeSessionModal.jsx
       │  └─ navigation/TopHeader.jsx, SidebarDirectory.jsx
-      ├─ constants/              receiptTypes (15), employeeConfig, calendar
+      ├─ constants/              receiptTypes (15), employeeConfig, calendar,
+      │                          branding (palettes), brandLogos (SVG data URIs)
       ├─ services/               api, backendAdapter, cacheService, dataMapper,
       │                          excelService, imageService, ocrService, supabase (stub)
-      └─ styles/themeStyles.js   single light-theme style factory
+      └─ styles/themeStyles.js   light-theme style factory, takes a brand palette
 ```
 
 ---
@@ -230,7 +232,7 @@ Concrete models are one-liners setting `$table`:
 | `StoreReceiptRequest` | `table` **required** and in the 12-table list; `file_name` required ≤255; `amount` required numeric ≥0 (defaults to 0 in `prepareForValidation`); `year` coerced to string; `quantity` ≥0; `tags`/`preview_data` arrays; `scanned_at` date. **`or_number` is not listed → stripped.** |
 | `UpdateReceiptRequest` | `table` required + same list; everything else `sometimes`/`nullable`; no `scanned_at`. |
 | `BulkDeleteReceiptRequest` | `authorize()` requires `user()->isAdmin()`; `table` in list; `ids` array min 1. |
-| `StoreEmployeeRequest` | admin-only; `branch` in `PETC,Red Goose,Knoah Mari,All`; unique email; password ≥6. |
+| `StoreEmployeeRequest` | admin-only; `branch` in `PETC,Red Goose,Knoah Mari,STC,All`; unique email; password ≥6. |
 | `UpdateEmployeeRequest` | admin-only; `sometimes` rules; unique email ignoring current id. |
 
 `AuthController::register`, `updateProfile`, `forgotPassword`, `resetPassword`, `ReceiptController`, `GeminiController` and `OcrController` validate inline with `$request->validate()`.
@@ -340,7 +342,9 @@ Background refresh: 60 s focus throttle, 5-minute interval, plus **20 s polling 
 
 ### 6.5 Styling
 
-`FRONTEND/src/styles/themeStyles.js` exports `createStyles(isLight)`. Everything is a React Native Web `StyleSheet`; light theme only (orange `#f47721`). `App.jsx` forces `light-theme` classes on `<html>`/`<body>` and persists `petc_theme=light`.
+`FRONTEND/src/styles/themeStyles.js` exports `createStyles(isLight, palette)`. Everything is a React Native Web `StyleSheet`; light theme only, and every branded accent resolves through the `palette` token set (`primary`, `primaryDark`, `primaryLight`, `soft`, `softBorder`, `rgb`).
+
+The palette comes from `constants/branding.js`: `getBrandForUser(currentUser)` maps the account's branch to PETC (navy), Knoah Mari (teal), Red Goose (red) or STC (charcoal); admins and the pre-login screen use the corporate `km100` orange. `App.jsx` builds `styles = createStyles(true, brand.palette)` and passes `brand` (for the logo) or `palette` (for inline accents) down to components. Logos are vector redraws stored as SVG data URIs in `constants/brandLogos.js` and rendered by `components/brand/BrandLogo.jsx`. `App.jsx` still forces `light-theme` classes on `<html>`/`<body>` and persists `petc_theme=light`.
 
 ### 6.6 Role handling in the UI
 
@@ -759,10 +763,10 @@ $php = 'C:\laragon\bin\php\php-8.3.37-Win32-vs16-x64\php.exe'
 # FRONTEND/
 npm run dev        # port 3000
 # repo root
-start-all.bat      # backend + frontend + ngrok + browser
+start-all.bat      # backend + frontend + ngrok + health wait + published app
 ```
 
-`start-all.bat` prefers `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe`, starts the tunnel for port 8000, and opens `http://localhost:3000`. MySQL is managed by Laragon and is frequently stopped.
+`start-all.bat` prefers `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe`, starts the tunnel for port 8000, warns if nothing listens on MySQL 3306, waits on `/api/v1/health`, then opens the published app. `enable-autostart.bat` / `disable-autostart.bat` toggle a Startup-folder shortcut. While offline, `App.jsx` polls `/api/v1/health` every 10s and reconnects automatically. MySQL is managed by Laragon and is frequently stopped.
 
 ### Environment variables (names only)
 

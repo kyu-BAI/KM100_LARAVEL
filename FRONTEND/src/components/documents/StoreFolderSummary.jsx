@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { TrendingUp, DollarSign, Receipt, Package, Layers, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -287,8 +288,10 @@ export default React.memo(function StoreFolderSummary({
   items = [],
   scopeLabel = '',
   isLight = true,
-  onOpenFolder
+  onOpenFolder,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   const theme = useSummaryTheme(isLight);
 
   const summary = useMemo(() => {
@@ -368,11 +371,11 @@ export default React.memo(function StoreFolderSummary({
             borderRadius: 9,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#fff7ed',
+            backgroundColor: p.soft,
             borderWidth: 1,
-            borderColor: '#fed7aa'
+            borderColor: p.softBorder
           }}>
-            <Layers size={16} color="#f47721" />
+            <Layers size={16} color={p.primary} />
           </View>
           <View style={{ minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>

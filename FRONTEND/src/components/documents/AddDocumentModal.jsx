@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { RECEIPT_TYPES } from '../../constants/receiptTypes';
 import { rotateImageDataUrl } from '../../services/imageService';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default function AddDocumentModal({
   showAddModal,
@@ -88,6 +89,7 @@ export default function AddDocumentModal({
   isKnoahEmployee,
   isRedGooseEmployee,
   isPetcEmployee,
+  isStcEmployee,
   isConsumablesEmployee,
   isSalesIncomeEmployee,
   currentUser,
@@ -124,8 +126,10 @@ export default function AddDocumentModal({
   isLight,
   isMobile,
   isSmallMobile = false,
-  styles
+  styles,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   const userDept = (currentUser?.department || currentUser?.assignedBranch || '').toLowerCase();
   const hasAllBranchesScope = userDept.includes('all');
   const isKnoahUser = isKnoahEmployee || userDept.includes('knoah');
@@ -269,7 +273,7 @@ export default function AddDocumentModal({
                   }}
                   style={styles.backModalBtn}
                 >
-                  <ArrowLeft size={18} color={isLight ? '#f47721' : '#f47721'} />
+                  <ArrowLeft size={18} color={p.primary} />
                 </TouchableOpacity>
               ) : (
                 <View style={{
@@ -327,7 +331,7 @@ export default function AddDocumentModal({
               >
                 <View style={styles.optionCardTopRow}>
                   <View style={styles.optionIconBox}>
-                    <UploadCloud size={24} color="#f47721" />
+                    <UploadCloud size={24} color={p.primary} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.optionTitle, isLight && styles.optionTitleLight]}>Insert Document</Text>
@@ -349,14 +353,14 @@ export default function AddDocumentModal({
                   onPress={() => setAddMode('store-consumable')}
                 >
                   <View style={styles.optionCardTopRow}>
-                    <View style={[styles.optionIconBox, { backgroundColor: 'rgba(244, 119, 33, 0.15)' }]}>
-                      <Package size={24} color="#f47721" />
+                    <View style={[styles.optionIconBox, { backgroundColor: `rgba(${p.rgb}, 0.15)` }]}>
+                      <Package size={24} color={p.primary} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[styles.optionTitle, isLight && styles.optionTitleLight]}>
                         {isPetcOfficeSupplies || consumableEntity === 'PETC' ? 'Add Office Supplies' : 'Add Store Consumable'}
                       </Text>
-                      <Text style={[styles.optionSubtitle, { color: '#f47721' }]}>
+                      <Text style={[styles.optionSubtitle, { color: p.primary }]}>
                         {isPetcOfficeSupplies || consumableEntity === 'PETC' ? 'Record office supplies & inventory' : 'Record store supplies & items'}
                       </Text>
                     </View>
@@ -366,7 +370,7 @@ export default function AddDocumentModal({
                       ? 'Add office supplies, printer paper, thermal rolls, ink, and stationery for PETC.'
                       : `Add store consumables, packaging, cups, cleaning materials, and supplies for ${activeNav?.label?.replace('Consumables > ', '') || 'Store'}.`}
                   </Text>
-                  <View style={[styles.optionActionBadge, { backgroundColor: '#f47721' }, isMobile && { width: '100%', alignItems: 'center' }]}>
+                  <View style={[styles.optionActionBadge, { backgroundColor: p.primary }, isMobile && { width: '100%', alignItems: 'center' }]}>
                     <Text style={[styles.optionActionText, { color: '#ffffff' }]}>
                       {isPetcOfficeSupplies || consumableEntity === 'PETC' ? 'Add Office Supplies →' : 'Add Consumable →'}
                     </Text>
@@ -417,7 +421,7 @@ export default function AddDocumentModal({
                     onPress={() => document.getElementById('deviceFileInput')?.click()}
                   >
                     <View style={styles.dropzoneIconBox}>
-                      <UploadCloud size={40} color="#f47721" />
+                      <UploadCloud size={40} color={p.primary} />
                     </View>
                     <Text style={styles.dropzoneTitle}>Choose a file from your device</Text>
                     <Text style={styles.dropzoneSub}>
@@ -434,7 +438,7 @@ export default function AddDocumentModal({
                         {insertedFile.name.endsWith('.xlsx') ? (
                           <FileSpreadsheet size={26} color="#34d399" />
                         ) : (
-                          <FileText size={26} color="#f47721" />
+                          <FileText size={26} color={p.primary} />
                         )}
                       </View>
                       <View style={{ flex: 1 }}>
@@ -530,13 +534,13 @@ export default function AddDocumentModal({
                           paddingHorizontal: 8,
                           borderRadius: 8,
                           borderWidth: 1.5,
-                          borderColor: isSelected ? '#f47721' : (isLight ? '#cbd5e1' : '#334155'),
-                          backgroundColor: isSelected ? (isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.15)') : (isLight ? '#f8fafc' : '#1e293b'),
+                          borderColor: isSelected ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
+                          backgroundColor: isSelected ? (isLight ? p.soft : `rgba(${p.rgb}, 0.15)`) : (isLight ? '#f8fafc' : '#1e293b'),
                           opacity: isDisabled ? 0.45 : 1,
                           cursor: isDisabled ? 'not-allowed' : 'pointer'
                         }}
                       >
-                        <Building2 size={15} color={isSelected ? '#f47721' : (isLight ? '#64748b' : '#94a3b8')} />
+                        <Building2 size={15} color={isSelected ? p.primary : (isLight ? '#64748b' : '#94a3b8')} />
                         <Text style={{
                           fontWeight: isSelected ? '700' : '600',
                           fontSize: 12.5,
@@ -582,15 +586,15 @@ export default function AddDocumentModal({
                     padding: 12,
                     borderRadius: 8,
                     borderWidth: 1,
-                    borderColor: isLight ? '#fed7aa' : 'rgba(244, 119, 33, 0.35)',
-                    backgroundColor: isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.1)',
+                    borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.35)`,
+                    backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.1)`,
                     marginBottom: 16
                   }}>
                     <View style={{ flex: 1, minWidth: 180 }}>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: isLight ? '#9a3412' : '#fdba74' }}>
                         Have a supplies receipt?
                       </Text>
-                      <Text style={{ fontSize: 11.5, color: isLight ? '#c2410c' : '#fed7aa' }}>
+                      <Text style={{ fontSize: 11.5, color: isLight ? '#c2410c' : p.softBorder }}>
                         Scan or upload the receipt to auto-extract items into the table.
                       </Text>
                     </View>
@@ -618,7 +622,7 @@ export default function AddDocumentModal({
                           paddingHorizontal: 10,
                           paddingVertical: 7,
                           borderRadius: 6,
-                          backgroundColor: '#f47721'
+                          backgroundColor: p.primary
                         }}
                       >
                         <Camera size={14} color="#ffffff" />
@@ -644,12 +648,12 @@ export default function AddDocumentModal({
                           paddingVertical: 7,
                           borderRadius: 6,
                           borderWidth: 1,
-                          borderColor: isLight ? '#f47721' : '#fb923c',
+                          borderColor: isLight ? p.primary : p.primaryLight,
                           backgroundColor: isLight ? '#ffffff' : '#1e293b'
                         }}
                       >
-                        <UploadCloud size={14} color="#f47721" />
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#f47721' }}>Upload</Text>
+                        <UploadCloud size={14} color={p.primary} />
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: p.primary }}>Upload</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -837,8 +841,8 @@ export default function AddDocumentModal({
                         paddingVertical: 5,
                         borderRadius: 6,
                         borderWidth: 1,
-                        borderColor: consumableUnit === u ? '#f47721' : (isLight ? '#cbd5e1' : '#334155'),
-                        backgroundColor: consumableUnit === u ? (isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.2)') : (isLight ? '#f1f5f9' : '#1e293b')
+                        borderColor: consumableUnit === u ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
+                        backgroundColor: consumableUnit === u ? (isLight ? p.soft : `rgba(${p.rgb}, 0.2)`) : (isLight ? '#f1f5f9' : '#1e293b')
                       }}
                     >
                       <Text style={{
@@ -987,6 +991,7 @@ export default function AddDocumentModal({
                     if (isKnoahEmployee) return rt.entity === 'Knoah Mari' || rt.id.includes('knoah');
                     if (isRedGooseEmployee) return rt.entity === 'Red Goose' || rt.id.includes('red');
                     if (isPetcEmployee) return rt.entity === 'PETC' || rt.id.includes('petc');
+                    if (isStcEmployee) return rt.entity === 'STC' || rt.id.includes('stc');
                     if (isConsumablesEmployee) return isAnyConsumables;
                     if (isSalesIncomeEmployee) return false;
                     return false;
@@ -1023,7 +1028,7 @@ export default function AddDocumentModal({
 
                 {/* Step B: Intelligent Camera & OCR Capture Triggers */}
                 <View style={{ marginTop: 18, marginBottom: 8 }}>
-                  <Text style={[styles.scanSectionHeading, isLight && { color: '#f47721' }]}>
+                  <Text style={[styles.scanSectionHeading, isLight && { color: p.primary }]}>
                     Capture Receipt
                   </Text>
                 </View>
@@ -1049,10 +1054,10 @@ export default function AddDocumentModal({
 
                 {isOcrProcessing ? (
                   /* OCR Processing Screen */
-                  <View style={[styles.ocrScanningCard, isLight && { backgroundColor: '#f8fafc', borderColor: '#f47721' }]}>
-                    <ActivityIndicator size="large" color="#f47721" />
+                  <View style={[styles.ocrScanningCard, isLight && { backgroundColor: '#f8fafc', borderColor: p.primary }]}>
+                    <ActivityIndicator size="large" color={p.primary} />
                     <View style={{ alignItems: 'center', gap: 4 }}>
-                      <Text style={[styles.ocrScanningTitle, isLight && { color: '#f47721' }]}>Scanning receipt...</Text>
+                      <Text style={[styles.ocrScanningTitle, isLight && { color: p.primary }]}>Scanning receipt...</Text>
                       <Text style={[styles.ocrScanningSub, isLight && { color: '#64748b' }]}>{ocrStatusText || 'Extracting receipt details...'}</Text>
                     </View>
                     <View style={styles.ocrProgressBarBg}>
@@ -1101,7 +1106,7 @@ export default function AddDocumentModal({
                     {/* Action buttons to retake or pick file */}
                     <View style={[styles.ocrActionsRow, isMobile && { flexDirection: 'column' }]}>
                       <TouchableOpacity
-                        style={[styles.btnRetakeOcr, { flex: 1, backgroundColor: '#f47721', borderColor: '#f47721' }]}
+                        style={[styles.btnRetakeOcr, { flex: 1, backgroundColor: p.primary, borderColor: p.primary }]}
                         onPress={() => {
                           setOcrValidationError('');
                           setCapturedReceiptPhoto(null);
@@ -1134,7 +1139,7 @@ export default function AddDocumentModal({
                   <View style={[styles.ocrVerificationContainer, isLight && styles.ocrVerificationContainerLight]}>
                     <View style={[styles.ocrVerificationHeader, isLight && { borderBottomColor: '#e2e8f0' }]}>
                       <View style={styles.ocrVerificationTitleRow}>
-                        <Receipt size={18} color={isLight ? '#f47721' : '#f47721'} />
+                        <Receipt size={18} color={p.primary} />
                         <Text style={[styles.ocrVerificationTitle, isLight && styles.ocrVerificationTitleLight]}>Receipt Details</Text>
                       </View>
                       <View style={[styles.receiptEntityBadge, { backgroundColor: isLight ? 'rgba(16, 185, 129, 0.12)' : 'rgba(52, 211, 153, 0.15)', borderColor: isLight ? 'rgba(16, 185, 129, 0.3)' : 'rgba(52, 211, 153, 0.3)', borderWidth: 1 }]}>
@@ -1164,7 +1169,7 @@ export default function AddDocumentModal({
                             borderRadius: 3,
                             padding: 2
                           }}>
-                            <Maximize2 size={10} color="#f47721" />
+                            <Maximize2 size={10} color={p.primary} />
                           </View>
                         </TouchableOpacity>
                       )}
@@ -1197,8 +1202,8 @@ export default function AddDocumentModal({
                               }}
                               title="Rotate receipt 90° counter-clockwise to keep it upright"
                             >
-                              <RotateCcw size={12} color={isLight ? '#f47721' : '#f47721'} />
-                              <Text style={{ fontSize: 11, color: isLight ? '#f47721' : '#f47721', fontWeight: '600' }}>
+                              <RotateCcw size={12} color={p.primary} />
+                              <Text style={{ fontSize: 11, color: p.primary, fontWeight: '600' }}>
                                 Rotate Left
                               </Text>
                             </TouchableOpacity>
@@ -1222,8 +1227,8 @@ export default function AddDocumentModal({
                               }}
                               title="Rotate receipt 90° clockwise to keep it upright"
                             >
-                              <RotateCw size={12} color={isLight ? '#f47721' : '#f47721'} />
-                              <Text style={{ fontSize: 11, color: isLight ? '#f47721' : '#f47721', fontWeight: '600' }}>
+                              <RotateCw size={12} color={p.primary} />
+                              <Text style={{ fontSize: 11, color: p.primary, fontWeight: '600' }}>
                                 Rotate Right
                               </Text>
                             </TouchableOpacity>
@@ -1235,8 +1240,8 @@ export default function AddDocumentModal({
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 4,
-                                backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.12)',
-                                borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.25)',
+                                backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.12)`,
+                                borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.25)`,
                                 borderWidth: 1,
                                 paddingHorizontal: 8,
                                 paddingVertical: 4,
@@ -1245,8 +1250,8 @@ export default function AddDocumentModal({
                               }}
                               title="Maximize photo in full screen"
                             >
-                              <Maximize2 size={11} color={isLight ? '#f47721' : '#f47721'} />
-                              <Text style={{ fontSize: 11, color: isLight ? '#f47721' : '#f47721', fontWeight: '700' }}>
+                              <Maximize2 size={11} color={p.primary} />
+                              <Text style={{ fontSize: 11, color: p.primary, fontWeight: '700' }}>
                                 Expand
                               </Text>
                             </TouchableOpacity>
@@ -1278,7 +1283,7 @@ export default function AddDocumentModal({
                       {/* Document Name */}
                       <View style={styles.ocrFieldItem}>
                         <View style={styles.ocrFieldLabelRow}>
-                          <Edit3 size={13} color={isLight ? '#f47721' : '#f47721'} />
+                          <Edit3 size={13} color={p.primary} />
                           <Text style={[styles.ocrFieldLabel, isLight && styles.ocrFieldLabelLight]}>Document Name:</Text>
                         </View>
                         <TextInput
@@ -1297,7 +1302,7 @@ export default function AddDocumentModal({
                       {/* Establishment */}
                       <View style={styles.ocrFieldItem}>
                         <View style={styles.ocrFieldLabelRow}>
-                          <Building2 size={13} color={isLight ? '#f47721' : '#f47721'} />
+                          <Building2 size={13} color={p.primary} />
                           <Text style={[styles.ocrFieldLabel, isLight && styles.ocrFieldLabelLight]}>Establishment:</Text>
                         </View>
                         <TextInput
@@ -1316,7 +1321,7 @@ export default function AddDocumentModal({
                       {/* Receipt Date */}
                       <View style={styles.ocrFieldItem}>
                         <View style={styles.ocrFieldLabelRow}>
-                          <Calendar size={13} color={isLight ? '#f47721' : '#f47721'} />
+                          <Calendar size={13} color={p.primary} />
                           <Text style={[styles.ocrFieldLabel, isLight && styles.ocrFieldLabelLight]}>Receipt Date:</Text>
                         </View>
                         <TextInput
@@ -1335,7 +1340,7 @@ export default function AddDocumentModal({
                       {/* Description */}
                       <View style={styles.ocrFieldItem}>
                         <View style={styles.ocrFieldLabelRow}>
-                          <FileText size={13} color={isLight ? '#f47721' : '#f47721'} />
+                          <FileText size={13} color={p.primary} />
                           <Text style={[styles.ocrFieldLabel, isLight && styles.ocrFieldLabelLight]}>Description:</Text>
                         </View>
                         <TextInput
@@ -1374,7 +1379,7 @@ export default function AddDocumentModal({
                       {/* Invoice / OR Number */}
                       <View style={styles.ocrFieldItem}>
                         <View style={styles.ocrFieldLabelRow}>
-                          <CheckCircle2 size={13} color={isLight ? '#f47721' : '#f47721'} />
+                          <CheckCircle2 size={13} color={p.primary} />
                           <Text style={[styles.ocrFieldLabel, isLight && styles.ocrFieldLabelLight]}>Invoice / OR Number:</Text>
                         </View>
                         <TextInput
@@ -1420,19 +1425,19 @@ export default function AddDocumentModal({
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                       >
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                          <ListFilter size={15} color={isLight ? '#f47721' : '#f47721'} />
+                          <ListFilter size={15} color={p.primary} />
                           <Text style={{ fontSize: 12, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }} numberOfLines={1}>
                             Listed Items in Receipt
                           </Text>
                           <View style={{
-                            backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.15)',
+                            backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                             paddingHorizontal: 7,
                             paddingVertical: 2,
                             borderRadius: 10,
                             borderWidth: 1,
-                            borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.3)'
+                            borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
                           }}>
-                            <Text style={{ fontSize: 10, fontWeight: '800', color: isLight ? '#e06412' : '#f47721' }}>
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: p.primaryDark }}>
                               {(ocrLineItems || []).length} {(ocrLineItems || []).length === 1 ? 'item' : 'items'}
                             </Text>
                           </View>
@@ -1453,8 +1458,8 @@ export default function AddDocumentModal({
                               paddingHorizontal: 8,
                               paddingVertical: 4,
                               borderRadius: 5,
-                              backgroundColor: isEditingLineItems ? '#f47721' : (isLight ? '#f5f3ef' : 'rgba(255, 255, 255, 0.08)'),
-                              borderColor: isEditingLineItems ? '#f47721' : (isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)'),
+                              backgroundColor: isEditingLineItems ? p.primary : (isLight ? '#f5f3ef' : 'rgba(255, 255, 255, 0.08)'),
+                              borderColor: isEditingLineItems ? p.primary : (isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)'),
                               borderWidth: 1
                             }}
                             title={isEditingLineItems ? 'Done editing items' : 'Edit item names, quantities, and prices'}
@@ -1466,8 +1471,8 @@ export default function AddDocumentModal({
                               </>
                             ) : (
                               <>
-                                <Edit2 size={11} color={isLight ? '#f47721' : '#f47721'} />
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#f47721' : '#f47721' }}>Edit</Text>
+                                <Edit2 size={11} color={p.primary} />
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: p.primary }}>Edit</Text>
                               </>
                             )}
                           </TouchableOpacity>
@@ -1497,8 +1502,8 @@ export default function AddDocumentModal({
                                 onPress={() => setIsEditingLineItems(true)}
                                 style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
                               >
-                                <Edit2 size={11} color={isLight ? '#f47721' : '#f47721'} />
-                                <Text style={{ fontSize: 11, color: isLight ? '#f47721' : '#f47721', fontWeight: '700' }}>
+                                <Edit2 size={11} color={p.primary} />
+                                <Text style={{ fontSize: 11, color: p.primary, fontWeight: '700' }}>
                                   Edit Items
                                 </Text>
                               </TouchableOpacity>
@@ -1526,7 +1531,7 @@ export default function AddDocumentModal({
                                   flexDirection: 'row',
                                   alignItems: 'center',
                                   gap: 5,
-                                  backgroundColor: '#f47721',
+                                  backgroundColor: p.primary,
                                   paddingHorizontal: 10,
                                   paddingVertical: 5,
                                   borderRadius: 5
@@ -1671,7 +1676,7 @@ export default function AddDocumentModal({
                                             paddingVertical: 3,
                                             fontSize: 11,
                                             fontWeight: '700',
-                                            color: isLight ? '#f47721' : '#f47721',
+                                            color: p.primary,
                                             textAlign: 'right'
                                           }}
                                           value={item.amount !== undefined && item.amount !== null ? String(item.amount) : ''}
@@ -1702,7 +1707,7 @@ export default function AddDocumentModal({
                                         <Text style={{ width: 75, fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', textAlign: 'right' }}>
                                           {item.unitPrice > 0 ? `₱${parseFloat(item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '-'}
                                         </Text>
-                                        <Text style={{ width: 85, fontSize: 11, color: isLight ? '#f47721' : '#f47721', fontWeight: '700', textAlign: 'right' }}>
+                                        <Text style={{ width: 85, fontSize: 11, color: p.primary, fontWeight: '700', textAlign: 'right' }}>
                                           ₱{parseFloat(item.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                         </Text>
                                       </>
@@ -1778,14 +1783,14 @@ export default function AddDocumentModal({
                                     paddingHorizontal: 9,
                                     paddingVertical: 5,
                                     borderRadius: 5,
-                                    backgroundColor: isLight ? '#f0f9ff' : 'rgba(56, 189, 248, 0.15)',
-                                    borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.3)',
+                                    backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
+                                    borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`,
                                     borderWidth: 1
                                   }}
                                   title="Sync calculated items sum with Total Amount field"
                                 >
-                                  <RefreshCw size={11} color="#f47721" />
-                                  <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#e06412' : '#f47721' }}>
+                                  <RefreshCw size={11} color={p.primary} />
+                                  <Text style={{ fontSize: 11, fontWeight: '700', color: p.primaryDark }}>
                                     Sync Total Amount
                                   </Text>
                                 </TouchableOpacity>
@@ -1799,7 +1804,7 @@ export default function AddDocumentModal({
                                     paddingHorizontal: 10,
                                     paddingVertical: 5,
                                     borderRadius: 5,
-                                    backgroundColor: '#f47721'
+                                    backgroundColor: p.primary
                                   }}
                                 >
                                   <Check size={12} color="#ffffff" />
@@ -1876,7 +1881,7 @@ export default function AddDocumentModal({
                           paddingHorizontal: 10,
                           borderRadius: 6,
                           alignItems: 'center',
-                          backgroundColor: receiptLengthMode === 'short' ? '#f47721' : 'transparent'
+                          backgroundColor: receiptLengthMode === 'short' ? p.primary : 'transparent'
                         }}
                         onPress={() => {
                           setReceiptLengthMode('short');
@@ -1898,7 +1903,7 @@ export default function AddDocumentModal({
                           paddingHorizontal: 10,
                           borderRadius: 6,
                           alignItems: 'center',
-                          backgroundColor: receiptLengthMode === 'long' ? '#f47721' : 'transparent'
+                          backgroundColor: receiptLengthMode === 'long' ? p.primary : 'transparent'
                         }}
                         onPress={() => setReceiptLengthMode('long')}
                       >
@@ -2054,8 +2059,8 @@ export default function AddDocumentModal({
                         }
                       }}
                     >
-                      <View style={[styles.scanOptionIconBox, { backgroundColor: 'rgba(56, 189, 248, 0.1)', borderColor: 'rgba(56, 189, 248, 0.3)' }]}>
-                        <Camera size={26} color="#f47721" />
+                      <View style={[styles.scanOptionIconBox, { backgroundColor: `rgba(${p.rgb}, 0.1)`, borderColor: `rgba(${p.rgb}, 0.3)` }]}>
+                        <Camera size={26} color={p.primary} />
                       </View>
                       <Text style={styles.scanOptionTitle}>Take Photo with Phone Camera</Text>
                       <Text style={styles.scanOptionSub}>Open laptop or device camera to capture & auto-read receipt</Text>

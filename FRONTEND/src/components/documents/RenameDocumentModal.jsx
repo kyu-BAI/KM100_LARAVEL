@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Modal, TouchableOpacity, TextInput } from 'react-native';
 import { Edit3, X, CheckCircle2 } from 'lucide-react';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default function RenameDocumentModal({
   renameItem,
@@ -11,15 +12,17 @@ export default function RenameDocumentModal({
   onClose,
   isLight,
   isMobile,
-  styles
+  styles,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   return (
     <Modal visible={!!renameItem} transparent animationType="fade">
         <View style={[styles.modalOverlay, isMobile && styles.modalOverlayMobile]}>
           <View style={[styles.renameModalContainer, isMobile && { width: '92%', maxWidth: '100%' }, isLight && styles.renameModalContainerLight]}>
             <View style={styles.renameModalHeader}>
               <View style={styles.renameIconBox}>
-                <Edit3 size={20} color={isLight ? '#f47721' : '#f47721'} />
+                <Edit3 size={20} color={p.primary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.renameModalTitle, isLight && styles.renameModalTitleLight]}>Rename Document</Text>

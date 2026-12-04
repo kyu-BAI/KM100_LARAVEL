@@ -11,6 +11,7 @@ import { RECEIPT_TYPES } from './constants/receiptTypes';
 import { EMPLOYEE_ROLES, EMPLOYEE_DEPARTMENTS } from './constants/employeeConfig';
 import { SHORT_MONTHS as months } from './constants/calendar';
 import { createStyles } from './styles/themeStyles';
+import { getBrandForUser } from './constants/branding';
 
 const AddDocumentModal = lazy(() => import('./components/documents/AddDocumentModal'));
 const ConsumablesTableView = lazy(() => import('./components/documents/ConsumablesTableView'));
@@ -82,7 +83,18 @@ import {
 } from 'lucide-react';
 import { mapFromDb, mapToDb } from './services/dataMapper';
 import { backend, isLaravelDriver } from './services/backendAdapter';
-import { getAuthToken, getStoredUser, setStoredUser, setAuthToken } from './services/api';
+import { getAuthToken, getStoredUser, setStoredUser, setAuthToken, API_BASE_URL } from './services/api';
+
+// Human-readable API target shown in the offline banner so it is obvious which
+// host the deployed bundle talks to (localhost in dev, the ngrok tunnel in prod).
+const BACKEND_HOST = (() => {
+  try {
+    return new URL(API_BASE_URL).host;
+  } catch {
+    return API_BASE_URL;
+  }
+})();
+const API_IS_REMOTE_TUNNEL = !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(BACKEND_HOST);
 import { runOcrOnImage } from './services/ocrService';
 import { seedReceiptImageCache, prefetchReceiptImages } from './services/imageService';
 import { loadCachedItems, saveCachedItems, getCacheSyncTime, clearCachedItems, loadUserCachedItems, saveUserCachedItems } from './services/cacheService';
@@ -104,6 +116,7 @@ export default function App() {
   const [cacheSyncLabel, setCacheSyncLabel] = useState(() => getCacheSyncTime(getStoredUser()));
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [backendUnreachable, setBackendUnreachable] = useState(false);
+  const [backendCheck, setBackendCheck] = useState({ state: 'idle', checkedAt: null, detail: '' });
 
   // Unified single-source navigation state controlled 100% by left sidebar
   const [activeNav, _setActiveNav] = useState({
@@ -143,7 +156,6 @@ export default function App() {
 
   // Permanent Light Mode (Dark Mode removed per user request)
   const isLight = true;
-  const styles = useMemo(() => createStyles(true), []);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -344,6 +356,12 @@ export default function App() {
       return null;
     }
   });
+  // Establishment branding: the signed-in account's branch drives the logo and
+  // the accent palette used by every style below. Admins span all branches and
+  // keep the corporate KM100 identity.
+  const brand = useMemo(() => getBrandForUser(currentUser), [currentUser]);
+  const styles = useMemo(() => createStyles(true, brand.palette), [brand]);
+
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -590,7 +608,11 @@ export default function App() {
     try {
       let authUserId = null;
       const isAdminAccount = empRole === 'Admin' || empRole === 'admin';
-      const branch = isAdminAccount ? 'All' : (empDepartment.includes('Knoah') ? 'Knoah Mari' : (empDepartment.includes('Red Goose') ? 'Red Goose' : 'PETC'));
+      const branch = isAdminAccount
+        ? 'All'
+        : (empDepartment === 'STC'
+          ? 'STC'
+          : (empDepartment.includes('Knoah') ? 'Knoah Mari' : (empDepartment.includes('Red Goose') ? 'Red Goose' : 'PETC')));
       const department = isAdminAccount ? 'Administration' : empDepartment;
 
       if (isAdminAccount) {
@@ -703,6 +725,26 @@ export default function App() {
   const pendingRefetchRef = useRef(false);
   const lastLocalWriteAtRef = useRef(0);
   const localWritesInFlightRef = useRef(0);
+  const wasReachableRef = useRef(true);
+
+  // Direct health probe: distinguishes "backend/tunnel is down" from "backend
+  // answered with an error", and drives the automatic reconnect below.
+  const probeBackendHealth = async () => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+      const response = await fetch(`${API_BASE_URL}/health`, {
+        method: 'GET',
+        headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        signal: controller ? controller.signal : undefined
+      });
+      return { ok: response.ok, status: response.status };
+    } catch {
+      return { ok: false, status: 0 };
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  };
 
   // Fetch data via Laravel REST API (uses single mirrored master table by default for 92% fewer requests)
   const fetchData = async (silent = false, forceFull = false) => {
@@ -765,6 +807,8 @@ export default function App() {
       anySuccess = responses.some(res => res.status === 'fulfilled' && res.value && !res.value.error);
       if (anySuccess) {
         setBackendUnreachable(false);
+        wasReachableRef.current = true;
+        setBackendCheck({ state: 'online', checkedAt: Date.now(), detail: '' });
         const mergedItems = Array.from(itemMap.values()).sort((a, b) => {
           const dateA = new Date(a.createdAt || 0).getTime();
           const dateB = new Date(b.createdAt || 0).getTime();
@@ -796,7 +840,12 @@ export default function App() {
         clearCachedItems(currentUser);
         setCacheSyncLabel('Offline');
         setBackendUnreachable(true);
-        showNotice('Cannot reach the backend server (port 8000 / ngrok). Please start Laravel & ngrok (start-all.bat) and click Sync.', 'error');
+        setBackendCheck({ state: 'unreachable', checkedAt: Date.now(), detail: '' });
+        // Only alert on the transition so background refreshes do not spam the toast.
+        if (wasReachableRef.current) {
+          wasReachableRef.current = false;
+          showNotice('Backend offline — start it with start-all.bat. This page reconnects on its own.', 'error');
+        }
       }
       isFetchingRef.current = false;
       setIsSyncing(false);
@@ -811,6 +860,54 @@ export default function App() {
       }
     }
   };
+
+  // One-click recheck used by the offline banner.
+  const handleRetryConnection = async () => {
+    setBackendCheck(prev => ({ ...prev, state: 'checking' }));
+    const probe = await probeBackendHealth();
+    if (!probe.ok) {
+      setBackendCheck({
+        state: 'unreachable',
+        checkedAt: Date.now(),
+        detail: probe.status ? `HTTP ${probe.status}` : ''
+      });
+      showNotice('Still offline — run start-all.bat on the PC, then try again.', 'error');
+      return;
+    }
+    setBackendCheck({ state: 'online', checkedAt: Date.now(), detail: '' });
+    wasReachableRef.current = true;
+    fetchData(false);
+  };
+
+  // While offline, poll the public health endpoint so the app recovers by itself
+  // the moment Laravel + ngrok are running again (no manual refresh needed).
+  useEffect(() => {
+    if (!backendUnreachable || !currentUser || !isLaravelDriver()) return undefined;
+    let cancelled = false;
+    let inFlight = false;
+    const tick = async () => {
+      if (inFlight || cancelled) return;
+      inFlight = true;
+      const probe = await probeBackendHealth();
+      inFlight = false;
+      if (cancelled) return;
+      setBackendCheck({
+        state: probe.ok ? 'online' : 'unreachable',
+        checkedAt: Date.now(),
+        detail: probe.ok ? '' : (probe.status ? `HTTP ${probe.status}` : '')
+      });
+      if (probe.ok) {
+        wasReachableRef.current = true;
+        fetchData(true);
+      }
+    };
+    tick();
+    const intervalId = setInterval(tick, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [backendUnreachable, currentUser]);
 
   // Watchdog timer: unconditionally guarantee loading screen terminates within 2.5s
   useEffect(() => {
@@ -876,6 +973,7 @@ export default function App() {
   const isKnoahEmployee = isEmployee && (userDept.includes('knoah') || userDept === 'knoah mari');
   const isRedGooseEmployee = isEmployee && (userDept.includes('red-goose') || userDept.includes('red goose') || (userDept.includes('red') && !userDept.includes('all')));
   const isPetcEmployee = isEmployee && (userDept === 'petc' || (userDept.includes('petc') && !userDept.includes('all') && !userDept.includes('sales') && !userDept.includes('income')));
+  const isStcEmployee = isEmployee && userDept === 'stc';
   const isConsumablesEmployee = isEmployee && (userDept.includes('consumable') || userDept.includes('supplies') || userDept.includes('office'));
   const isSalesIncomeEmployee = isEmployee && (userDept.includes('sales') || userDept.includes('income'));
 
@@ -969,6 +1067,12 @@ export default function App() {
         const itemTitle = (item.title || item.fileName || '').toLowerCase();
         const isPetc = itemEntity.includes('petc') || itemSub.includes('petc') || itemTitle.includes('petc');
         if (!isPetc) return false;
+      } else if (isStcEmployee) {
+        const itemEntity = (item.entity || '').toLowerCase();
+        const itemSub = (item.subCategory || '').toLowerCase();
+        const itemTitle = (item.title || item.fileName || '').toLowerCase();
+        const isStc = itemEntity.includes('stc') || itemSub.includes('stc') || itemTitle.includes('stc');
+        if (!isStc) return false;
       } else if (isConsumablesEmployee) {
         const itemCat = (item.category || item.categoryId || '').toLowerCase();
         if (!itemCat.includes('consumable')) return false;
@@ -1362,6 +1466,8 @@ export default function App() {
         expenseId = 'expenses-red-goose';
       } else if (activeNav.subCategory?.includes('Knoah Mari') || activeNav.subCategory?.toLowerCase().includes('knoah')) {
         expenseId = 'expenses-knoah-mari';
+      } else if (activeNav.subCategory?.toLowerCase().includes('stc')) {
+        expenseId = 'expenses-stc';
       }
       const match = RECEIPT_TYPES.find(r => r.id === expenseId);
       if (match) setSelectedReceiptType(match);
@@ -1678,7 +1784,7 @@ export default function App() {
         targetCategory = 'Expenses';
         targetCategoryId = 'expenses';
         targetSubCategory = activeNav.subCategory || 'Expenses 2026 (PETC)';
-        targetEntity = activeNav.subCategory?.includes('Red Goose') ? 'Red Goose' : activeNav.subCategory?.includes('Knoah Mari') ? 'Knoah Mari' : 'PETC';
+        targetEntity = activeNav.subCategory?.includes('Red Goose') ? 'Red Goose' : activeNav.subCategory?.includes('Knoah Mari') ? 'Knoah Mari' : (activeNav.subCategory?.toLowerCase().includes('stc') ? 'STC' : 'PETC');
       } else if (activeNav.type === 'consumables') {
         targetCategory = 'Consumables';
         targetCategoryId = 'consumables';
@@ -1688,7 +1794,7 @@ export default function App() {
         targetCategory = 'Vouchers';
         targetCategoryId = 'vouchers';
         targetSubCategory = activeNav.subCategory;
-        targetEntity = activeNav.subCategory;
+        targetEntity = activeNav.subCategory?.toLowerCase().includes('stc') ? 'STC' : activeNav.subCategory;
       } else if (activeNav.type === 'petc-insurance') {
         targetCategory = 'PETC Insurance';
         targetCategoryId = 'petc-insurance';
@@ -2030,7 +2136,9 @@ export default function App() {
         category: selectedReceiptType.category,
         categoryId: selectedReceiptType.categoryId,
         subCategory: targetSubCat,
-        entity: selectedReceiptType.entity,
+        entity: (selectedReceiptType.categoryId === 'vouchers' && activeNav?.subCategory?.toLowerCase().includes('stc'))
+          ? 'STC'
+          : selectedReceiptType.entity,
         year: targetYear,
         month: targetMonth,
         amount: amt,
@@ -2530,7 +2638,7 @@ export default function App() {
 
       {currentPage === 'admin' && isAdmin ? (
         <View style={[styles.mainContent, isLight && styles.mainContentLight]}>
-          <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color="#f47721" /></View>}>
+          <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color={brand.palette.primary} /></View>}>
             <AdminPortalPage
               currentUser={currentUser}
               onLogout={handleLogout}
@@ -2559,6 +2667,7 @@ export default function App() {
               isLight={isLight}
               isMobile={isMobile}
               styles={styles}
+              palette={brand.palette}
             />
           </Suspense>
         </View>
@@ -2586,6 +2695,7 @@ export default function App() {
             isSmallMobile={isSmallMobile}
             isLight={isLight}
             styles={styles}
+            brand={brand}
           />
 
           {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}
@@ -2610,10 +2720,12 @@ export default function App() {
               isKnoahEmployee={isKnoahEmployee}
               isRedGooseEmployee={isRedGooseEmployee}
               isPetcEmployee={isPetcEmployee}
+              isStcEmployee={isStcEmployee}
               isConsumablesEmployee={isConsumablesEmployee}
               isSalesIncomeEmployee={isSalesIncomeEmployee}
               isLight={isLight}
               styles={styles}
+              brand={brand}
             />
 
             {/* MAIN VIEWING AREA */}
@@ -2627,61 +2739,107 @@ export default function App() {
               <View
                 accessibilityRole="alert"
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'flex-start',
-                  gap: 10,
-                  flexWrap: 'wrap',
                   marginHorizontal: 12,
                   marginTop: 12,
                   paddingHorizontal: 14,
-                  paddingVertical: 12,
-                  borderRadius: 8,
+                  paddingVertical: 13,
+                  borderRadius: 10,
                   borderWidth: 1,
                   borderLeftWidth: 4,
                   borderColor: '#fcd34d',
                   borderLeftColor: '#f59e0b',
-                  backgroundColor: '#fffbeb'
+                  backgroundColor: '#fffbeb',
+                  gap: 10
                 }}
               >
-                <View style={{ paddingTop: 1 }}>
-                  <AlertTriangle size={18} color="#d97706" />
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                  <View style={{ paddingTop: 1 }}>
+                    <AlertTriangle size={18} color="#d97706" />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#92400e' }}>
+                      Backend is offline
+                    </Text>
+                    <Text style={{ fontSize: 12.5, color: '#92400e', marginTop: 3, lineHeight: 18 }}>
+                      {API_IS_REMOTE_TUNNEL
+                        ? 'This app loads its data from the PC running KM100, through the tunnel below. Start the local servers to reconnect — no rebuild or redeploy needed.'
+                        : 'This app cannot reach its API server. Start the local backend to reconnect.'}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                      <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#b45309', letterSpacing: 0.4 }}>API TARGET</Text>
+                      <Text
+                        selectable
+                        style={{
+                          fontSize: 11.5,
+                          color: '#78350f',
+                          backgroundColor: '#fef3c7',
+                          borderWidth: 1,
+                          borderColor: '#fde68a',
+                          borderRadius: 4,
+                          paddingHorizontal: 6,
+                          paddingVertical: 2
+                        }}
+                      >
+                        {BACKEND_HOST}
+                      </Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setBackendUnreachable(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Dismiss backend offline warning"
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={{ paddingTop: 1 }}
+                  >
+                    <X size={16} color="#b45309" />
+                  </TouchableOpacity>
                 </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#92400e' }}>
-                    Backend server unreachable
-                  </Text>
-                  <Text style={{ fontSize: 12, color: '#92400e', marginTop: 3 }}>
-                    Cannot reach the backend server (port 8000 / ngrok). Start Laravel & ngrok (start-all.bat), then retry to load the latest records.
-                  </Text>
+
+                <View style={{ gap: 4 }}>
+                  {[
+                    'Open Laragon and click Start All (MySQL must be running).',
+                    'Double-click start-all.bat in the KM100 project folder.',
+                    'Wait about 10 seconds — this page reconnects by itself.'
+                  ].map((step, index) => (
+                    <View key={step} style={{ flexDirection: 'row', gap: 8 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#b45309', minWidth: 12 }}>{index + 1}.</Text>
+                      <Text style={{ flex: 1, fontSize: 12, color: '#92400e', lineHeight: 17 }}>{step}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
+                    {backendCheck.state === 'checking' ? (
+                      <ActivityIndicator size="small" color="#b45309" />
+                    ) : null}
+                    <Text style={{ fontSize: 11.5, color: '#b45309' }}>
+                      {backendCheck.state === 'checking'
+                        ? 'Checking connection…'
+                        : `Retries automatically every 10s${backendCheck.checkedAt ? ` · last checked ${Math.max(0, Math.round((Date.now() - backendCheck.checkedAt) / 1000))}s ago` : ''}${backendCheck.detail ? ` · ${backendCheck.detail}` : ''}`}
+                    </Text>
+                  </View>
                   <TouchableOpacity
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      alignSelf: 'flex-start',
                       gap: 6,
-                      marginTop: 9,
                       paddingHorizontal: 11,
                       paddingVertical: 7,
                       borderRadius: 6,
-                      backgroundColor: '#f47721'
+                      backgroundColor: backendCheck.state === 'checking' ? '#f59e0b' : brand.palette.primary
                     }}
-                    onPress={() => fetchData(false)}
+                    onPress={handleRetryConnection}
+                    disabled={backendCheck.state === 'checking'}
                     accessibilityRole="button"
-                    accessibilityLabel="Retry backend sync"
+                    accessibilityLabel="Check backend connection now"
                   >
                     <RefreshCw size={13} color="#ffffff" />
-                    <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>Retry Sync</Text>
+                    <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>
+                      {backendCheck.state === 'checking' ? 'Checking…' : 'Check again'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
-                <TouchableOpacity
-                  onPress={() => setBackendUnreachable(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Dismiss backend unreachable warning"
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={{ paddingTop: 1 }}
-                >
-                  <X size={16} color="#b45309" />
-                </TouchableOpacity>
               </View>
             )}
 
@@ -2768,7 +2926,7 @@ export default function App() {
             {/* ITEM DISPLAY */}
             {loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#f47721" />
+                <ActivityIndicator size="large" color={brand.palette.primary} />
                 <Text style={styles.loadingText}>Loading inventory records</Text>
               </View>
             ) : isSalesOrIncomeView ? (
@@ -2789,6 +2947,7 @@ export default function App() {
                 isSyncing={isSyncing}
                 onRefresh={() => fetchData(true)}
                 styles={styles}
+                palette={brand.palette}
               />
             ) : filteredItems.length === 0 ? (
               activeNav.type === 'all' && !showAllFiles ? (
@@ -2809,7 +2968,7 @@ export default function App() {
               ) : (
                 <View style={styles.emptyContainer}>
                   {isAnyConsumables ? (
-                    <Package size={44} color="#f47721" />
+                    <Package size={44} color={brand.palette.primary} />
                   ) : (
                     <Layers size={44} color={isLight ? '#cbd5e1' : '#334155'} />
                   )}
@@ -2845,7 +3004,7 @@ export default function App() {
                         style={[styles.heroExportBtn, isLight && styles.heroExportBtnLight]}
                         onPress={() => setSearchQuery('')}
                       >
-                        <X size={15} color={isLight ? '#f47721' : '#f47721'} />
+                        <X size={15} color={brand.palette.primary} />
                         <Text style={[styles.heroExportBtnText, isLight && styles.heroExportBtnTextLight]}>Clear Search</Text>
                       </TouchableOpacity>
                     ) : null}
@@ -2883,6 +3042,7 @@ export default function App() {
                 isLight={isLight}
                 activeNav={activeNav}
                 styles={styles}
+                palette={brand.palette}
               />
             ) : useCardsView ? (
               <DocumentCardsView
@@ -2897,6 +3057,7 @@ export default function App() {
                 isLight={isLight}
                 activeNav={activeNav}
                 styles={styles}
+                palette={brand.palette}
                 showStoreSummary={activeNav.type === 'all'}
                 summaryItems={items}
                 summaryScopeLabel={isEmployee
@@ -2917,6 +3078,7 @@ export default function App() {
                 isLight={isLight}
                 activeNav={activeNav}
                 styles={styles}
+                palette={brand.palette}
                 showStoreSummary={activeNav.type === 'all'}
                 summaryItems={items}
                 summaryScopeLabel={isEmployee
@@ -2939,6 +3101,7 @@ export default function App() {
         isLight={isLight}
         styles={styles}
         isMobile={isMobile}
+        brand={brand}
       />
 
       {/* ======================================================== */}
@@ -2956,6 +3119,7 @@ export default function App() {
         isLight={isLight}
         isMobile={isMobile}
         styles={styles}
+        palette={brand.palette}
       />
 
       {/* ======================================================== */}
@@ -3010,6 +3174,7 @@ export default function App() {
         isKnoahEmployee={isKnoahEmployee}
         isRedGooseEmployee={isRedGooseEmployee}
         isPetcEmployee={isPetcEmployee}
+        isStcEmployee={isStcEmployee}
         isConsumablesEmployee={isConsumablesEmployee}
         isSalesIncomeEmployee={isSalesIncomeEmployee}
         currentUser={currentUser}
@@ -3046,6 +3211,7 @@ export default function App() {
         isLight={isLight}
         isMobile={isMobile}
         styles={styles}
+        palette={brand.palette}
       />
       </Suspense>
 
@@ -3057,6 +3223,7 @@ export default function App() {
         renameNewName={renameNewName}
         setRenameNewName={setRenameNewName}
         isRenaming={isRenaming}
+        palette={brand.palette}
         onSave={handleRenameItem}
         onClose={() => {
           setRenameItem(null);

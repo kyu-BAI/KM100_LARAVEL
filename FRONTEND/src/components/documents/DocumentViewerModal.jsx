@@ -29,6 +29,7 @@ import {
   getCachedReceiptImage,
   fetchReceiptImageWithCache
 } from '../../services/imageService';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default function DocumentViewerModal({
   viewItem,
@@ -39,8 +40,10 @@ export default function DocumentViewerModal({
   onSaveUprightPhoto,
   isLight,
   isMobile,
-  styles
+  styles,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   const [isModalMaximized, setIsModalMaximized] = useState(false);
   const [isImageMaximized, setIsImageMaximized] = useState(false);
   const [isItemsExpanded, setIsItemsExpanded] = useState(true);
@@ -129,7 +132,7 @@ export default function DocumentViewerModal({
                   ) : viewItem?.fileFormat === 'XLSX' ? (
                     <FileSpreadsheet size={isMobile ? 20 : 26} color="#34d399" />
                   ) : (
-                    <FileText size={isMobile ? 20 : 26} color={isLight ? '#f47721' : '#f47721'} />
+                    <FileText size={isMobile ? 20 : 26} color={p.primary} />
                   )}
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -159,8 +162,8 @@ export default function DocumentViewerModal({
                   }}
                   title="Rename Document"
                 >
-                  <Edit3 size={16} color={isLight ? '#f47721' : '#f47721'} />
-                  {!isMobile && <Text style={[styles.btnOutlineText, isLight && { color: '#f47721' }]}>Rename</Text>}
+                  <Edit3 size={16} color={p.primary} />
+                  {!isMobile && <Text style={[styles.btnOutlineText, isLight && { color: p.primary }]}>Rename</Text>}
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -190,12 +193,12 @@ export default function DocumentViewerModal({
                   accessibilityLabel={isModalMaximized ? "Restore window" : "Maximize window"}
                 >
                   {isModalMaximized ? (
-                    <Minimize2 size={16} color={isLight ? '#f47721' : '#f47721'} />
+                    <Minimize2 size={16} color={p.primary} />
                   ) : (
                     <Maximize2 size={16} color={isLight ? '#475569' : '#cbd5e1'} />
                   )}
                   {!isMobile && (
-                    <Text style={[styles.btnOutlineText, isLight && { color: isModalMaximized ? '#f47721' : '#475569' }]}>
+                    <Text style={[styles.btnOutlineText, isLight && { color: isModalMaximized ? p.primary : '#475569' }]}>
                       {isModalMaximized ? 'Restore' : 'Maximize'}
                     </Text>
                   )}
@@ -214,7 +217,7 @@ export default function DocumentViewerModal({
               <View style={styles.viewerStatsGrid}>
                 <View style={styles.viewerStatBox}>
                   <Text style={styles.viewerStatLabel}>ESTABLISHMENT</Text>
-                  <Text style={[styles.viewerStatValue, { color: '#f47721' }]} numberOfLines={1}>
+                  <Text style={[styles.viewerStatValue, { color: p.primary }]} numberOfLines={1}>
                     {viewItem?.entity || viewItem?.establishment || viewItem?.previewData?.establishment || 'General'}
                   </Text>
                 </View>
@@ -292,7 +295,7 @@ export default function DocumentViewerModal({
                       </View>
                       <View style={{ minWidth: 120 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>ESTABLISHMENT</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#f47721' }}>{viewItem?.entity}</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: p.primary }}>{viewItem?.entity}</Text>
                       </View>
                       <View style={{ minWidth: 130 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>SUPPLIER</Text>
@@ -358,8 +361,8 @@ export default function DocumentViewerModal({
                           flexDirection: 'row',
                           alignItems: 'center',
                           gap: 6,
-                          backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.12)',
-                          borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.3)',
+                          backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.12)`,
+                          borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`,
                           borderWidth: 1,
                           paddingHorizontal: 10,
                           paddingVertical: 5,
@@ -373,8 +376,8 @@ export default function DocumentViewerModal({
                         }}
                         title="Maximize receipt image to inspect full quality"
                       >
-                        <Maximize2 size={13} color={isLight ? '#f47721' : '#f47721'} />
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#f47721' : '#f47721' }}>
+                        <Maximize2 size={13} color={p.primary} />
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: p.primary }}>
                           Maximize Photo
                         </Text>
                       </TouchableOpacity>
@@ -406,8 +409,8 @@ export default function DocumentViewerModal({
                           }}
                           title="Rotate receipt 90° clockwise and save permanently upright"
                         >
-                          <RotateCw size={13} color={isLight ? '#f47721' : '#f47721'} />
-                          <Text style={{ fontSize: 11, fontWeight: '600', color: isLight ? '#f47721' : '#f47721' }}>
+                          <RotateCw size={13} color={p.primary} />
+                          <Text style={{ fontSize: 11, fontWeight: '600', color: p.primary }}>
                             {isSavingUpright ? 'Saving...' : 'Rotate Upright'}
                           </Text>
                         </TouchableOpacity>
@@ -469,7 +472,7 @@ export default function DocumentViewerModal({
                         paddingVertical: 7,
                         borderRadius: 6,
                         borderWidth: 1,
-                        borderColor: 'rgba(244, 119, 33, 0.4)',
+                        borderColor: p.onDark,
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 6,
@@ -480,7 +483,7 @@ export default function DocumentViewerModal({
                       accessibilityLabel="Maximize receipt image"
                       title="Click to maximize receipt image"
                     >
-                      <Maximize2 size={13} color="#f47721" />
+                      <Maximize2 size={13} color={p.onDark} />
                       <Text style={{ color: '#f8fafc', fontSize: 11, fontWeight: '700' }}>Click to Maximize</Text>
                     </TouchableOpacity>
                   </TouchableOpacity>
@@ -520,19 +523,19 @@ export default function DocumentViewerModal({
                       hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                        <ListFilter size={15} color={isLight ? '#f47721' : '#f47721'} />
+                        <ListFilter size={15} color={p.primary} />
                         <Text style={{ fontSize: 12, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }} numberOfLines={1}>
                           LISTED ITEMS IN RECEIPT
                         </Text>
                         <View style={{
-                          backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.15)',
+                          backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                           paddingHorizontal: 7,
                           paddingVertical: 2,
                           borderRadius: 10,
                           borderWidth: 1,
-                          borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.3)'
+                          borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
                         }}>
-                          <Text style={{ fontSize: 10, fontWeight: '800', color: isLight ? '#e06412' : '#f47721' }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: p.primaryDark }}>
                             {lineItems.length} {lineItems.length === 1 ? 'item' : 'items'}
                           </Text>
                         </View>
@@ -592,7 +595,7 @@ export default function DocumentViewerModal({
                                 <Text style={{ width: 75, fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', textAlign: 'right' }}>
                                   {item.unitPrice > 0 ? `₱${parseFloat(item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '-'}
                                 </Text>
-                                <Text style={{ width: 85, fontSize: 11, color: isLight ? '#f47721' : '#f47721', fontWeight: '700', textAlign: 'right' }}>
+                                <Text style={{ width: 85, fontSize: 11, color: p.primary, fontWeight: '700', textAlign: 'right' }}>
                                   ₱{parseFloat(item.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                 </Text>
                               </View>
@@ -737,13 +740,13 @@ export default function DocumentViewerModal({
                     paddingHorizontal: 10,
                     paddingVertical: 6,
                     borderRadius: 6,
-                    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                    backgroundColor: `rgba(${p.rgb}, 0.12)`,
                     borderWidth: 1,
-                    borderColor: 'rgba(56, 189, 248, 0.25)',
+                    borderColor: `rgba(${p.rgb}, 0.25)`,
                     minWidth: 54,
                     alignItems: 'center'
                   }}>
-                    <Text style={{ color: '#f47721', fontSize: 12, fontWeight: '700', fontFamily: 'monospace' }}>
+                    <Text style={{ color: p.onDark, fontSize: 12, fontWeight: '700', fontFamily: 'monospace' }}>
                       {Math.round(zoomLevel * 100)}%
                     </Text>
                   </View>
@@ -915,7 +918,7 @@ export default function DocumentViewerModal({
                 gap: 12
               }}>
                 <Text style={{ color: '#94a3b8', fontSize: 11, textAlign: 'center' }}>
-                  🔎 Use the <Text style={{ color: '#f47721', fontWeight: '700' }}>Zoom In (+)</Text> and <Text style={{ color: '#f47721', fontWeight: '700' }}>Rotate</Text> buttons to inspect serial numbers, line items, and store stamps in crisp original quality.
+                  🔎 Use the <Text style={{ color: p.onDark, fontWeight: '700' }}>Zoom In (+)</Text> and <Text style={{ color: p.onDark, fontWeight: '700' }}>Rotate</Text> buttons to inspect serial numbers, line items, and store stamps in crisp original quality.
                 </Text>
               </View>
             </View>

@@ -20,6 +20,7 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 // Popup form for adding / updating a single daily sales (or income) entry.
 // All values and handlers are owned by SalesIncomeCalendarView so the entry
@@ -54,8 +55,10 @@ export default function DailyEntryModal({
   isAdmin,
   onDeleteEntry,
   onSubmit,
-  onClose
+  onClose,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   const isSales = mode === 'sales';
   const label = isSales ? 'Sales' : 'Income';
   const amountInvalid =
@@ -78,9 +81,9 @@ export default function DailyEntryModal({
           <View style={styles.renameModalHeader}>
             <View style={styles.renameIconBox}>
               {isSales ? (
-                <TrendingUp size={20} color="#f47721" />
+                <TrendingUp size={20} color={p.primary} />
               ) : (
-                <DollarSign size={20} color="#f47721" />
+                <DollarSign size={20} color={p.primary} />
               )}
             </View>
             <View style={{ flex: 1 }}>
@@ -132,15 +135,15 @@ export default function DailyEntryModal({
                             paddingHorizontal: 12,
                             borderRadius: 8,
                             borderWidth: 1.5,
-                            borderColor: isSelected ? '#f47721' : (isLight ? '#cbd5e1' : '#334155'),
+                            borderColor: isSelected ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
                             backgroundColor: isSelected
-                              ? (isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.15)')
+                              ? (isLight ? p.soft : `rgba(${p.rgb}, 0.15)`)
                               : (isLight ? '#f8fafc' : '#0f172a'),
                             opacity: isDisabled ? 0.45 : 1,
                             cursor: isDisabled ? 'not-allowed' : 'pointer'
                           }}
                         >
-                          <Building2 size={15} color={isSelected ? '#f47721' : (isLight ? '#64748b' : '#94a3b8')} />
+                          <Building2 size={15} color={isSelected ? p.primary : (isLight ? '#64748b' : '#94a3b8')} />
                           <Text style={{
                             fontSize: 13,
                             fontWeight: isSelected ? '700' : '600',
@@ -169,12 +172,12 @@ export default function DailyEntryModal({
                     paddingVertical: 11,
                     borderRadius: 8,
                     borderWidth: 1.5,
-                    borderColor: calendarOpen ? '#f47721' : (isLight ? '#cbd5e1' : '#334155'),
+                    borderColor: calendarOpen ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
                     backgroundColor: isLight ? '#f8fafc' : '#0f172a'
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <Calendar size={16} color="#f47721" />
+                    <Calendar size={16} color={p.primary} />
                     <Text style={{ fontSize: 13.5, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }}>
                       {selectedDate}
                     </Text>
@@ -216,12 +219,12 @@ export default function DailyEntryModal({
                             paddingHorizontal: 8,
                             paddingVertical: 3,
                             borderRadius: 999,
-                            backgroundColor: isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.2)',
+                            backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.2)`,
                             borderWidth: 1,
-                            borderColor: '#f47721'
+                            borderColor: p.primary
                           }}
                         >
-                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#f47721' }}>Today</Text>
+                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: p.primary }}>Today</Text>
                         </TouchableOpacity>
                       </View>
 
@@ -273,12 +276,12 @@ export default function DailyEntryModal({
                               justifyContent: 'center',
                               borderRadius: 6,
                               backgroundColor: isSel
-                                ? '#f47721'
+                                ? p.primary
                                 : isToday
-                                  ? (isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.15)')
+                                  ? (isLight ? p.soft : `rgba(${p.rgb}, 0.15)`)
                                   : 'transparent',
                               borderWidth: isToday && !isSel ? 1 : 0,
-                              borderColor: '#f47721'
+                              borderColor: p.primary
                             }}
                           >
                             <Text style={{

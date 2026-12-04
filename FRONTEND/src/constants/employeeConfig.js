@@ -11,6 +11,7 @@ export const EMPLOYEE_DEPARTMENTS = [
   'Knoah Mari',
   'Red Goose',
   'PETC',
+  'STC',
 ];
 
 

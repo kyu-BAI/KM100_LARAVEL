@@ -46,7 +46,8 @@ export default React.memo(function SalesIncomeCalendarView({
   lastSyncedAt,
   isSyncing,
   onRefresh,
-  styles
+  styles,
+  palette
 }) {
   const isSales = mode === 'sales';
   const accentColor = isSales ? '#10b981' : '#3b82f6';
@@ -345,6 +346,7 @@ export default React.memo(function SalesIncomeCalendarView({
         isLight={isLight}
         isMobile={isMobile}
         styles={styles}
+        palette={palette}
         showEntitySelector={!activeNav?.subCategory}
         entities={ENTITIES}
         selectedEntity={selectedEntity}

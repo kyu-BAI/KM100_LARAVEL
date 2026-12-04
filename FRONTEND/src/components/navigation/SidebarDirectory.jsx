@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import {
   Building2,
   ChevronLeft,
@@ -18,6 +18,8 @@ import {
   X
 } from 'lucide-react';
 import { SHORT_MONTHS as months } from '../../constants/calendar';
+import BrandLogo from '../brand/BrandLogo';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default React.memo(function SidebarDirectory({
   sidebarOpen,
@@ -39,11 +41,15 @@ export default React.memo(function SidebarDirectory({
   isKnoahEmployee,
   isRedGooseEmployee,
   isPetcEmployee,
+  isStcEmployee,
   isConsumablesEmployee,
   isSalesIncomeEmployee,
   isLight,
-  styles
+  styles,
+  brand
 }) {
+  // Establishment palette drives the sidebar accents.
+  const p = (brand && brand.palette) || DEFAULT_BRAND.palette;
   const userDept = (currentUser?.department || currentUser?.assignedBranch || '').toLowerCase();
   const hasAllBranchesScope = userDept.includes('all');
   return (
@@ -66,7 +72,29 @@ export default React.memo(function SidebarDirectory({
             isDrawerMode && isLight && styles.mobileSidebarDrawerLight
           ]}>
             {/* Top Company Branding Banner in Sidebar */}
-  
+            <View
+              style={[
+                styles.sidebarCompanyHeader,
+                isLight && styles.sidebarCompanyHeaderLight,
+                { borderBottomColor: p.softBorder }
+              ]}
+            >
+              <BrandLogo brand={brand} height={30} />
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text
+                  style={[styles.sidebarCompanyName, isLight && styles.sidebarCompanyNameLight]}
+                  numberOfLines={1}
+                >
+                  {brand?.name || 'KM100'}
+                </Text>
+                <Text
+                  style={[styles.sidebarCompanySub, { color: p.primary, fontWeight: '700' }]}
+                  numberOfLines={1}
+                >
+                  {brand?.subtitle || 'Receipt System'}
+                </Text>
+              </View>
+            </View>
             <View style={[styles.sidebarTitleRow, isLight && styles.sidebarTitleRowLight]}>
               <Text style={[styles.sidebarSectionTitle, isLight && styles.sidebarSectionTitleLight]}>DOCUMENT DIRECTORY</Text>
             </View>
@@ -74,9 +102,9 @@ export default React.memo(function SidebarDirectory({
             {/* Branch Scope Banner for Employees */}
             {isEmployee && (
               <View style={{
-                backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)',
+                backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.12)`,
                 borderWidth: 1,
-                borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)',
+                borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.35)`,
                 borderRadius: 8,
                 padding: 10,
                 marginHorizontal: 12,
@@ -85,8 +113,8 @@ export default React.memo(function SidebarDirectory({
                 gap: 3
               }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Building2 size={14} color="#f47721" />
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: isLight ? '#f47721' : '#ff9345' }}>
+                  <Building2 size={14} color={p.primary} />
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: p.primary }}>
                     BRANCH: {(currentUser.department)}
                   </Text>
                 </View>
@@ -127,7 +155,7 @@ export default React.memo(function SidebarDirectory({
                     label: 'All Inventory Files'
                   })}
                 >
-                  <Layers size={17} color={activeNav.type === 'all' ? (isLight ? '#f47721' : '#ff9345') : (isLight ? '#666666' : '#94a3b8')} />
+                  <Layers size={17} color={activeNav.type === 'all' ? p.primary : (isLight ? '#666666' : '#94a3b8')} />
                   <Text style={[styles.treeText, isLight && styles.treeTextLight, activeNav.type === 'all' && (isLight ? styles.treeTextActiveLight : styles.treeTextActive)]} numberOfLines={1}>
                     All Inventory Files ({isEmployee ? filteredItems.length : items.length})
                   </Text>
@@ -337,10 +365,10 @@ export default React.memo(function SidebarDirectory({
                 {
                   key: 'est-stc',
                   name: 'STC',
-                  visible: isAdmin,
+                  visible: isAdmin || isStcEmployee,
                   tables: [
                     {
-                      show: isAdmin,
+                      show: isAdmin || isStcEmployee,
                       type: 'expenses',
                       subCategory: 'stc-2026',
                       title: 'Expenses',
@@ -349,7 +377,7 @@ export default React.memo(function SidebarDirectory({
                       icon: Folder,
                     },
                     {
-                      show: isAdmin,
+                      show: isAdmin || isStcEmployee,
                       type: 'vouchers',
                       subCategory: 'vouchers-stc',
                       title: 'Vouchers',
@@ -371,7 +399,7 @@ export default React.memo(function SidebarDirectory({
                         {expandedNodes[est.key]
                           ? <ChevronDown size={15} color="#94a3b8" />
                           : <ChevronRight size={15} color="#94a3b8" />}
-                        <Building2 size={17} color="#f47721" />
+                        <Building2 size={17} color={p.primary} />
                         <Text style={styles.treeCategoryTitle} numberOfLines={1}>
                           {est.name}
                         </Text>

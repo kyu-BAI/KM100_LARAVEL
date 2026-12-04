@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import BrandLogo from '../brand/BrandLogo';
+import { DEFAULT_BRAND } from '../../constants/branding';
 import {
   Menu,
   PanelLeftClose,
@@ -34,8 +36,11 @@ export default React.memo(function TopHeader({
   isMobile,
   isSmallMobile,
   isLight,
-  styles
+  styles,
+  brand
 }) {
+  // Establishment palette drives every accent in this header.
+  const p = (brand && brand.palette) || DEFAULT_BRAND.palette;
   // GLOBAL PROFESSIONAL TOP HEADER BAR
   const userBranch = (currentUser?.assignedBranch || currentUser?.branch || '').toLowerCase();
   const isKnoahUser = isEmployee && userBranch.includes('knoah');
@@ -83,36 +88,38 @@ export default React.memo(function TopHeader({
         </TouchableOpacity>
 
         <View style={[styles.brandContainer, isSmallMobile && { gap: 8 }]}>
-          <View style={{
-            width: isSmallMobile ? 30 : (isMobile ? 34 : 40),
-            height: isSmallMobile ? 30 : (isMobile ? 34 : 40),
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            flexShrink: 0
-          }}>
-            <Image
-              source={{ uri: '/km100-logo.png' }}
-              accessibilityLabel="KM100 Logo"
-              alt="KM100 Logo"
-              style={{ width: '100%', height: '100%' }}
-              resizeMode="contain"
+          <View style={{ flexShrink: 0 }}>
+            <BrandLogo
+              brand={brand}
+              height={isSmallMobile ? 20 : (isMobile ? 26 : 34)}
             />
           </View>
-          <Text
-            style={[
-              styles.brandTitle,
-              isLight && styles.brandTitleLight,
-              isMobile && { fontSize: 18 },
-              isSmallMobile && { fontSize: 16 }
-            ]}
-            accessibilityRole="header"
-            aria-level="1"
-            numberOfLines={1}
-          >
-            <Text style={{ color: '#f47721', fontWeight: '800' }}>KM</Text>
-            <Text style={{ color: isLight ? '#252525' : '#f8fafc', fontWeight: '800' }}>100</Text>
-          </Text>
+          <View style={{ gap: 1, minWidth: 0 }}>
+            <Text
+              style={[
+                styles.brandTitle,
+                isLight && styles.brandTitleLight,
+                { fontSize: isSmallMobile ? 15 : (isMobile ? 16 : 18) }
+              ]}
+              accessibilityRole="header"
+              aria-level="1"
+              numberOfLines={1}
+            >
+              {brand?.name || 'KM100'}
+            </Text>
+            {!isSmallMobile && (
+              <Text
+                style={[
+                  styles.brandSub,
+                  isLight && styles.brandSubLight,
+                  { fontSize: 10.5, color: p.primary, fontWeight: '700', letterSpacing: 0.3 }
+                ]}
+                numberOfLines={1}
+              >
+                {brand?.subtitle || 'Receipt System'}
+              </Text>
+            )}
+          </View>
         </View>
       </View>
 
@@ -197,7 +204,7 @@ export default React.memo(function TopHeader({
             accessibilityRole="button"
             accessibilityLabel="Sync data with database"
           >
-            <RefreshCw size={11} color={isSyncing ? '#f47721' : '#10b981'} />
+            <RefreshCw size={11} color={isSyncing ? p.primary : '#10b981'} />
             <Text style={[styles.headerSyncText, isLight && styles.headerSyncTextLight]}>
               {isSyncing ? 'Syncing...' : 'Sync'}
             </Text>
@@ -210,13 +217,13 @@ export default React.memo(function TopHeader({
             style={[
               styles.headerUserBlock,
               currentPage === 'admin' && {
-                borderColor: '#f47721',
-                backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.15)',
+                borderColor: p.primary,
+                backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                 boxShadow: isLight ? '0 1px 3px rgba(0,0,0,0.06)' : '0 1px 4px rgba(0,0,0,0.3)'
               },
               isEmployee && {
-                borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)',
-                backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)'
+                borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.35)`,
+                backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.12)`
               },
               isSmallMobile && { marginLeft: 0 }
             ]}
@@ -232,7 +239,7 @@ export default React.memo(function TopHeader({
           >
             <View style={[
               styles.headerUserAvatar,
-              isEmployee && { backgroundColor: '#f47721' },
+              isEmployee && { backgroundColor: p.primary },
               isSmallMobile && { width: 26, height: 26 },
               isLight && !isEmployee && styles.headerUserAvatarLight
             ]}>
@@ -247,7 +254,7 @@ export default React.memo(function TopHeader({
                 </Text>
                 <Text style={[
                   styles.headerUserRole,
-                  isEmployee && { color: isLight ? '#f47721' : '#ff9345', fontWeight: '800' },
+                  isEmployee && { color: p.primary, fontWeight: '800' },
                   isLight && !isEmployee && styles.headerUserRoleLight
                 ]}>
                   {isEmployee ? (currentUser.department ? `${currentUser.department.toUpperCase()} • STAFF` : 'STAFF') : (currentUser.role ? currentUser.role.toUpperCase() : 'ADMIN')}

@@ -30,11 +30,12 @@ KM100/
 │  ├─ src/
 │  │  ├─ App.jsx             ~2.9k lines / 116 KB orchestrator
 │  │  ├─ main.jsx            React root + ErrorBoundary (cache/SW hard reset)
-│  │  ├─ components/         admin, auth, common, documents, employee, navigation
-│  │  ├─ constants/          receiptTypes (15 types), employeeConfig, calendar
+│  │  ├─ components/         admin, auth, brand, common, documents, employee, navigation
+│  │  ├─ constants/          receiptTypes (15 types), employeeConfig, calendar,
+│  │  │                      branding (per-establishment palettes), brandLogos (SVG)
 │  │  ├─ services/           api, backendAdapter, cacheService, dataMapper,
 │  │  │                      excelService, imageService, ocrService, supabase (stub)
-│  │  └─ styles/themeStyles.js (83 KB, light theme, orange #f47721)
+│  │  └─ styles/themeStyles.js (83 KB, light theme, brand palette per establishment)
 │  ├─ vite.config.js         RN→RN-Web alias, manual vendor chunks, dev proxy :5000
 │  ├─ vercel.json            SPA rewrite to index.html
 │  └─ dist/                  built assets (gitignored)
@@ -170,7 +171,7 @@ Employee portal and admin portal; branch-scoped inventory; table and card views;
 - Frontend `.env.production` → `https://api.km100.ph/api/v1` (stale); the **deployed** site uses the Vercel env var `VITE_API_URL` = `https://steam-cannot-unluckily.ngrok-free.dev/api/v1`.
 - Vercel project `km100`: root directory `FRONTEND`, **no Git integration** (manual CLI deploys), production URL `https://km100-six.vercel.app`. Deploy with `vercel deploy --prod` from the repo root.
 - The live bundle was a stale 9-day-old **Supabase** build (`vgiqeackhpxhmyozlcux.supabase.co`) until 2026-12-02, when it was replaced with the current Laravel build. Supabase data still exists externally but is no longer read.
-- `ngrok` on PATH is 3.3.1 and rejects the v3 config; use `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe` (3.39.13). `start-all.bat` now prefers it. The site is unavailable whenever the tunnel/PC is down.
+- `ngrok` on PATH is 3.3.1 and rejects the v3 config; use `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe` (3.39.13). `start-all.bat` prefers it, waits for the local health endpoint, and opens the published app; `enable-autostart.bat` registers it at login. The site is unavailable whenever the tunnel/PC is down, but the offline banner's `/health` poll lets the open tab reconnect within ~10s.
 - CORS: localhost 3000/5173 + `*.vercel.app`; Sanctum stateful domains include localhost variants and `FRONTEND_URL`.
 - Config, routes, events, and views are **cached** in `bootstrap/cache/`. Any `.env`, `config/`, or `routes/` change requires `php artisan optimize:clear`.
 
@@ -186,7 +187,7 @@ Employee portal and admin portal; branch-scoped inventory; table and card views;
 
 1. **`artisan test` can wipe `km100`** when config is cached (confirmed: `bootstrap/cache/config.php` holds `'database' => 'km100'`, and the DB is now schema-only). Fix: always `optimize:clear` before testing, or add `.env.testing` + a guard, and make the test suite refuse to run against `km100`.
 2. **Secrets in source**: committed `phpunit.xml` DB password, seeded default passwords, hardcoded Supabase URL/key in three commands, live Gemini key in local `.env`, Vercel OIDC token in `FRONTEND/.env.vercel`.
-3. **STC branch is broken**: nav + `receiptTypes` reference `stc_expense_receipts`; no migration, model, whitelist entry, or employee department.
+3. **STC receipts are broken**: nav + `receiptTypes` reference `stc_expense_receipts`; no migration, model, or whitelist entry. STC employee accounts are now supported (`branch`/`department` = `STC`), but STC expense saves still fail.
 4. **`or_number` is dropped** by both receipt FormRequests, so scanned OR/SI numbers are not queryable.
 5. **Monolithic frontend**: `App.jsx` (116 KB) and `AddDocumentModal` (111 KB) concentrate risk; no router, no state library, re-render-heavy.
 6. **Base64 images stored in the DB** (`file_path` LONGTEXT) alongside the `public` disk path — DB bloat, slow backups, memory pressure.

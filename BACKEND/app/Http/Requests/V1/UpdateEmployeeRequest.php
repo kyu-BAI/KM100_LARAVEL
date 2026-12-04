@@ -19,7 +19,7 @@ class UpdateEmployeeRequest extends FormRequest
             'name' => ['sometimes', 'string', 'max:191'],
             'email' => ['sometimes', 'string', 'email', 'max:191', 'unique:users,email,' . $employeeId],
             'password' => ['nullable', 'string', 'min:6'],
-            'branch' => ['sometimes', 'string', 'in:PETC,Red Goose,Knoah Mari,All'],
+            'branch' => ['sometimes', 'string', 'in:PETC,Red Goose,Knoah Mari,STC,All'],
             'department' => ['nullable', 'string', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
         ];

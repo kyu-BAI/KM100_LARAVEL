@@ -17,7 +17,7 @@ class StoreEmployeeRequest extends FormRequest
             'name' => ['required', 'string', 'max:191'],
             'email' => ['required', 'string', 'email', 'max:191', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
-            'branch' => ['required', 'string', 'in:PETC,Red Goose,Knoah Mari,All'],
+            'branch' => ['required', 'string', 'in:PETC,Red Goose,Knoah Mari,STC,All'],
             'department' => ['nullable', 'string', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
         ];

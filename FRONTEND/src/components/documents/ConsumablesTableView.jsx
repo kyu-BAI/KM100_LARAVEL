@@ -13,6 +13,7 @@ import {
   Layers,
   ArrowRight
 } from 'lucide-react';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default React.memo(function ConsumablesTableView({
   filteredItems = [],
@@ -24,8 +25,10 @@ export default React.memo(function ConsumablesTableView({
   isAdmin,
   isLight,
   activeNav,
-  styles
+  styles,
+  palette
 }) {
+  const p = palette || DEFAULT_BRAND.palette;
   const navSub = (activeNav?.subCategory || '').toLowerCase();
   const isPetc = navSub.includes('petc') || navSub.includes('office');
   const isKnoah = navSub.includes('knoah');
@@ -67,13 +70,13 @@ export default React.memo(function ConsumablesTableView({
             width: 38,
             height: 38,
             borderRadius: 8,
-            backgroundColor: isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.15)',
+            backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
             alignItems: 'center',
             justifyContent: 'center',
             borderWidth: 1,
-            borderColor: '#f47721'
+            borderColor: p.primary
           }}>
-            <Package size={20} color="#f47721" />
+            <Package size={20} color={p.primary} />
           </View>
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -144,7 +147,7 @@ export default React.memo(function ConsumablesTableView({
         <View style={{ width: 1, height: 14, backgroundColor: isLight ? '#cbd5e1' : '#334155' }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8' }}>TOTAL QUANTITY:</Text>
-          <Text style={{ fontSize: 12, fontWeight: '800', color: '#f47721' }}>{totalQty.toLocaleString()}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: p.primary }}>{totalQty.toLocaleString()}</Text>
         </View>
         <View style={{ width: 1, height: 14, backgroundColor: isLight ? '#cbd5e1' : '#334155' }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -163,7 +166,7 @@ export default React.memo(function ConsumablesTableView({
             <View style={[
               styles.tableRowHeader,
               isLight && styles.tableRowHeaderLight,
-              { backgroundColor: isLight ? '#f1f5f9' : '#1e293b', borderBottomWidth: 2, borderBottomColor: '#f47721' }
+              { backgroundColor: isLight ? '#f1f5f9' : '#1e293b', borderBottomWidth: 2, borderBottomColor: p.primary }
             ]}>
               <Text style={[styles.th, { width: 75, textAlign: 'center' }, isLight && styles.thLight]}>ITEM NO.</Text>
               <Text style={[styles.th, { width: 105 }, isLight && styles.thLight]}>DATE</Text>
@@ -190,12 +193,12 @@ export default React.memo(function ConsumablesTableView({
                   width: 52,
                   height: 52,
                   borderRadius: 26,
-                  backgroundColor: isLight ? '#fff7ed' : 'rgba(244, 119, 33, 0.15)',
+                  backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginBottom: 12
                 }}>
-                  <Package size={28} color="#f47721" />
+                  <Package size={28} color={p.primary} />
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc', marginBottom: 6 }}>
                   No Consumables Recorded in {tableTitle}
@@ -320,11 +323,11 @@ export default React.memo(function ConsumablesTableView({
                       paddingHorizontal: 8,
                       paddingVertical: 3,
                       borderRadius: 10,
-                      backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)',
+                      backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.12)`,
                       borderWidth: 1,
-                      borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.3)'
+                      borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
                     }}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#f47721' }}>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: p.primary }}>
                         {unitMeasure}
                       </Text>
                     </View>
@@ -350,7 +353,7 @@ export default React.memo(function ConsumablesTableView({
                       }}
                       title="View Consumable Details"
                     >
-                      <Eye size={14} color={isLight ? '#f47721' : '#f47721'} />
+                      <Eye size={14} color={p.primary} />
                     </TouchableOpacity>
 
                     <TouchableOpacity

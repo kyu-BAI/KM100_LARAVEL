@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, Modal, TouchableOpacity } from 'react-native';
 import { UserCheck, Building2, LogOut, X } from 'lucide-react';
+import BrandLogo from '../brand/BrandLogo';
+import { DEFAULT_BRAND } from '../../constants/branding';
 
 export default function EmployeeSessionModal({
   visible,
@@ -9,8 +11,11 @@ export default function EmployeeSessionModal({
   onLogout,
   isLight,
   styles,
-  isMobile
+  isMobile,
+  brand
 }) {
+  // Establishment palette + logo for the signed-in company account.
+  const p = (brand && brand.palette) || DEFAULT_BRAND.palette;
   return (
     <Modal
       visible={visible}
@@ -49,11 +54,11 @@ export default function EmployeeSessionModal({
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.15)',
+                backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                 alignItems: 'center',
                 justifyContent: 'center'
               }}>
-                <UserCheck size={18} color="#f47721" />
+                <UserCheck size={18} color={p.primary} />
               </View>
               <Text style={{ fontSize: 16, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }}>
                 Employee Staff Session
@@ -74,17 +79,24 @@ export default function EmployeeSessionModal({
             </TouchableOpacity>
           </View>
 
-          <View style={{ gap: 16, paddingTop: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 14 }}>
+            <BrandLogo brand={brand} height={26} />
+            <Text style={{ fontSize: 10.5, fontWeight: '800', color: p.primary, letterSpacing: 0.6 }} numberOfLines={1}>
+              {(brand?.name || 'KM100').toUpperCase()} ACCOUNT
+            </Text>
+          </View>
+
+          <View style={{ gap: 16, paddingTop: 14 }}>
             {/* Profile Card */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <View style={{
                 width: 54,
                 height: 54,
                 borderRadius: 27,
-                backgroundColor: '#f47721',
+                backgroundColor: p.primary,
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(244, 119, 33, 0.25)',
+                boxShadow: `0 4px 12px rgba(${p.rgb}, 0.25)`,
                 flexShrink: 0
               }}>
                 <Text style={{ fontSize: 22, fontWeight: '800', color: '#ffffff' }}>
@@ -103,11 +115,11 @@ export default function EmployeeSessionModal({
                     paddingHorizontal: 8,
                     paddingVertical: 3,
                     borderRadius: 6,
-                    backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.15)',
+                    backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                     borderWidth: 1,
-                    borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.3)'
+                    borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
                   }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#f47721' : '#f47721' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: p.primary }}>
                       {currentUser?.employeeRole || 'STAFF'}
                     </Text>
                   </View>

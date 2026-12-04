@@ -1,7 +1,7 @@
 # KM100 / MacroSync — Agent Context
 
 Multi-branch inventory + scanned-receipt system for KM100 Skills & Training Center.
-Branches: **PETC**, **Knoah Mari**, **Red Goose** (STC is half-wired — see Gotchas).
+Branches: **PETC**, **Knoah Mari**, **Red Goose**, **STC**. Employee accounts can be assigned to any of the four; STC receipts are still half-wired (see Gotchas).
 Roles: `admin` (all branches, user management) and `employee` (server-scoped to their branch).
 
 ## Development rules
@@ -37,7 +37,7 @@ npm run build                      # the only frontend check; no lint/typecheck 
 vercel deploy --prod
 ```
 
-Repo-root `.bat` helpers start everything: `start-all.bat` (backend 8000 + frontend 3000 + ngrok + browser), `start-backend.bat`, `start-frontend.bat`.
+Repo-root `.bat` helpers start everything: `start-all.bat` (MySQL 3306 check → backend 8000 + frontend 3000 + ngrok → waits for `/api/v1/health` → opens the published app), `start-backend.bat`, `start-frontend.bat`. `enable-autostart.bat` / `disable-autostart.bat` add or remove a Startup-folder shortcut to `start-all.bat`.
 MySQL is managed by Laragon and is often **not running** — start it before migrations/tests/live API checks.
 
 ## Verification
@@ -50,7 +50,8 @@ MySQL is managed by Laragon and is often **not running** — start it before mig
 ## Architecture (non-obvious parts)
 
 - **`FRONTEND/src/App.jsx` is the app.** It is a ~2.9k-line orchestrator holding auth, fetching, filtering, OCR, CRUD, and cache. Everything under `components/` is presentational and receives props from `App.jsx` — new behavior usually means state + handler in `App.jsx` plus a prop, not local state in the child.
-- `react-native` is aliased to `react-native-web` (`FRONTEND/vite.config.js`); use RN primitives (`View`, `Text`, `TouchableOpacity`) and `styles/themeStyles.js` (light theme only, orange `#f47721`), not DOM elements or Tailwind.
+- `react-native` is aliased to `react-native-web` (`FRONTEND/vite.config.js`); use RN primitives (`View`, `Text`, `TouchableOpacity`) and `styles/themeStyles.js` (light theme only), not DOM elements or Tailwind.
+- **Per-establishment branding:** `FRONTEND/src/constants/branding.js` holds the palette for each branch (PETC navy, Knoah Mari teal, Red Goose red, STC charcoal; `km100` orange is the corporate/admin default). `getBrandForUser(user)` resolves the logged-in account's brand from `assignedBranch`/`branch`/`department`, `App.jsx` passes `brand.palette` into `createStyles(isLight, palette)`, and the same palette is passed to components as the `palette` prop for their inline accents. Logos are vector redraws in `FRONTEND/src/constants/brandLogos.js` (SVG data URIs) rendered through `components/brand/BrandLogo.jsx`; never hardcode a branch's hex colour or logo path in a component.
 - Only `src/services/backendAdapter.js` talks to Laravel. `api.js` handles Sanctum (`/sanctum/csrf-cookie` + Bearer `km100_auth_token` in `localStorage`); a 401 clears the session. `dataMapper.js` is the snake_case ↔ camelCase boundary.
 - **Read path:** `fetchData()` queries only `inventory_items` by default; `fetchData(_, true)` queries all 12 tables and merges by `id`, with dedicated-table rows overriding the master copy. Background refresh: 60s on tab focus, 5min timer.
 - **Write path:** `POST /receipts { table }` → whitelist validation → DB transaction that upserts the dedicated table **and** an `inventory_items` row with the same UUID. `PUT` mirrors only if the mirror exists. Delete is **admin-only**; deleting a dedicated row removes the mirror, deleting the master removes the id from all 11 dedicated tables.
@@ -84,7 +85,7 @@ Multiple frontend `RECEIPT_TYPES` can share one table, and several map to `inven
 
 ## Gotchas
 
-- **STC is broken:** `stc_expense_receipts` exists in `receiptTypes.js` and the sidebar but has no migration, model, or API whitelist entry — saving an STC expense fails.
+- **STC receipts are broken:** `stc_expense_receipts` exists in `receiptTypes.js` and the sidebar but has no migration, model, or API whitelist entry — saving an STC expense fails. STC *employee accounts* are supported (`branch`/`department` = `STC`) and see the STC establishment; only expense persistence is missing.
 - **`or_number` is dropped:** the frontend sends it, but it is absent from both receipt requests, so `validated()` strips it; it only survives in `notes`/`preview_data`.
 - `consumables-delivery` is checked in `App.jsx` but is not a defined `RECEIPT_TYPE`.
 - Password reset generates a token but never sends mail (`MAIL_MAILER=log`), and `EmployeeService::deleteEmployee` hard-deletes users.
@@ -92,7 +93,7 @@ Multiple frontend `RECEIPT_TYPES` can share one table, and several map to `inven
 - Do not paste secrets in chat. `BACKEND/.env` holds live DB/Gemini credentials and is gitignored; only `.env.example` files are tracked. Hardcoded Supabase fallbacks and default seeded passwords (`admin@km100.ph`, `*@km100.ph`) still exist — rotate for production.
 - Seeded admin creation is `& $php artisan km100:create-admin`.
 - **Production deploy auto-runs from GitHub, manual fallback exists.** The live site `https://km100receiptsystem.vercel.app` is the Vercel project `km100_receipt_system` (team `kyubi-s-projects`, Root Directory `FRONTEND`). Git integration is now connected (`km100receiptsystem-git-main-kyubi-s-projects.vercel.app`), so a push to `main` builds and deploys production automatically. Manual fallback: `vercel deploy --prod` from the **repo root** (the project resolves `FRONTEND` itself; deploying from inside `FRONTEND` fails with "Root Directory FRONTEND does not exist"). The repo-root `.vercel/project.json` is linked to `km100_receipt_system`; it previously pointed at a `km100` project (`prj_z0oZ…`) that was not in the team scope. `VITE_API_URL` is a Vercel env var (production/preview), currently the ngrok tunnel.
-- **The site depends on the local backend + ngrok tunnel.** If the PC sleeps or the tunnel stops, the published app cannot log in or load data. PATH `ngrok` is 3.3.1 and cannot read the v3 config; use `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe` (3.39.13). `start-all.bat` prefers the newer binary.
+- **The site depends on the local backend + ngrok tunnel.** If the PC sleeps or the tunnel stops, the published app cannot log in or load data. `App.jsx` shows an offline banner with the API target, the start steps, and polls `/health` every 10s while offline, so it recovers by itself once `start-all.bat` is running (toast only fires on the transition, not on every background refresh). PATH `ngrok` is 3.3.1 and cannot read the v3 config; use `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe` (3.39.13). `start-all.bat` prefers the newer binary.
 - The old published bundle (replaced 2026-12-02) was a Supabase build pointing at `vgiqeackhpxhmyozlcux.supabase.co`. If stale data ever reappears, check the deployed bundle for that URL.
 
 ## Autonomy policy (local dev)

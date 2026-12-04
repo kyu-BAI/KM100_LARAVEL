@@ -1,6 +1,15 @@
 import { StyleSheet } from 'react-native';
+import { DEFAULT_BRAND } from '../constants/branding';
 
-export function createStyles(isLight = true) {
+/**
+ * Builds the shared style sheet.
+ *
+ * `palette` is the signed-in establishment's brand palette (see
+ * constants/branding.js). Every branded accent below resolves through it, so
+ * switching company account re-colours the whole shell.
+ */
+export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
+  const p = palette; // brand tokens: primary, primaryDark, primaryLight, soft, softBorder, rgb
   // 5-Tier Elevation & Depth System (UI/UX Pro Max + Impeccable)
   // Combines directional key light + ambient soft fill; eliminates colored halos
   const elev = {
@@ -31,11 +40,11 @@ export function createStyles(isLight = true) {
     headerUserRole: {
       fontSize: 9,
       fontWeight: '800',
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       letterSpacing: 0.5
     },
     headerUserRoleLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
 
     // ADMIN PORTAL STYLES
@@ -88,10 +97,10 @@ export function createStyles(isLight = true) {
     adminBackBtnText: {
       fontSize: 13,
       fontWeight: '700',
-      color: isLight ? '#f47721' : '#f47721'
+      color: isLight ? `${p.primary}` : `${p.primary}`
     },
     adminBackBtnTextLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     adminGrid: {
       flexDirection: 'row',
@@ -116,11 +125,11 @@ export function createStyles(isLight = true) {
       width: 58,
       height: 58,
       borderRadius: 29,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 2,
-      borderColor: '#f97316',
+      borderColor: `${p.primaryDark}`,
       boxShadow: elev.md
     },
     adminLargeAvatarInitials: {
@@ -281,8 +290,8 @@ export function createStyles(isLight = true) {
       borderColor: '#d8d4cb'
     },
     empRoleChipActive: {
-      backgroundColor: '#f47721',
-      borderColor: '#f47721'
+      backgroundColor: `${p.primary}`,
+      borderColor: `${p.primary}`
     },
     empRoleChipText: {
       fontSize: 11,
@@ -301,7 +310,7 @@ export function createStyles(isLight = true) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingVertical: 12,
       borderRadius: 8,
       cursor: 'pointer',
@@ -347,7 +356,7 @@ export function createStyles(isLight = true) {
       width: 38,
       height: 38,
       borderRadius: 19,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       alignItems: 'center',
       justifyContent: 'center'
     },
@@ -376,21 +385,21 @@ export function createStyles(isLight = true) {
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 6,
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
       borderWidth: 1,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(2, 132, 199, 0.3)'
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.3)`
     },
     empRoleBadgeLight: {
-      backgroundColor: '#fef3eb',
-      borderColor: '#fcd3b4'
+      backgroundColor: `${p.soft}`,
+      borderColor: `${p.softBorder}`
     },
     empRoleBadgeText: {
       fontSize: 11,
       fontWeight: '700',
-      color: isLight ? '#f47721' : '#f47721'
+      color: isLight ? `${p.primary}` : `${p.primary}`
     },
     empRoleBadgeTextLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     empDeleteBtn: {
       padding: 7,
@@ -450,10 +459,10 @@ export function createStyles(isLight = true) {
     sidebarToggleBtnText: {
       fontSize: 12,
       fontWeight: '600',
-      color: isLight ? '#f47721' : '#f47721'
+      color: isLight ? `${p.primary}` : `${p.primary}`
     },
     sidebarToggleBtnTextLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     brandContainer: {
       flexDirection: 'row',
@@ -461,7 +470,7 @@ export function createStyles(isLight = true) {
       gap: 12
     },
     brandBadge: {
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 6
@@ -527,12 +536,12 @@ export function createStyles(isLight = true) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 7,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingHorizontal: 14,
       paddingVertical: 8,
       borderRadius: 9999,
       borderWidth: 1,
-      borderColor: '#e06412',
+      borderColor: `${p.primaryDark}`,
       boxShadow: elev.sm,
       transition: 'transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease, filter 0.15s ease'
     },
@@ -608,12 +617,12 @@ export function createStyles(isLight = true) {
       width: 28,
       height: 28,
       borderRadius: 14,
-      backgroundColor: isLight ? '#f47721' : '#f47721',
+      backgroundColor: isLight ? `${p.primary}` : `${p.primary}`,
       alignItems: 'center',
       justifyContent: 'center'
     },
     headerUserAvatarLight: {
-      backgroundColor: '#f47721'
+      backgroundColor: `${p.primary}`
     },
     headerUserInitial: {
       color: '#ffffff',
@@ -671,12 +680,12 @@ export function createStyles(isLight = true) {
       boxShadow: elev.sm
     },
     statCardActive: {
-      borderColor: isLight ? '#f47721' : '#f47721',
-      backgroundColor: isLight ? '#f0f9ff' : 'rgba(244, 119, 33, 0.12)'
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`,
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`
     },
     statCardActiveLight: {
-      borderColor: '#f47721',
-      backgroundColor: '#f0f9ff'
+      borderColor: `${p.primary}`,
+      backgroundColor: `${p.soft}`
     },
     statCardHeader: {
       flexDirection: 'row',
@@ -748,12 +757,12 @@ export function createStyles(isLight = true) {
       borderColor: '#d8d4cb'
     },
     categoryTabActive: {
-      backgroundColor: isLight ? '#fef3eb' : '#1e293b',
-      borderColor: isLight ? '#f47721' : '#f47721'
+      backgroundColor: isLight ? `${p.soft}` : '#1e293b',
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`
     },
     categoryTabActiveLight: {
-      backgroundColor: '#fef3eb',
-      borderColor: '#f47721'
+      backgroundColor: `${p.soft}`,
+      borderColor: `${p.primary}`
     },
     categoryTabText: {
       fontSize: 12,
@@ -764,11 +773,11 @@ export function createStyles(isLight = true) {
       color: '#475569'
     },
     categoryTabTextActive: {
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontWeight: isLight ? '700' : '700'
     },
     categoryTabTextActiveLight: {
-      color: '#f47721',
+      color: `${p.primary}`,
       fontWeight: '700'
     },
     categoryTabBadge: {
@@ -781,7 +790,7 @@ export function createStyles(isLight = true) {
       backgroundColor: '#f5f3ef'
     },
     categoryTabBadgeActive: {
-      backgroundColor: '#f47721'
+      backgroundColor: `${p.primary}`
     },
     categoryTabBadgeText: {
       fontSize: 10,
@@ -833,12 +842,12 @@ export function createStyles(isLight = true) {
       borderColor: '#d8d4cb'
     },
     subFilterChipActive: {
-      backgroundColor: isLight ? '#f47721' : '#f47721',
-      borderColor: isLight ? '#f47721' : '#f47721'
+      backgroundColor: isLight ? `${p.primary}` : `${p.primary}`,
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`
     },
     subFilterChipActiveLight: {
-      backgroundColor: '#f47721',
-      borderColor: '#f47721'
+      backgroundColor: `${p.primary}`,
+      borderColor: `${p.primary}`
     },
     subFilterChipText: {
       fontSize: 11,
@@ -888,7 +897,7 @@ export function createStyles(isLight = true) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingHorizontal: 18,
       paddingVertical: 14,
       borderRadius: 30,
@@ -921,8 +930,8 @@ export function createStyles(isLight = true) {
       transition: 'all 0.2s ease'
     },
     toastSuccess: {
-      backgroundColor: '#f47721',
-      borderColor: '#e06412',
+      backgroundColor: `${p.primary}`,
+      borderColor: `${p.primaryDark}`,
       borderWidth: 1
     },
     toastError: {
@@ -1034,8 +1043,8 @@ export function createStyles(isLight = true) {
       gap: 8
     },
     treeItemActive: {
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)',
-      borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)'
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.35)`
     },
     iconToggle: {
       padding: 2
@@ -1051,7 +1060,7 @@ export function createStyles(isLight = true) {
       fontWeight: '500'
     },
     treeTextActive: {
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontWeight: '700'
     },
     treeChildren: {
@@ -1088,8 +1097,8 @@ export function createStyles(isLight = true) {
       borderColor: isLight ? '#e5e2dc' : '#334155'
     },
     monthMiniPillActive: {
-      backgroundColor: isLight ? '#f47721' : '#f47721',
-      borderColor: isLight ? '#f47721' : '#f47721'
+      backgroundColor: isLight ? `${p.primary}` : `${p.primary}`,
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`
     },
     monthMiniPillText: {
       fontSize: 10,
@@ -1212,8 +1221,8 @@ export function createStyles(isLight = true) {
       cursor: 'pointer'
     },
     allFilesToggleBtnActive: {
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)',
-      borderColor: isLight ? '#f47721' : '#f47721'
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`
     },
     allFilesToggleBtnText: {
       fontSize: 11,
@@ -1221,7 +1230,7 @@ export function createStyles(isLight = true) {
       color: isLight ? '#475569' : '#94a3b8'
     },
     allFilesToggleBtnTextActive: {
-      color: isLight ? '#f47721' : '#f47721'
+      color: isLight ? `${p.primary}` : `${p.primary}`
     },
     exportExcelBtn: {
       flexDirection: 'row',
@@ -1271,8 +1280,8 @@ export function createStyles(isLight = true) {
       cursor: 'pointer'
     },
     sidebarToggleSwitchActive: {
-      backgroundColor: '#e06412',
-      borderColor: '#f47721'
+      backgroundColor: `${p.primaryDark}`,
+      borderColor: `${p.primary}`
     },
     sidebarToggleThumb: {
       width: 12,
@@ -1289,7 +1298,7 @@ export function createStyles(isLight = true) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingVertical: 10,
       paddingHorizontal: 18,
       borderRadius: 8,
@@ -1298,7 +1307,7 @@ export function createStyles(isLight = true) {
     btnToggleEmptyOnText: {
       fontSize: 13,
       fontWeight: '700',
-      color: '#252525'
+      color: p.onPrimary
     },
     // Table View
     tableHorizontal: {
@@ -1376,9 +1385,9 @@ export function createStyles(isLight = true) {
       borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.3)'
     },
     statusTagInfo: {
-      backgroundColor: isLight ? '#f0f9ff' : 'rgba(244, 119, 33, 0.12)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
       borderWidth: 1,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)'
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.35)`
     },
     statusTagText: {
       fontSize: 10,
@@ -1420,12 +1429,12 @@ export function createStyles(isLight = true) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingHorizontal: 14,
       paddingVertical: 9,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: '#f47721'
+      borderColor: `${p.primary}`
     },
     btnPrimaryText: {
       color: '#ffffff',
@@ -1528,11 +1537,11 @@ export function createStyles(isLight = true) {
       width: 48,
       height: 48,
       borderRadius: 10,
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.1)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.1)`,
       justifyContent: 'center',
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)'
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.35)`
     },
     viewerTitle: {
       fontSize: 16,
@@ -1596,7 +1605,7 @@ export function createStyles(isLight = true) {
     viewerSectionTitle: {
       fontSize: 12,
       fontWeight: '800',
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       letterSpacing: 0.5,
       marginBottom: 10
     },
@@ -1694,7 +1703,7 @@ export function createStyles(isLight = true) {
     summaryItemVal: {
       fontSize: 12,
       fontWeight: '700',
-      color: isLight ? '#f47721' : '#f47721'
+      color: isLight ? `${p.primary}` : `${p.primary}`
     },
     // ADD DOCUMENT MODAL STYLES (TWO OPTIONS)
     formModalContainer: {
@@ -1798,9 +1807,9 @@ export function createStyles(isLight = true) {
       width: 46,
       height: 46,
       borderRadius: 10,
-      backgroundColor: 'rgba(56, 189, 248, 0.1)',
+      backgroundColor: `rgba(${p.rgb}, 0.1)`,
       borderWidth: 1,
-      borderColor: 'rgba(244, 119, 33, 0.35)',
+      borderColor: `rgba(${p.rgb}, 0.35)`,
       justifyContent: 'center',
       alignItems: 'center'
     },
@@ -1829,19 +1838,19 @@ export function createStyles(isLight = true) {
     },
     optionActionBadge: {
       alignSelf: 'flex-start',
-      backgroundColor: 'rgba(56, 189, 248, 0.12)',
+      backgroundColor: `rgba(${p.rgb}, 0.12)`,
       paddingHorizontal: 16,
       paddingVertical: 10,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: 'rgba(244, 119, 33, 0.35)'
+      borderColor: `rgba(${p.rgb}, 0.35)`
     },
     optionActionBadgeScan: {
       backgroundColor: 'rgba(52, 211, 153, 0.12)',
       borderColor: 'rgba(52, 211, 153, 0.3)'
     },
     optionActionText: {
-      color: '#f47721',
+      color: `${p.primary}`,
       fontSize: 12,
       fontWeight: '700'
     },
@@ -1861,7 +1870,7 @@ export function createStyles(isLight = true) {
       width: 64,
       height: 64,
       borderRadius: 14,
-      backgroundColor: 'rgba(56, 189, 248, 0.1)',
+      backgroundColor: `rgba(${p.rgb}, 0.1)`,
       justifyContent: 'center',
       alignItems: 'center'
     },
@@ -1966,8 +1975,8 @@ export function createStyles(isLight = true) {
       borderColor: isLight ? '#e5e2dc' : '#1e293b'
     },
     receiptTypeCardActive: {
-      borderColor: isLight ? '#f47721' : '#f47721',
-      backgroundColor: isLight ? '#f0f9ff' : 'rgba(244, 119, 33, 0.12)'
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`,
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`
     },
     receiptTypeHeader: {
       flexDirection: 'row',
@@ -1981,7 +1990,7 @@ export function createStyles(isLight = true) {
       color: isLight ? '#252525' : '#d8d4cb'
     },
     receiptTypeNameActive: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     receiptTypeDesc: {
       fontSize: 11,
@@ -1998,7 +2007,7 @@ export function createStyles(isLight = true) {
     },
     receiptEntityBadgeText: {
       fontSize: 10,
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontWeight: '600'
     },
     scanMetaInputsCard: {
@@ -2031,7 +2040,7 @@ export function createStyles(isLight = true) {
       gap: 8
     },
     scanOptionBtnNative: {
-      borderColor: 'rgba(244, 119, 33, 0.35)'
+      borderColor: `rgba(${p.rgb}, 0.35)`
     },
     scanOptionBtnUpload: {
       borderColor: 'rgba(148, 163, 184, 0.2)'
@@ -2144,7 +2153,7 @@ export function createStyles(isLight = true) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingHorizontal: 16,
       paddingVertical: 10,
       borderRadius: 22,
@@ -2213,11 +2222,11 @@ export function createStyles(isLight = true) {
       justifyContent: 'center',
       gap: 14,
       borderWidth: 1,
-      borderColor: '#f47721',
+      borderColor: `${p.primary}`,
       marginVertical: 12
     },
     ocrScanningTitle: {
-      color: '#f47721',
+      color: `${p.primary}`,
       fontSize: 16,
       fontWeight: '700'
     },
@@ -2237,7 +2246,7 @@ export function createStyles(isLight = true) {
     },
     ocrProgressBarFill: {
       height: '100%',
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       borderRadius: 3,
       transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
     },
@@ -2392,7 +2401,7 @@ export function createStyles(isLight = true) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingVertical: 12,
       borderRadius: 8
     },
@@ -2533,16 +2542,16 @@ export function createStyles(isLight = true) {
       marginBottom: 12
     },
     authBadgePill: {
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.12)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderRadius: 9999,
       marginBottom: 10,
       borderWidth: 1,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)'
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.35)`
     },
     authBadgePillText: {
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontSize: 10,
       fontWeight: '800',
       letterSpacing: 0.8
@@ -2587,7 +2596,7 @@ export function createStyles(isLight = true) {
       color: isLight ? '#64748b' : '#94a3b8'
     },
     authTabTextActive: {
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontWeight: '700'
     },
     authErrorBox: {
@@ -2650,14 +2659,14 @@ export function createStyles(isLight = true) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      backgroundColor: '#f47721',
+      backgroundColor: `${p.primary}`,
       paddingVertical: 13,
       borderRadius: 9999,
       marginTop: 8,
       cursor: 'pointer',
       borderWidth: 1,
-      borderColor: '#e06412',
-      boxShadow: '0 4px 14px rgba(244, 119, 33, 0.28)'
+      borderColor: `${p.primaryDark}`,
+      boxShadow: `0 4px 14px rgba(${p.rgb}, 0.28)`
     },
     authSubmitBtnText: {
       color: '#fff',
@@ -2701,14 +2710,14 @@ export function createStyles(isLight = true) {
       width: 32,
       height: 32,
       borderRadius: 16,
-      backgroundColor: isLight ? '#fef3eb' : '#1e293b',
+      backgroundColor: isLight ? `${p.soft}` : '#1e293b',
       borderWidth: 1,
-      borderColor: isLight ? '#f47721' : '#f47721',
+      borderColor: isLight ? `${p.primary}` : `${p.primary}`,
       alignItems: 'center',
       justifyContent: 'center'
     },
     adminAvatarInitials: {
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontSize: 13,
       fontWeight: '800'
     },
@@ -2722,15 +2731,15 @@ export function createStyles(isLight = true) {
       fontSize: 10
     },
     adminBadgePill: {
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.12)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
       borderWidth: 1,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.25)',
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.25)`,
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 4
     },
     adminBadgePillText: {
-      color: isLight ? '#f47721' : '#f47721',
+      color: isLight ? `${p.primary}` : `${p.primary}`,
       fontSize: 9,
       fontWeight: '800'
     },
@@ -2899,15 +2908,15 @@ export function createStyles(isLight = true) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.1)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.1)`,
       paddingVertical: 8,
       borderRadius: 6,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.25)'
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.25)`
     },
     mobileBtnViewText: {
       fontSize: 12,
       fontWeight: '700',
-      color: isLight ? '#f47721' : '#f47721'
+      color: isLight ? `${p.primary}` : `${p.primary}`
     },
     mobileBtnDelete: {
       width: 36,
@@ -2943,7 +2952,7 @@ export function createStyles(isLight = true) {
       backgroundColor: '#f5f3ef'
     },
     treeItemActiveLight: {
-      backgroundColor: '#fef3eb'
+      backgroundColor: `${p.soft}`
     },
     treeCategoryTitleLight: {
       color: '#252525'
@@ -2952,7 +2961,7 @@ export function createStyles(isLight = true) {
       color: '#334155'
     },
     treeTextActiveLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     sidebarAdminBoxLight: {
       backgroundColor: '#f8fafc',
@@ -2965,11 +2974,11 @@ export function createStyles(isLight = true) {
       color: '#64748b'
     },
     adminBadgePillLight: {
-      backgroundColor: '#fef3eb',
-      borderColor: '#fcd3b4'
+      backgroundColor: `${p.soft}`,
+      borderColor: `${p.softBorder}`
     },
     adminBadgePillTextLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     controlBarLight: {
       backgroundColor: '#ffffff',
@@ -3021,10 +3030,10 @@ export function createStyles(isLight = true) {
     },
     allFilesToggleBtnActiveLight: {
       backgroundColor: 'rgba(2, 132, 199, 0.1)',
-      borderColor: 'rgba(244, 119, 33, 0.35)'
+      borderColor: `rgba(${p.rgb}, 0.35)`
     },
     allFilesToggleBtnTextActiveLight: {
-      color: '#f47721'
+      color: `${p.primary}`
     },
     cachePillLight: {
       backgroundColor: '#f5f3ef',
@@ -3219,7 +3228,7 @@ export function createStyles(isLight = true) {
     },
     receiptTypeCardActiveLight: {
       backgroundColor: '#f0fdf4',
-      borderColor: '#e06412'
+      borderColor: `${p.primaryDark}`
     },
     receiptTypeNameLight: {
       color: '#252525'
@@ -3294,11 +3303,11 @@ export function createStyles(isLight = true) {
       width: 38,
       height: 38,
       borderRadius: 8,
-      backgroundColor: isLight ? '#fef3eb' : 'rgba(56, 189, 248, 0.12)',
+      backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
       justifyContent: 'center',
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: isLight ? '#fcd3b4' : 'rgba(56, 189, 248, 0.25)'
+      borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.25)`
     },
     renameModalTitle: {
       fontSize: 16,
