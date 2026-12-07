@@ -71,7 +71,7 @@ Every JSON response uses `{ success, data?, message? }`. Validation failures are
 - **`App.jsx` owns essentially all state and behavior**: auth/session restore, employee management, data fetching/merging, filtering, sidebar context, OCR pipeline, create/update/delete, Excel export, notifications, modals.
 - **Components are presentational**, driven by props:
   - `navigation/TopHeader`, `navigation/SidebarDirectory` (branch → category → year/month tree)
-  - `documents/DocumentTableView`, `DocumentCardsView`, `DocumentViewerModal`, `AddDocumentModal` (111 KB — scan form + camera), `ConsumablesTableView`, `SalesIncomeCalendarView`, `RenameDocumentModal`
+  - `documents/DocumentTableView`, `DocumentCardsView`, `DocumentViewerModal`, `AddDocumentModal` (111 KB — scan form + camera), `ConsumablesTableView`, `SalesIncomeCalendarView`, `ComputedIncomeView`, `RenameDocumentModal`
   - `auth/AuthPortalView` (employee vs admin portals), `admin/AdminPortalPage` (employee CRUD), `employee/EmployeeSessionModal`, `common/ConfirmActionModal`
 - **Data access is layered**: `api.js` (transport + Sanctum) → `backendAdapter.js` (typed operations) → `App.jsx`. Only `backendAdapter` is called from UI code.
 - **Mapping**: `dataMapper.js` converts snake_case rows to camelCase UI objects, repairs category/entity defaults, and is the only place that knows column names.
@@ -156,7 +156,7 @@ Branch isolation is enforced server-side in `ReceiptService` using `entity` for 
 
 ## 8. Features
 
-Employee portal and admin portal; branch-scoped inventory; table and card views; sidebar directory (branch → category → year → month); search/filter; add document by upload or camera; OCR-assisted receipt capture with human review; receipt viewer; rename; single/bulk delete (admin); employee account management (admin); consumables ledger table; daily sales/income calendar per branch; Excel export; aggregate stats; offline-friendly cached startup.
+Employee portal and admin portal; branch-scoped inventory; table and card views; sidebar directory (branch → category → year → month); search/filter; add document by upload or camera; OCR-assisted receipt capture with human review; receipt viewer; rename; single/bulk delete (admin); employee account management (admin); consumables ledger table; daily sales calendar per branch; auto-computed income (sales − expenses) with a daily/weekly/monthly/yearly period dropdown, signed trend chart and per-period breakdown (weekly rows show the Monday–Sunday range); Store Summary dashboard (All Inventory Files) using the same derivation, so its Income card, header Income pill and Money In/Out chart agree with the Income view; Excel export; aggregate stats; offline-friendly cached startup.
 
 ## 9. Dependencies
 

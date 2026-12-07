@@ -7,6 +7,7 @@ import {
   Plus
 } from 'lucide-react';
 import SalesCharts from './SalesCharts';
+import ComputedIncomeView from './ComputedIncomeView';
 import DailyEntryModal from './DailyEntryModal';
 
 const MONTH_NAMES = [
@@ -33,6 +34,7 @@ function getReadableDate(ymd) {
 export default React.memo(function SalesIncomeCalendarView({
   mode, // 'sales' | 'income'
   filteredItems,
+  ledgerItems = [],
   onSaveDailyEntry,
   onDeleteItem,
   onExportExcel,
@@ -69,8 +71,11 @@ export default React.memo(function SalesIncomeCalendarView({
     if (sub.includes('red')) return 'Red Goose';
     if (sub.includes('knoah')) return 'Knoah Mari';
     if (sub.includes('petc')) return 'PETC';
+    if (isRedGooseEmployee) return 'Red Goose';
+    if (isKnoahEmployee) return 'Knoah Mari';
+    if (isPetcEmployee) return 'PETC';
     return '';
-  }, [activeNav?.subCategory]);
+  }, [activeNav?.subCategory, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee]);
 
   const [selectedEntity, setSelectedEntity] = useState(defaultEntity);
   const [selectedDate, setSelectedDate] = useState(todayYMD);
@@ -263,79 +268,115 @@ export default React.memo(function SalesIncomeCalendarView({
               }}>
                 {isSales ? <TrendingUp size={20} color={accentColor} /> : <DollarSign size={20} color={accentColor} />}
               </View>
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: isLight ? '#0f172a' : '#f8fafc' }}>
-                  Daily {isSales ? 'Sales' : 'Income'} Entry
+                  {isSales ? 'Daily Sales Entry' : 'Income · Auto-calculated'}
                 </Text>
                 <Text style={{ fontSize: 12.5, color: isLight ? '#64748b' : '#94a3b8' }}>
-                  Click Add Daily {isSales ? 'Sales' : 'Income'} to open the entry form for any date
+                  {isSales
+                    ? 'Click Add Daily Sales to open the entry form for any date'
+                    : `Sales minus expenses${scopeLabel ? ` for ${scopeLabel}` : ''} — derived automatically from recorded sales and expense documents.`}
                 </Text>
               </View>
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <TouchableOpacity
-                onPress={openEntryModal}
-                accessibilityRole="button"
-                accessibilityLabel={`Add daily ${isSales ? 'sales' : 'income'} entry`}
-                title={`Add a daily ${isSales ? 'sales' : 'income'} entry`}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 7,
-                  paddingHorizontal: 14,
-                  paddingVertical: 9,
-                  borderRadius: 8,
-                  backgroundColor: accentColor,
-                  borderWidth: 1,
-                  borderColor: accentColor
-                }}
-              >
-                <Plus size={15} color="#ffffff" />
-                <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>
-                  Add Daily {isSales ? 'Sales' : 'Income'}
-                </Text>
-              </TouchableOpacity>
-              <View style={{
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: 8,
-                backgroundColor: isLight ? '#f8fafc' : '#0f172a',
-                borderWidth: 1,
-                borderColor: isLight ? '#cbd5e1' : '#334155'
-              }}>
-                <Text style={{ fontSize: 10.5, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8', letterSpacing: 0.4 }}>
-                  TOTAL {isSales ? 'SALES' : 'INCOME'} ({filteredItems.length} {filteredItems.length === 1 ? 'DAY' : 'DAYS'})
-                </Text>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: accentColor }}>
-                  ₱{totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </Text>
-              </View>
+              {isSales ? (
+                <>
+                  <TouchableOpacity
+                    onPress={openEntryModal}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add daily sales entry"
+                    title="Add a daily sales entry"
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 7,
+                      paddingHorizontal: 14,
+                      paddingVertical: 9,
+                      borderRadius: 8,
+                      backgroundColor: accentColor,
+                      borderWidth: 1,
+                      borderColor: accentColor
+                    }}
+                  >
+                    <Plus size={15} color="#ffffff" />
+                    <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>
+                      Add Daily Sales
+                    </Text>
+                  </TouchableOpacity>
+                  <View style={{
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 8,
+                    backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+                    borderWidth: 1,
+                    borderColor: isLight ? '#cbd5e1' : '#334155'
+                  }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8', letterSpacing: 0.4 }}>
+                      TOTAL SALES ({filteredItems.length} {filteredItems.length === 1 ? 'DAY' : 'DAYS'})
+                    </Text>
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: accentColor }}>
+                      ₱{totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </Text>
+                  </View>
 
-              {onExportExcel && (
-                <TouchableOpacity
-                  onPress={onExportExcel}
-                  style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight]}
-                >
-                  <FileSpreadsheet size={14} color={isLight ? '#059669' : '#34d399'} />
-                  <Text style={[styles.exportExcelBtnText, isLight && styles.exportExcelBtnTextLight]}>
-                    Export Excel
+                  {onExportExcel && (
+                    <TouchableOpacity
+                      onPress={onExportExcel}
+                      style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight]}
+                    >
+                      <FileSpreadsheet size={14} color={isLight ? '#059669' : '#34d399'} />
+                      <Text style={[styles.exportExcelBtnText, isLight && styles.exportExcelBtnTextLight]}>
+                        Export Excel
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              ) : (
+                <View style={{
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.12)',
+                  borderWidth: 1,
+                  borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)'
+                }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: isLight ? '#047857' : '#34d399', letterSpacing: 0.4 }}>
+                    AUTO-COMPUTED
                   </Text>
-                </TouchableOpacity>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#10b981' }}>
+                    SALES − EXPENSES
+                  </Text>
+                </View>
               )}
             </View>
           </View>
 
-          {/* Live Sales/Income Analytics Dashboard */}
-          <SalesCharts
-            items={filteredItems}
-            mode={mode}
-            scopeLabel={scopeLabel}
-            isLight={isLight}
-            lastSyncedAt={lastSyncedAt}
-            isSyncing={isSyncing}
-            onRefresh={onRefresh}
-          />
+          {isSales ? (
+            /* Live sales analytics dashboard */
+            <SalesCharts
+              items={filteredItems}
+              mode={mode}
+              scopeLabel={scopeLabel}
+              isLight={isLight}
+              lastSyncedAt={lastSyncedAt}
+              isSyncing={isSyncing}
+              onRefresh={onRefresh}
+            />
+          ) : (
+            /* Income is derived: sales − expenses, per selected period */
+            <ComputedIncomeView
+              items={ledgerItems}
+              scopeLabel={scopeLabel}
+              isLight={isLight}
+              isMobile={isMobile}
+              lastSyncedAt={lastSyncedAt}
+              isSyncing={isSyncing}
+              onRefresh={onRefresh}
+              palette={palette}
+            />
+          )}
 
         </View>
       </ScrollView>

@@ -5,6 +5,10 @@
  * binary assets or DOM elements are needed and the artwork stays crisp at any
  * size. Each logo is a faithful vector redraw of the official artwork using the
  * sampled brand colours.
+ *
+ * The corporate KM100 logo (admin view) uses the official artwork shipped in
+ * `public/km100-logo.png` instead of a redraw, so it matches the printed badge
+ * exactly. See STATIC_LOGOS below.
  */
 
 const ORANGE = '#F58220';
@@ -17,11 +21,20 @@ const STC_CHARCOAL = '#3C3C3B';
 const SANS = "Inter, 'Segoe UI', Arial, Helvetica, sans-serif";
 const SERIF = "Georgia, 'Times New Roman', serif";
 
+/**
+ * Logos served as bundled image files rather than generated SVG. They already
+ * live in `public/` (the auth screen uses the same path).
+ */
+const STATIC_LOGOS = {
+  km100: '/km100-logo.png'
+};
+
 export const LOGO_ASPECT = {
   knoahMari: 320 / 92,
   redGoose: 340 / 96,
   petc: 1,
-  stc: 1
+  stc: 1,
+  km100: 1
 };
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -159,6 +172,7 @@ const BUILDERS = {
 const cache = {};
 
 export function getBrandLogoUri(logoKey = 'stc') {
+  if (STATIC_LOGOS[logoKey]) return STATIC_LOGOS[logoKey];
   const key = BUILDERS[logoKey] ? logoKey : 'stc';
   if (!cache[key]) {
     cache[key] = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BUILDERS[key]())}`;

@@ -19,7 +19,7 @@ export const BRANDS = {
     key: 'km100',
     name: 'KM100',
     subtitle: 'Skills & Training Center, Inc.',
-    logo: 'stc',
+    logo: 'km100',
     palette: {
       primary: '#F58220',
       primaryDark: '#D96A12',

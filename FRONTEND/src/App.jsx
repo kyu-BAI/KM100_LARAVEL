@@ -1213,6 +1213,42 @@ export default function App() {
     });
   }, [items, activeNav, deferredSearchQuery, showAllFiles]);
 
+  // Auto-computed income ledger: the sales and expense rows that feed the
+  // Income view, scoped to the branch folder that is open. Income itself is
+  // never stored — it is derived as `sales - expenses` on read (see
+  // utils/incomeAnalytics.js and components/documents/ComputedIncomeView.jsx).
+  const incomeLedgerItems = useMemo(() => {
+    if (!isIncomeView) return [];
+
+    const branchEntity = navSub.includes('red') || isRedGooseEmployee
+      ? 'Red Goose'
+      : navSub.includes('knoah') || isKnoahEmployee
+        ? 'Knoah Mari'
+        : navSub.includes('petc') || isPetcEmployee
+          ? 'PETC'
+          : '';
+    const branchKey = branchEntity.toLowerCase();
+
+    return items.filter(item => {
+      const cat = `${item.category || ''} ${item.categoryId || ''}`.toLowerCase();
+      const isSale = cat.includes('sale') || cat.includes('emission');
+      const isExpense = cat.includes('expense');
+      if (!isSale && !isExpense) return false;
+      if (!branchKey) return true;
+
+      // Match the row's stored establishment exactly. A loose substring match
+      // let supplier names such as "Red Ribbon" pull PETC rows into the Red
+      // Goose chart, which made the graph disagree with the branch's records.
+      const entity = `${item.entity || ''}`.trim().toLowerCase();
+      if (entity) return entity === branchKey;
+
+      const haystack = `${item.subCategory || ''} ${item.title || ''}`.toLowerCase();
+      return haystack.includes(branchKey);
+    });
+  }, [items, isIncomeView, navSub, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee]);
+
+  const displayedRecordCount = isIncomeView ? incomeLedgerItems.length : filteredItems.length;
+
   // Helper to extract items matching any specific folder navigation node
   const getItemsForFolder = (navTarget) => {
     const nav = navTarget || activeNav;
@@ -2899,8 +2935,9 @@ export default function App() {
                 )}
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: isMobile ? 'space-between' : 'flex-end', width: isMobile ? '100%' : 'auto', flexWrap: 'wrap' }}>
-                  {/* Export Excel Button - only visible when navigated into a sub-folder */}
-                  {(activeNav.year || activeNav.month || activeNav.subCategory) && (
+                  {/* Export Excel Button - only visible when navigated into a sub-folder.
+                      The Income view is derived, so there is no raw folder to export. */}
+                  {!isIncomeView && (activeNav.year || activeNav.month || activeNav.subCategory) && (
                     <TouchableOpacity
                       style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight]}
                       onPress={() => exportFolderToExcel(activeNav)}
@@ -2916,7 +2953,7 @@ export default function App() {
                   {/* Total Count Pill */}
                   <View style={[styles.countBadge, isLight && styles.countBadgeLight]}>
                     <Text style={[styles.countBadgeText, isLight && styles.countBadgeTextLight]}>
-                      {filteredItems.length} {filteredItems.length === 1 ? 'record' : 'records'}
+                      {displayedRecordCount} {displayedRecordCount === 1 ? 'record' : 'records'}
                     </Text>
                   </View>
                 </View>
@@ -2933,6 +2970,7 @@ export default function App() {
               <SalesIncomeCalendarView
                 mode={isSalesView ? 'sales' : 'income'}
                 filteredItems={filteredItems}
+                ledgerItems={incomeLedgerItems}
                 onSaveDailyEntry={handleSaveDailySalesIncome}
                 onDeleteItem={handleDeleteItem}
                 onExportExcel={() => exportFolderToExcel(activeNav)}
