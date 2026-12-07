@@ -116,11 +116,11 @@ function buildConicGradient(segments, total, trackColor) {
 function useChartTheme(isLight) {
   return useMemo(() => ({
     cardBg: isLight ? '#ffffff' : '#1e293b',
-    cardBorder: isLight ? '#e2e8f0' : '#334155',
-    softBg: isLight ? '#f8fafc' : '#0f172a',
-    textPrimary: isLight ? '#0f172a' : '#f8fafc',
-    textMuted: isLight ? '#64748b' : '#94a3b8',
-    track: isLight ? '#e2e8f0' : '#334155',
+    cardBorder: isLight ? '#e5e2dc' : '#334155',
+    softBg: isLight ? '#f5f3ef' : '#0f172a',
+    textPrimary: isLight ? '#252525' : '#f8fafc',
+    textMuted: isLight ? '#78716c' : '#94a3b8',
+    track: isLight ? '#e5e2dc' : '#334155',
     gridLine: isLight ? '#eef2f7' : '#243247',
     shadow: isLight ? '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)' : '0 1px 3px rgba(0, 0, 0, 0.35)'
   }), [isLight]);
@@ -247,7 +247,7 @@ function FeaturedTrendCard({ title, subtitle, data, theme, color, totalValue, de
       title={title}
       subtitle={subtitle}
       theme={theme}
-      cardStyle={{ flexBasis: 420, flexGrow: 2.2, minWidth: 300 }}
+      cardStyle={{ flexBasis: 420, flexGrow: 2.2, minWidth: 220 }}
       headerRight={
         <View style={{ alignItems: 'flex-end' }}>
           <Text numberOfLines={1} style={{ fontSize: 19, fontWeight: '800', color }}>
@@ -259,7 +259,7 @@ function FeaturedTrendCard({ title, subtitle, data, theme, color, totalValue, de
                 {`${deltaPct > 0 ? '+' : ''}${deltaPct}%`}
               </Text>
             )}
-            <Text style={{ fontSize: 9.5, color: theme.textMuted }}>{deltaLabel}</Text>
+            <Text style={{ fontSize: 10.5, color: theme.textMuted }}>{deltaLabel}</Text>
           </View>
         </View>
       }
@@ -307,7 +307,7 @@ function DonutCard({ title, subtitle, segments, centerValue, centerLabel, theme,
             <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
               {centerValue}
             </Text>
-            <Text numberOfLines={1} style={{ fontSize: 8.5, fontWeight: '600', color: theme.textMuted, textAlign: 'center' }}>
+            <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '600', color: theme.textMuted, textAlign: 'center' }}>
               {centerLabel}
             </Text>
           </View>
@@ -338,48 +338,31 @@ function DonutCard({ title, subtitle, segments, centerValue, centerLabel, theme,
   );
 }
 
-function KpiTile({ label, value, hint, icon: Icon, accent, theme }) {
+function KpiTile({ label, value, hint, theme }) {
   return (
     <View style={{
       flexBasis: 190,
       flexGrow: 1,
       flexShrink: 1,
       minWidth: 165,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
       paddingHorizontal: 14,
-      paddingVertical: 11,
+      paddingVertical: 12,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       backgroundColor: theme.cardBg,
-      boxShadow: theme.shadow
+      boxShadow: theme.shadow,
+      gap: 2
     }}>
-      <View style={{
-        width: 30,
-        height: 30,
-        borderRadius: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.softBg,
-        borderWidth: 1,
-        borderColor: theme.cardBorder,
-        flexShrink: 0
-      }}>
-        <Icon size={14} color={accent} />
-      </View>
-      <View style={{ minWidth: 0, flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontSize: 9.5, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
-          {label}
-        </Text>
-        <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '800', color: accent }}>
-          {value}
-        </Text>
-        <Text numberOfLines={1} style={{ fontSize: 9.5, color: theme.textMuted }}>
-          {hint}
-        </Text>
-      </View>
+      <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
+        {label}
+      </Text>
+      <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: theme.textPrimary }}>
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted }}>
+        {hint}
+      </Text>
     </View>
   );
 }
@@ -402,7 +385,7 @@ function ProductListCard({ title, subtitle, products, theme, accentColor, cardSt
                   {index + 1}. {product.name}
                 </Text>
                 {product.qty > 0 && (
-                  <Text style={{ fontSize: 9.5, fontWeight: '600', color: theme.textMuted }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: theme.textMuted }}>
                     {product.qty} qty
                   </Text>
                 )}
@@ -410,11 +393,11 @@ function ProductListCard({ title, subtitle, products, theme, accentColor, cardSt
                   {formatMoney(product.value, true)}
                 </Text>
               </View>
-              <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.track }}>
+              <View style={{ height: 5, borderRadius: 4, backgroundColor: theme.track }}>
                 <View style={{
                   height: '100%',
                   width: `${Math.max(4, (product.value / maxValue) * 100)}%`,
-                  borderRadius: 3,
+                  borderRadius: 4,
                   backgroundColor: SOURCE_PALETTE[index % SOURCE_PALETTE.length]
                 }} />
               </View>
@@ -578,78 +561,13 @@ export default React.memo(function SalesCharts({
         justifyContent: 'space-between',
         gap: 10
       }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <View style={{
-            width: 38,
-            height: 38,
-            borderRadius: 10,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)',
-            borderWidth: 1,
-            borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)'
-          }}>
-            <Activity size={18} color={accentColor} />
-          </View>
-          <View style={{ minWidth: 0 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary }}>
-              {label} Analytics
-            </Text>
-            <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
-              {scopeLabel ? `${scopeLabel} only` : 'All establishments'} · live from the database · auto-refreshes while this page is open
-            </Text>
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            borderRadius: 999,
-            backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.12)',
-            borderWidth: 1,
-            borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)'
-          }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#10b981' }} />
-            <Text style={{ fontSize: 10, fontWeight: '800', color: isLight ? '#047857' : '#34d399', letterSpacing: 0.6 }}>
-              LIVE
-            </Text>
-            <Text style={{ fontSize: 10, color: isLight ? '#059669' : '#6ee7b7' }}>
-              {isSyncing
-                ? 'Syncing…'
-                : lastSyncedAt
-                  ? `Updated ${formatClock(lastSyncedAt)}`
-                  : 'Connecting…'}
-            </Text>
-          </View>
-
-          {onRefresh && (
-            <TouchableOpacity
-              onPress={onRefresh}
-              disabled={isSyncing}
-              title="Refresh charts from the database"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: theme.cardBorder,
-                backgroundColor: theme.cardBg,
-                opacity: isSyncing ? 0.55 : 1
-              }}
-            >
-              <RefreshCw size={12} color={theme.textMuted} />
-              <Text style={{ fontSize: 10.5, fontWeight: '700', color: theme.textPrimary }}>
-                {isSyncing ? 'Syncing' : 'Refresh'}
-              </Text>
-            </TouchableOpacity>
-          )}
+        <View style={{ minWidth: 0 }}>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary }}>
+            {label} Analytics
+          </Text>
+          <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
+            {scopeLabel || 'All establishments'}
+          </Text>
         </View>
       </View>
 
@@ -660,7 +578,7 @@ export default React.memo(function SalesCharts({
           value={formatMoney(todayTotal)}
           hint={formatDateLabel(todayKey)}
           icon={CalendarDays}
-          accent="#2563eb"
+          accent={accentColor}
           theme={theme}
         />
         <KpiTile
@@ -668,7 +586,7 @@ export default React.memo(function SalesCharts({
           value={formatMoney(averagePerDay)}
           hint={`${recordedDays} day${recordedDays === 1 ? '' : 's'} with entries`}
           icon={TrendingUp}
-          accent="#0ea5e9"
+          accent={accentColor}
           theme={theme}
         />
         <KpiTile
@@ -676,7 +594,7 @@ export default React.memo(function SalesCharts({
           value={formatMoney(bestDay.value)}
           hint={bestDay.key ? formatDateLabel(bestDay.key) : 'No entries yet'}
           icon={Award}
-          accent="#f59e0b"
+          accent={accentColor}
           theme={theme}
         />
       </View>
@@ -698,8 +616,8 @@ export default React.memo(function SalesCharts({
           subtitle="Total recorded per month"
           data={last6Months}
           theme={theme}
-          color="#2563eb"
-          cardStyle={{ flexBasis: 260, flexGrow: 1, minWidth: 250 }}
+          color={accentColor}
+          cardStyle={{ flexBasis: 260, flexGrow: 1, minWidth: 220 }}
         />
       </View>
 
@@ -716,7 +634,7 @@ export default React.memo(function SalesCharts({
               centerLabel={topSource.label}
               theme={theme}
               trackColor={theme.track}
-              cardStyle={{ flexBasis: 300, flexGrow: 1, minWidth: 270 }}
+              cardStyle={{ flexBasis: 300, flexGrow: 1, minWidth: 220 }}
             />
           )}
           {topProducts.length > 0 && (
@@ -726,7 +644,7 @@ export default React.memo(function SalesCharts({
               products={topProducts}
               theme={theme}
               accentColor={accentColor}
-              cardStyle={{ flexBasis: 320, flexGrow: 1.6, minWidth: 280 }}
+              cardStyle={{ flexBasis: 320, flexGrow: 1.6, minWidth: 220 }}
             />
           )}
         </View>

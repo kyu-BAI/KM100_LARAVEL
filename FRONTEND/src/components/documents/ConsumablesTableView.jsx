@@ -56,7 +56,7 @@ export default React.memo(function ConsumablesTableView({
           paddingHorizontal: 16,
           paddingVertical: 14,
           borderBottomWidth: 1,
-          borderBottomColor: isLight ? '#e2e8f0' : '#334155',
+          borderBottomColor: isLight ? '#e5e2dc' : '#334155',
           backgroundColor: isLight ? '#ffffff' : '#1e293b',
           flexDirection: 'row',
           flexWrap: 'wrap',
@@ -83,7 +83,7 @@ export default React.memo(function ConsumablesTableView({
               <Text style={{
                 fontSize: 16,
                 fontWeight: '800',
-                color: isLight ? '#0f172a' : '#f8fafc',
+                color: isLight ? '#252525' : '#f8fafc',
                 letterSpacing: 0.3
               }}>
                 {tableTitle}
@@ -92,16 +92,16 @@ export default React.memo(function ConsumablesTableView({
                 paddingHorizontal: 8,
                 paddingVertical: 2,
                 borderRadius: 12,
-                backgroundColor: isLight ? '#f1f5f9' : '#0f172a',
+                backgroundColor: isLight ? '#f5f3ef' : '#0f172a',
                 borderWidth: 1,
-                borderColor: isLight ? '#cbd5e1' : '#334155'
+                borderColor: isLight ? '#d6d2c9' : '#334155'
               }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>
                   {totalItems} {totalItems === 1 ? 'item' : 'items'}
                 </Text>
               </View>
             </View>
-            <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', marginTop: 2 }}>
+            <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8', marginTop: 2 }}>
               Inventory register based on official receipts & sales invoices
             </Text>
           </View>
@@ -134,24 +134,24 @@ export default React.memo(function ConsumablesTableView({
         alignItems: 'center',
         paddingHorizontal: 16,
         paddingVertical: 10,
-        backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+        backgroundColor: isLight ? '#f5f3ef' : '#0f172a',
         borderBottomWidth: 1,
-        borderBottomColor: isLight ? '#e2e8f0' : '#334155',
+        borderBottomColor: isLight ? '#e5e2dc' : '#334155',
         gap: 16,
         flexWrap: 'wrap'
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8' }}>TOTAL ITEMS:</Text>
-          <Text style={{ fontSize: 12, fontWeight: '800', color: isLight ? '#0f172a' : '#f8fafc' }}>{totalItems}</Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#78716c' : '#94a3b8' }}>TOTAL ITEMS:</Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }}>{totalItems}</Text>
         </View>
-        <View style={{ width: 1, height: 14, backgroundColor: isLight ? '#cbd5e1' : '#334155' }} />
+        <View style={{ width: 1, height: 14, backgroundColor: isLight ? '#d6d2c9' : '#334155' }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8' }}>TOTAL QUANTITY:</Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#78716c' : '#94a3b8' }}>TOTAL QUANTITY:</Text>
           <Text style={{ fontSize: 12, fontWeight: '800', color: p.primary }}>{totalQty.toLocaleString()}</Text>
         </View>
-        <View style={{ width: 1, height: 14, backgroundColor: isLight ? '#cbd5e1' : '#334155' }} />
+        <View style={{ width: 1, height: 14, backgroundColor: isLight ? '#d6d2c9' : '#334155' }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8' }}>TOTAL VALUE:</Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#78716c' : '#94a3b8' }}>TOTAL VALUE:</Text>
           <Text style={{ fontSize: 12, fontWeight: '800', color: '#10b981' }}>
             ₱{totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </Text>
@@ -166,7 +166,7 @@ export default React.memo(function ConsumablesTableView({
             <View style={[
               styles.tableRowHeader,
               isLight && styles.tableRowHeaderLight,
-              { backgroundColor: isLight ? '#f1f5f9' : '#1e293b', borderBottomWidth: 2, borderBottomColor: p.primary }
+              { backgroundColor: isLight ? '#f5f3ef' : '#1e293b', borderBottomWidth: 2, borderBottomColor: p.primary }
             ]}>
               <Text style={[styles.th, { width: 75, textAlign: 'center' }, isLight && styles.thLight]}>ITEM NO.</Text>
               <Text style={[styles.th, { width: 105 }, isLight && styles.thLight]}>DATE</Text>
@@ -200,10 +200,10 @@ export default React.memo(function ConsumablesTableView({
                 }}>
                   <Package size={28} color={p.primary} />
                 </View>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc', marginBottom: 6 }}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc', marginBottom: 6 }}>
                   No Consumables Recorded in {tableTitle}
                 </Text>
-                <Text style={{ fontSize: 13, color: isLight ? '#64748b' : '#94a3b8', textAlign: 'center', maxWidth: 450, marginBottom: 18 }}>
+                <Text style={{ fontSize: 13, color: isLight ? '#78716c' : '#94a3b8', textAlign: 'center', maxWidth: 450, marginBottom: 18 }}>
                   Keep track of cleaning supplies, office items, paper, and store consumables following the official register format.
                 </Text>
                 <TouchableOpacity
@@ -254,9 +254,9 @@ export default React.memo(function ConsumablesTableView({
                       paddingHorizontal: 6,
                       paddingVertical: 2,
                       borderRadius: 4,
-                      backgroundColor: isLight ? '#f1f5f9' : '#0f172a'
+                      backgroundColor: isLight ? '#f5f3ef' : '#0f172a'
                     }}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>
                         {itemNumber}
                       </Text>
                     </View>
@@ -272,19 +272,19 @@ export default React.memo(function ConsumablesTableView({
                     <View style={{
                       width: 10,
                       height: 10,
-                      borderRadius: 5,
+                      borderRadius: 8,
                       backgroundColor: stockColor,
                       flexShrink: 0
                     }} title={stockLabel} />
                     <View style={{ flex: 1 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={[styles.td, { fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc', fontSize: 13, flexShrink: 1 }]} numberOfLines={1}>
+                        <Text style={[styles.td, { fontWeight: '700', color: isLight ? '#252525' : '#f8fafc', fontSize: 13, flexShrink: 1 }]} numberOfLines={1}>
                           {particulars}
                         </Text>
                         <View style={{
                           paddingHorizontal: 6,
                           paddingVertical: 1.5,
-                          borderRadius: 999,
+                          borderRadius: 9999,
                           backgroundColor: isNoStock ? 'rgba(239,68,68,0.12)' : isLowStock ? 'rgba(249,115,22,0.12)' : 'rgba(16,185,129,0.12)'
                         }}>
                           <Text style={{ fontSize: 10, fontWeight: '700', color: stockColor }}>
@@ -293,7 +293,7 @@ export default React.memo(function ConsumablesTableView({
                         </View>
                       </View>
                       {item.notes ? (
-                        <Text style={{ fontSize: 10, color: isLight ? '#64748b' : '#94a3b8' }} numberOfLines={1}>
+                        <Text style={{ fontSize: 10, color: isLight ? '#78716c' : '#94a3b8' }} numberOfLines={1}>
                           {item.notes}
                         </Text>
                       ) : null}
@@ -322,7 +322,7 @@ export default React.memo(function ConsumablesTableView({
                     <View style={{
                       paddingHorizontal: 8,
                       paddingVertical: 3,
-                      borderRadius: 10,
+                      borderRadius: 8,
                       backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.12)`,
                       borderWidth: 1,
                       borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
@@ -334,7 +334,7 @@ export default React.memo(function ConsumablesTableView({
                   </View>
 
                   {/* 8. Unit Cost */}
-                  <Text style={[styles.td, { width: 115, textAlign: 'right', paddingRight: 8, fontSize: 12, color: isLight ? '#475569' : '#cbd5e1' }]}>
+                  <Text style={[styles.td, { width: 115, textAlign: 'right', paddingRight: 8, fontSize: 12, color: isLight ? '#57534e' : '#cbd5e1' }]}>
                     {unitCost > 0 ? `₱${unitCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                   </Text>
 

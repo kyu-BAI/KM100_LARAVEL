@@ -25,6 +25,7 @@ export default function DocumentCardsView({
   summaryItems = [],
   summaryScopeLabel = '',
   onOpenSummaryFolder,
+  onSelectCompany,
   palette
 }) {
   const p = palette || DEFAULT_BRAND.palette;
@@ -37,6 +38,7 @@ export default function DocumentCardsView({
           scopeLabel={summaryScopeLabel}
           isLight={isLight}
           onOpenFolder={onOpenSummaryFolder}
+          onSelectCompany={onSelectCompany}
           palette={palette}
         />
       </ScrollView>

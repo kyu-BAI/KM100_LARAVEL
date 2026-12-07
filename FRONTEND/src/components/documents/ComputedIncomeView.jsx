@@ -33,11 +33,11 @@ import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
 function useTheme(isLight) {
   return useMemo(() => ({
     cardBg: isLight ? '#ffffff' : '#1e293b',
-    cardBorder: isLight ? '#e2e8f0' : '#334155',
-    softBg: isLight ? '#f8fafc' : '#0f172a',
-    textPrimary: isLight ? '#0f172a' : '#f8fafc',
-    textMuted: isLight ? '#64748b' : '#94a3b8',
-    track: isLight ? '#e2e8f0' : '#334155',
+    cardBorder: isLight ? '#e5e2dc' : '#334155',
+    softBg: isLight ? '#f5f3ef' : '#0f172a',
+    textPrimary: isLight ? '#252525' : '#f8fafc',
+    textMuted: isLight ? '#78716c' : '#94a3b8',
+    track: isLight ? '#e5e2dc' : '#334155',
     gridLine: isLight ? '#eef2f7' : '#243247',
     shadow: isLight
       ? '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)'
@@ -67,41 +67,24 @@ function KpiTile({ label, value, hint, icon: Icon, accent, valueColor, theme }) 
       flexGrow: 1,
       flexShrink: 1,
       minWidth: 165,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
       paddingHorizontal: 14,
-      paddingVertical: 11,
+      paddingVertical: 12,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       backgroundColor: theme.cardBg,
-      boxShadow: theme.shadow
+      boxShadow: theme.shadow,
+      gap: 2
     }}>
-      <View style={{
-        width: 30,
-        height: 30,
-        borderRadius: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.softBg,
-        borderWidth: 1,
-        borderColor: theme.cardBorder,
-        flexShrink: 0
-      }}>
-        <Icon size={14} color={accent} />
-      </View>
-      <View style={{ minWidth: 0, flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontSize: 9.5, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
-          {label}
-        </Text>
-        <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '800', color: valueColor || accent }}>
-          {value}
-        </Text>
-        <Text numberOfLines={1} style={{ fontSize: 9.5, color: theme.textMuted }}>
-          {hint}
-        </Text>
-      </View>
+      <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
+        {label}
+      </Text>
+      <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'], color: valueColor || accent }}>
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted }}>
+        {hint}
+      </Text>
     </View>
   );
 }
@@ -148,7 +131,7 @@ function PeriodDropdown({ value, onChange, theme, isMobile }) {
         <View style={{
           marginTop: 6,
           paddingVertical: 4,
-          borderRadius: 10,
+          borderRadius: 8,
           borderWidth: 1,
           borderColor: theme.cardBorder,
           backgroundColor: theme.cardBg,
@@ -178,7 +161,7 @@ function PeriodDropdown({ value, onChange, theme, isMobile }) {
                   <Text style={{ fontSize: 11.5, fontWeight: selected ? '800' : '600', color: theme.textPrimary }}>
                     {period.label}
                   </Text>
-                  <Text style={{ fontSize: 9.5, color: theme.textMuted }}>{period.hint}</Text>
+                  <Text style={{ fontSize: 10.5, color: theme.textMuted }}>{period.hint}</Text>
                 </View>
                 {selected && <Check size={13} color="#2563eb" />}
               </TouchableOpacity>
@@ -204,7 +187,7 @@ const LOSS_COLOR = '#ef4444';
 function LegendItem({ color, label, theme }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
+      <View style={{ width: 10, height: 10, borderRadius: 4, backgroundColor: color }} />
       <Text style={{ fontSize: 10.5, fontWeight: '700', color: theme.textPrimary }}>{label}</Text>
     </View>
   );
@@ -258,7 +241,7 @@ function SimpleSalesVsExpensesChart({ buckets, unit, theme, showBarLabels }) {
                 right: 4,
                 top: Math.max(0, Math.min(yFor(val) - 6, svgH - 12)),
                 textAlign: 'right',
-                fontSize: 8.5,
+                fontSize: 10.5,
                 fontWeight: '600',
                 color: theme.textMuted
               }}
@@ -362,7 +345,7 @@ function SimpleSalesVsExpensesChart({ buckets, unit, theme, showBarLabels }) {
             <View style={{ flexDirection: 'row', marginTop: 4 }}>
               {buckets.map(bucket => (
                 <View key={bucket.key} style={{ flex: 1, alignItems: 'center' }}>
-                  <Text style={{ fontSize: 8.5, fontWeight: '600', color: theme.textMuted, whiteSpace: 'nowrap' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: theme.textMuted, whiteSpace: 'nowrap' }}>
                     {bucket.label}
                   </Text>
                 </View>
@@ -379,7 +362,7 @@ function SimpleSalesVsExpensesChart({ buckets, unit, theme, showBarLabels }) {
                       <Text
                         numberOfLines={1}
                         style={{
-                          fontSize: 8,
+                          fontSize: 10,
                           fontWeight: '700',
                           color: !hasActivity ? theme.textMuted : b.income < 0 ? LOSS_COLOR : SALES_COLOR
                         }}
@@ -472,7 +455,7 @@ function ExpenseBreakdownCard({ breakdown, theme }) {
                 </Text>
                 <Text style={{ fontSize: 11, fontWeight: '800', color: theme.textPrimary }}>
                   {`${formatMoney(entry.amount)} `}
-                  <Text style={{ fontSize: 9.5, fontWeight: '600', color: theme.textMuted }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: theme.textMuted }}>
                     {`(${entry.sharePct.toFixed(0)}% of expenses)`}
                   </Text>
                 </Text>
@@ -563,76 +546,13 @@ export default React.memo(function ComputedIncomeView({
     <View style={{ gap: 14 }}>
       {/* Header: what this screen is and where the numbers come from */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <View style={{
-            width: 38,
-            height: 38,
-            borderRadius: 10,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)',
-            borderWidth: 1,
-            borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)'
-          }}>
-            <Activity size={18} color="#10b981" />
-          </View>
-          <View style={{ minWidth: 0 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary }}>
-              Income · auto-calculated
-            </Text>
-            <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
-              {`${scopeText} · sales − expenses · updates automatically from recorded documents`}
-            </Text>
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            borderRadius: 999,
-            backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.12)',
-            borderWidth: 1,
-            borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)'
-          }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#10b981' }} />
-            <Text style={{ fontSize: 10, fontWeight: '800', color: isLight ? '#047857' : '#34d399', letterSpacing: 0.6 }}>
-              AUTO
-            </Text>
-            <Text style={{ fontSize: 10, color: isLight ? '#059669' : '#6ee7b7' }}>
-              {isSyncing ? 'Syncing…' : lastSyncedAt ? `Updated ${clock}` : 'Connecting…'}
-            </Text>
-          </View>
-
-          {onRefresh && (
-            <TouchableOpacity
-              onPress={onRefresh}
-              disabled={isSyncing}
-              title="Refresh income from the database"
-              accessibilityRole="button"
-              accessibilityLabel="Refresh income data"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: theme.cardBorder,
-                backgroundColor: theme.cardBg,
-                opacity: isSyncing ? 0.55 : 1
-              }}
-            >
-              <RefreshCw size={12} color={theme.textMuted} />
-              <Text style={{ fontSize: 10.5, fontWeight: '700', color: theme.textPrimary }}>
-                {isSyncing ? 'Syncing' : 'Refresh'}
-              </Text>
-            </TouchableOpacity>
-          )}
+        <View style={{ minWidth: 0 }}>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary }}>
+            Income · auto-calculated
+          </Text>
+          <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
+            {`${scopeText} · sales − expenses`}
+          </Text>
         </View>
       </View>
 
@@ -718,11 +638,11 @@ export default React.memo(function ComputedIncomeView({
 
         {/* Source trail */}
         <View style={{ marginTop: 8, gap: 2 }}>
-          <Text style={{ fontSize: 9, color: theme.textMuted }}>
+          <Text style={{ fontSize: 10, color: theme.textMuted }}>
             {`Based on ${recordCount} record${recordCount === 1 ? '' : 's'} in ${meta.hint.toLowerCase()} for ${scopeLabel || 'all establishments'}`}
           </Text>
           {undatedCount > 0 && (
-            <Text style={{ fontSize: 9, color: theme.textMuted }}>
+            <Text style={{ fontSize: 10, color: theme.textMuted }}>
               {`${undatedCount} record${undatedCount === 1 ? '' : 's'} without a readable receipt date excluded`}
             </Text>
           )}

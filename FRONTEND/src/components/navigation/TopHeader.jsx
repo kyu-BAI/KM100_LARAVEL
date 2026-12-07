@@ -1,19 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import BrandLogo from '../brand/BrandLogo';
-import { DEFAULT_BRAND } from '../../constants/branding';
+import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
+import { ELEVATION, RADIUS, SURFACES } from '../../styles/themeStyles';
 import {
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelLeft,
+  ChevronLeft,
+  ChevronRight,
   Search,
   X,
   Camera,
   Package,
-  FileSpreadsheet,
-  RefreshCw
+  RefreshCw,
+  ChevronDown,
+  Check
 } from 'lucide-react';
+
+const COMPANY_SWITCHER_OPTIONS = [
+  { key: 'all', label: 'All Companies', brand: BRANDS.km100 },
+  { key: 'petc', label: BRANDS.petc.name, brand: BRANDS.petc },
+  { key: 'stc', label: BRANDS.stc.name, brand: BRANDS.stc },
+  { key: 'knoahMari', label: BRANDS.knoahMari.name, brand: BRANDS.knoahMari },
+  { key: 'redGoose', label: BRANDS.redGoose.name, brand: BRANDS.redGoose }
+];
 
 export default React.memo(function TopHeader({
   sidebarOpen,
@@ -37,8 +45,12 @@ export default React.memo(function TopHeader({
   isSmallMobile,
   isLight,
   styles,
-  brand
+  brand,
+  adminCompany = 'all',
+  onSelectAdminCompany
 }) {
+  const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
+  const canSwitchCompany = Boolean(isAdmin && onSelectAdminCompany);
   // Establishment palette drives every accent in this header.
   const p = (brand && brand.palette) || DEFAULT_BRAND.palette;
   // GLOBAL PROFESSIONAL TOP HEADER BAR
@@ -70,56 +82,153 @@ export default React.memo(function TopHeader({
       ]}>
       <View style={[styles.topHeaderLeft, isSmallMobile && { gap: 8 }]}>
         <TouchableOpacity
-          style={[
-            styles.sidebarToggleBtn,
-            isSmallMobile && { padding: 6 },
-            isLight && styles.sidebarToggleBtnLight
-          ]}
+          style={{ padding: 4, alignItems: 'center', justifyContent: 'center' }}
           onPress={() => setSidebarOpen(prev => !prev)}
           title={sidebarOpen ? "Hide directory tree" : "Browse all folders & branches"}
           accessibilityRole="button"
           accessibilityLabel={sidebarOpen ? "Hide directory tree sidebar" : "Show directory tree sidebar"}
         >
           {sidebarOpen ? (
-            <PanelLeftOpen size={isSmallMobile ? 18 : 20} color={isLight ? '#252525' : '#cbd5e1'} />
+            <ChevronLeft size={isSmallMobile ? 18 : 20} color={isLight ? '#252525' : '#cbd5e1'} />
           ) : (
-            <PanelLeftClose size={isSmallMobile ? 18 : 20} color={isLight ? '#252525' : '#cbd5e1'} />
+            <ChevronRight size={isSmallMobile ? 18 : 20} color={isLight ? '#252525' : '#cbd5e1'} />
           )}
         </TouchableOpacity>
 
-        <View style={[styles.brandContainer, isSmallMobile && { gap: 8 }]}>
-          <View style={{ flexShrink: 0 }}>
-            <BrandLogo
-              brand={brand}
-              height={isSmallMobile ? 20 : (isMobile ? 26 : 34)}
-            />
-          </View>
-          <View style={{ gap: 1, minWidth: 0 }}>
-            <Text
-              style={[
-                styles.brandTitle,
-                isLight && styles.brandTitleLight,
-                { fontSize: isSmallMobile ? 15 : (isMobile ? 16 : 18) }
-              ]}
-              accessibilityRole="header"
-              aria-level="1"
-              numberOfLines={1}
-            >
-              {brand?.name || 'KM100'}
-            </Text>
-            {!isSmallMobile && (
+        <View style={{ position: 'relative', zIndex: 60, flexDirection: 'row', alignItems: 'center', gap: isSmallMobile ? 6 : 10, minWidth: 0 }}>
+          {/* Home / Active Brand Logo */}
+          <TouchableOpacity
+            disabled={!canSwitchCompany}
+            activeOpacity={canSwitchCompany ? 0.75 : 1}
+            onPress={() => {
+              if (canSwitchCompany) {
+                setCompanyMenuOpen(false);
+                onSelectAdminCompany('all');
+              }
+            }}
+            style={[styles.brandContainer, isSmallMobile && { gap: 8 }]}
+            title={canSwitchCompany ? 'Return to All Companies' : undefined}
+            accessibilityRole={canSwitchCompany ? 'button' : undefined}
+            accessibilityLabel={canSwitchCompany ? 'Return to All Companies' : undefined}
+          >
+            <View style={{ flexShrink: 0 }}>
+              <BrandLogo
+                brand={brand}
+                height={isSmallMobile ? 22 : (isMobile ? 26 : 34)}
+              />
+            </View>
+            {!canSwitchCompany && (
               <Text
                 style={[
-                  styles.brandSub,
-                  isLight && styles.brandSubLight,
-                  { fontSize: 10.5, color: p.primary, fontWeight: '700', letterSpacing: 0.3 }
+                  styles.brandTitle,
+                  isLight && styles.brandTitleLight,
+                  { fontSize: isSmallMobile ? 15 : (isMobile ? 16 : 18) }
                 ]}
+                accessibilityRole="header"
+                aria-level="1"
                 numberOfLines={1}
               >
-                {brand?.subtitle || 'Receipt System'}
+                {brand?.name || 'KM100'}
               </Text>
             )}
-          </View>
+          </TouchableOpacity>
+
+          {/* Dedicated Switcher Pill for Admins */}
+          {canSwitchCompany && (
+            <>
+              <TouchableOpacity
+                onPress={() => setCompanyMenuOpen(prev => !prev)}
+                accessibilityRole="button"
+                accessibilityLabel="Switch active company"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 4,
+                  paddingVertical: 4,
+                  maxWidth: isSmallMobile ? 190 : (isMobile ? 250 : undefined)
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: isSmallMobile ? 14 : (isMobile ? 15 : 17),
+                    fontWeight: '700',
+                    color: isLight ? SURFACES.textPrimary : '#f8fafc',
+                    flexShrink: isMobile ? 1 : 0
+                  }}
+                  numberOfLines={isMobile ? 1 : undefined}
+                >
+                  {COMPANY_SWITCHER_OPTIONS.find(c => c.key === adminCompany)?.label || 'All Companies'}
+                </Text>
+                <ChevronDown size={14} color={isLight ? SURFACES.textMuted : '#94a3b8'} style={{ flexShrink: 0 }} />
+              </TouchableOpacity>
+            </>
+          )}
+
+          {canSwitchCompany && companyMenuOpen && (
+            <View
+              style={{
+                position: 'absolute',
+                top: '100%',
+                left: isSmallMobile ? -24 : 0,
+                marginTop: 8,
+                minWidth: isSmallMobile ? 240 : (isMobile ? 270 : 340),
+                maxWidth: isMobile ? 320 : 420,
+                padding: 6,
+                borderRadius: RADIUS.md,
+                backgroundColor: isLight ? SURFACES.card : '#0f172a',
+                borderWidth: 1,
+                borderColor: isLight ? SURFACES.border : '#334155',
+                boxShadow: ELEVATION.lg,
+                gap: 2
+              }}
+            >
+              <Text style={{
+                fontSize: 10,
+                fontWeight: '700',
+                letterSpacing: 0.6,
+                color: isLight ? SURFACES.textMuted : '#94a3b8',
+                paddingHorizontal: 8,
+                paddingVertical: 4
+              }}>
+                SWITCH COMPANY
+              </Text>
+              {COMPANY_SWITCHER_OPTIONS.map(opt => {
+                const isSelected = adminCompany === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => {
+                      onSelectAdminCompany(opt.key);
+                      setCompanyMenuOpen(false);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      paddingHorizontal: 8,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: isSelected
+                        ? (isLight ? opt.brand.palette.soft : `rgba(${opt.brand.palette.rgb}, 0.18)`)
+                        : 'transparent'
+                    }}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{
+                        fontSize: 13,
+                        fontWeight: isSelected ? '700' : '600',
+                        color: isLight ? SURFACES.textPrimary : '#f8fafc'
+                      }} numberOfLines={1}>
+                        {opt.label}
+                      </Text>
+                    </View>
+                    {isSelected && <Check size={14} color={opt.brand.palette.primary} />}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
         </View>
       </View>
 
@@ -129,7 +238,7 @@ export default React.memo(function TopHeader({
           <Search size={15} color={isLight ? '#888888' : '#94a3b8'} />
           <TextInput
             style={[styles.headerSearchInput, isLight && styles.headerSearchInputLight]}
-            placeholder="Search"
+            placeholder="Search store, receipt #, or amount..."
             placeholderTextColor={isLight ? '#888888' : '#64748b'}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -153,8 +262,8 @@ export default React.memo(function TopHeader({
 
       {/* Right Header Action Cluster */}
       <View style={[styles.topHeaderRight, isSmallMobile && { gap: 5 }]}>
-        {/* PRIMARY HERO BUTTON: SCAN RECEIPT OR ADD SUPPLIES (Hidden on Daily Sales/Income calendar view) */}
-        {!(activeNav?.type === 'sales' || activeNav?.type === 'petc-sales' || activeNav?.type === 'income' || activeNav?.type === 'petc-income') && (
+        {/* PRIMARY HERO BUTTON: SCAN RECEIPT OR ADD SUPPLIES (Desktop/Tablet only; mobile uses bottom FAB) */}
+        {!isMobile && !(activeNav?.type === 'sales' || activeNav?.type === 'petc-sales' || activeNav?.type === 'income' || activeNav?.type === 'petc-income') && (
         <TouchableOpacity
           style={[styles.heroScanBtn, isSmallMobile && { paddingHorizontal: 9, paddingVertical: 7, gap: 5 }]}
           onPress={() => openAddModal()}
@@ -179,9 +288,9 @@ export default React.memo(function TopHeader({
           }
         >
           {isAnyConsumables ? (
-            <Package size={isSmallMobile ? 14 : 16} color="#ffffff" />
+            <Package size={isSmallMobile ? 14 : 16} color={p.onPrimary || '#ffffff'} />
           ) : (
-            <Camera size={isSmallMobile ? 14 : 16} color="#ffffff" />
+            <Camera size={isSmallMobile ? 14 : 16} color={p.onPrimary || '#ffffff'} />
           )}
           <Text style={[styles.heroScanBtnText, isSmallMobile && { fontSize: 11 }]}>
             {isPetcOfficeSupplies
@@ -195,19 +304,27 @@ export default React.memo(function TopHeader({
         </TouchableOpacity>
         )}
 
-        {/* Live Sync Pill (Desktop & Tablet only) */}
-        {width >= 1280 && (
+        {/* Quiet Refresh / Sync Icon Button */}
+        {width >= 960 && (
           <TouchableOpacity
-            style={[styles.headerSyncPill, isLight && styles.headerSyncPillLight]}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: RADIUS.sm,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: isLight ? SURFACES.border : '#334155',
+              backgroundColor: isLight ? SURFACES.card : '#0f172a',
+              opacity: isSyncing ? 0.6 : 1
+            }}
             onPress={() => fetchData(false)}
-            title="Click to sync with database"
+            disabled={isSyncing}
+            title={isSyncing ? 'Syncing with database…' : 'Refresh data from database'}
             accessibilityRole="button"
-            accessibilityLabel="Sync data with database"
+            accessibilityLabel={isSyncing ? 'Syncing data with database' : 'Refresh data from database'}
           >
-            <RefreshCw size={11} color={isSyncing ? p.primary : '#10b981'} />
-            <Text style={[styles.headerSyncText, isLight && styles.headerSyncTextLight]}>
-              {isSyncing ? 'Syncing...' : 'Sync'}
-            </Text>
+            <RefreshCw size={15} color={isSyncing ? p.primary : (isLight ? SURFACES.textSecondary : '#94a3b8')} />
           </TouchableOpacity>
         )}
 
@@ -237,21 +354,11 @@ export default React.memo(function TopHeader({
             title={isEmployee ? "Click to view Employee Profile & Logout" : "Click to open Admin Portal, Logout & Employee Creation"}
             accessibilityLabel="User Profile Management"
           >
-            <View style={[
-              styles.headerUserAvatar,
-              isEmployee && { backgroundColor: p.primary },
-              isSmallMobile && { width: 26, height: 26 },
-              isLight && !isEmployee && styles.headerUserAvatarLight
-            ]}>
-              <Text style={[styles.headerUserInitial, isSmallMobile && { fontSize: 11 }]}>
-                {(currentUser.fullName || currentUser.name || currentUser.email || 'A').charAt(0).toUpperCase()}
+            <View style={{ gap: 1, paddingHorizontal: 4 }}>
+              <Text style={[styles.headerUserName, isLight && styles.headerUserNameLight]} numberOfLines={1}>
+                {currentUser.fullName ? currentUser.fullName.split(' ')[0] : (isEmployee ? 'Staff' : 'Admin')}
               </Text>
-            </View>
-            {!isSmallMobile && (
-              <View style={{ gap: 1, paddingRight: 4 }}>
-                <Text style={[styles.headerUserName, isLight && styles.headerUserNameLight]} numberOfLines={1}>
-                  {currentUser.fullName ? currentUser.fullName.split(' ')[0] : (isEmployee ? 'Staff' : 'Admin')}
-                </Text>
+              {!isSmallMobile && (
                 <Text style={[
                   styles.headerUserRole,
                   isEmployee && { color: p.primary, fontWeight: '800' },
@@ -259,8 +366,8 @@ export default React.memo(function TopHeader({
                 ]}>
                   {isEmployee ? (currentUser.department ? `${currentUser.department.toUpperCase()} • STAFF` : 'STAFF') : (currentUser.role ? currentUser.role.toUpperCase() : 'ADMIN')}
                 </Text>
-              </View>
-            )}
+              )}
+            </View>
           </TouchableOpacity>
         )}
       </View>

@@ -3,6 +3,7 @@ import { View, Text, Modal, TouchableOpacity } from 'react-native';
 import { UserCheck, Building2, LogOut, X } from 'lucide-react';
 import BrandLogo from '../brand/BrandLogo';
 import { DEFAULT_BRAND } from '../../constants/branding';
+import { ELEVATION, RADIUS } from '../../styles/themeStyles';
 
 export default function EmployeeSessionModal({
   visible,
@@ -30,9 +31,9 @@ export default function EmployeeSessionModal({
             maxWidth: 440,
             width: '92%',
             padding: 24,
-            borderRadius: 18,
+            borderRadius: 9999,
             backgroundColor: isLight ? '#ffffff' : '#252525',
-            borderColor: isLight ? '#e2e8f0' : '#1e293b',
+            borderColor: isLight ? '#e5e2dc' : '#1e293b',
             borderWidth: 1,
             boxShadow: isLight
               ? '0 25px 50px -12px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06)'
@@ -47,7 +48,7 @@ export default function EmployeeSessionModal({
             justifyContent: 'space-between',
             paddingBottom: 16,
             borderBottomWidth: 1,
-            borderBottomColor: isLight ? '#e2e8f0' : '#1e293b'
+            borderBottomColor: isLight ? '#e5e2dc' : '#1e293b'
           }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{
@@ -69,7 +70,7 @@ export default function EmployeeSessionModal({
               style={{
                 width: 30,
                 height: 30,
-                borderRadius: 15,
+                borderRadius: RADIUS.pill,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: isLight ? '#f5f3ef' : '#1e293b'
@@ -92,11 +93,11 @@ export default function EmployeeSessionModal({
               <View style={{
                 width: 54,
                 height: 54,
-                borderRadius: 27,
+                borderRadius: RADIUS.pill,
                 backgroundColor: p.primary,
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: `0 4px 12px rgba(${p.rgb}, 0.25)`,
+                boxShadow: ELEVATION.sm,
                 flexShrink: 0
               }}>
                 <Text style={{ fontSize: 22, fontWeight: '800', color: '#ffffff' }}>
@@ -107,14 +108,14 @@ export default function EmployeeSessionModal({
                 <Text style={{ fontSize: 17, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }} numberOfLines={1}>
                   {currentUser?.fullName}
                 </Text>
-                <Text style={{ fontSize: 13, color: isLight ? '#475569' : '#94a3b8', fontWeight: '500' }} numberOfLines={1}>
+                <Text style={{ fontSize: 13, color: isLight ? '#57534e' : '#94a3b8', fontWeight: '500' }} numberOfLines={1}>
                   {currentUser?.email}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <View style={{
                     paddingHorizontal: 8,
                     paddingVertical: 3,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                     borderWidth: 1,
                     borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
@@ -129,12 +130,12 @@ export default function EmployeeSessionModal({
                     gap: 4,
                     paddingHorizontal: 7,
                     paddingVertical: 3,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: isLight ? '#dcfce7' : 'rgba(16, 185, 129, 0.15)',
                     borderWidth: 1,
                     borderColor: isLight ? '#bbf7d0' : 'rgba(16, 185, 129, 0.25)'
                   }}>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10b981' }} />
+                    <View style={{ width: 6, height: 6, borderRadius: 4, backgroundColor: '#10b981' }} />
                     <Text style={{ fontSize: 11, color: isLight ? '#15803d' : '#34d399', fontWeight: '700' }}>Active</Text>
                   </View>
                 </View>
@@ -170,7 +171,7 @@ export default function EmployeeSessionModal({
                   justifyContent: 'center',
                   gap: 8,
                   paddingVertical: 12,
-                  borderRadius: 10,
+                  borderRadius: 8,
                   backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
                   borderWidth: 1,
                   borderColor: isLight ? '#fca5a5' : 'rgba(239, 68, 68, 0.3)',

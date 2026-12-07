@@ -289,6 +289,36 @@ export const backend = {
   },
 
   /**
+   * System health & summary stats (Admin)
+   */
+  async getHealth() {
+    try {
+      const res = await api.get('/health');
+      return { data: res, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async getGeminiHealth() {
+    try {
+      const res = await api.get('/gemini/health');
+      return { data: res, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async getSystemStats() {
+    try {
+      const res = await api.get('/stats/summary');
+      return { data: res.data || res, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  /**
    * Upload binary file to Laravel Storage
    */
   async uploadFile(file, folder = 'documents') {

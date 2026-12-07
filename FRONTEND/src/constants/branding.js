@@ -18,7 +18,7 @@ export const BRANDS = {
   km100: {
     key: 'km100',
     name: 'KM100',
-    subtitle: 'Skills & Training Center, Inc.',
+    subtitle: 'All Companies',
     logo: 'km100',
     palette: {
       primary: '#F58220',
@@ -35,8 +35,8 @@ export const BRANDS = {
 
   petc: {
     key: 'petc',
-    name: 'PETC',
-    subtitle: 'Private Emission Testing Center',
+    name: 'KM100 Private Emission Training Center',
+    subtitle: 'PETC',
     logo: 'petc',
     palette: {
       primary: '#223C87',
@@ -57,12 +57,12 @@ export const BRANDS = {
     subtitle: 'Knoah Mari Branch',
     logo: 'knoahMari',
     palette: {
-      primary: '#3E8C9B',
-      primaryDark: '#2E6C78',
-      primaryLight: '#5AA7B5',
+      primary: '#2E6C78',
+      primaryDark: '#22525C',
+      primaryLight: '#3E8C9B',
       soft: '#EAF5F7',
       softBorder: '#BCDDE3',
-      rgb: '62, 140, 155',
+      rgb: '46, 108, 120',
       accent: '#3E8C9B',
       onPrimary: '#FFFFFF',
       onDark: '#93D8E4'
@@ -89,8 +89,8 @@ export const BRANDS = {
 
   stc: {
     key: 'stc',
-    name: 'STC',
-    subtitle: 'Skills & Training Center',
+    name: 'KM100 Skills and Training Center, Inc.',
+    subtitle: 'STC',
     logo: 'stc',
     palette: {
       primary: '#3C3C3B',
@@ -128,4 +128,39 @@ export function resolveBrandKey(user) {
 
 export function getBrandForUser(user) {
   return BRANDS[resolveBrandKey(user)] || DEFAULT_BRAND;
+}
+
+/**
+ * Resolves the active brand for the current workspace view.
+ * Branch employees always keep their assigned branch brand.
+ * Admins see the neutral KM100 corporate brand on "All Inventory Files" / Admin Portal,
+ * and dynamically switch to the selected branch's logo & palette when browsing a branch folder.
+ */
+export function getBrandForContext(user, activeNav, currentPage, adminCompany = 'all') {
+  const baseBrand = getBrandForUser(user);
+  if (!user) return baseBrand;
+
+  const role = (user.role || '').toLowerCase();
+  const scope = `${user.assignedBranch || ''} ${user.branch || ''} ${user.department || ''}`.toLowerCase();
+  const isAllScopeAdmin = role === 'admin' || role === 'superadmin' || user.isAdmin === true || scope.includes('all');
+
+  if (!isAllScopeAdmin || currentPage === 'admin') {
+    return baseBrand;
+  }
+
+  if (adminCompany && adminCompany !== 'all' && BRANDS[adminCompany]) {
+    return BRANDS[adminCompany];
+  }
+
+  if (!activeNav || activeNav.type === 'all') {
+    return baseBrand;
+  }
+
+  const navScope = `${activeNav.subCategory || ''} ${activeNav.type || ''} ${activeNav.label || ''}`.toLowerCase();
+  if (navScope.includes('knoah')) return BRANDS.knoahMari;
+  if (navScope.includes('red-goose') || navScope.includes('red goose') || navScope.includes('redgoose')) return BRANDS.redGoose;
+  if (navScope.includes('stc')) return BRANDS.stc;
+  if (navScope.includes('petc')) return BRANDS.petc;
+
+  return baseBrand;
 }

@@ -100,7 +100,7 @@ export default function DailyEntryModal({
               accessibilityRole="button"
               accessibilityLabel={`Close daily ${label.toLowerCase()} form`}
             >
-              <X size={18} color={isLight ? '#475569' : '#94a3b8'} />
+              <X size={18} color={isLight ? '#57534e' : '#94a3b8'} />
             </TouchableOpacity>
           </View>
 
@@ -135,15 +135,15 @@ export default function DailyEntryModal({
                             paddingHorizontal: 12,
                             borderRadius: 8,
                             borderWidth: 1.5,
-                            borderColor: isSelected ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
+                            borderColor: isSelected ? p.primary : (isLight ? '#d6d2c9' : '#334155'),
                             backgroundColor: isSelected
                               ? (isLight ? p.soft : `rgba(${p.rgb}, 0.15)`)
-                              : (isLight ? '#f8fafc' : '#0f172a'),
+                              : (isLight ? '#f5f3ef' : '#0f172a'),
                             opacity: isDisabled ? 0.45 : 1,
                             cursor: isDisabled ? 'not-allowed' : 'pointer'
                           }}
                         >
-                          <Building2 size={15} color={isSelected ? p.primary : (isLight ? '#64748b' : '#94a3b8')} />
+                          <Building2 size={15} color={isSelected ? p.primary : (isLight ? '#78716c' : '#94a3b8')} />
                           <Text style={{
                             fontSize: 13,
                             fontWeight: isSelected ? '700' : '600',
@@ -172,29 +172,29 @@ export default function DailyEntryModal({
                     paddingVertical: 11,
                     borderRadius: 8,
                     borderWidth: 1.5,
-                    borderColor: calendarOpen ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
-                    backgroundColor: isLight ? '#f8fafc' : '#0f172a'
+                    borderColor: calendarOpen ? p.primary : (isLight ? '#d6d2c9' : '#334155'),
+                    backgroundColor: isLight ? '#f5f3ef' : '#0f172a'
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <Calendar size={16} color={p.primary} />
-                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }}>
                       {selectedDate}
                     </Text>
-                    <Text style={{ fontSize: 12, color: isLight ? '#64748b' : '#94a3b8' }}>
+                    <Text style={{ fontSize: 12, color: isLight ? '#78716c' : '#94a3b8' }}>
                       ({selectedDateReadable})
                     </Text>
                   </View>
-                  <ChevronDown size={16} color={isLight ? '#475569' : '#94a3b8'} />
+                  <ChevronDown size={16} color={isLight ? '#57534e' : '#94a3b8'} />
                 </TouchableOpacity>
 
                 {calendarOpen && (
                   <View style={{
                     marginTop: 6,
                     padding: 12,
-                    borderRadius: 10,
+                    borderRadius: 8,
                     borderWidth: 1.5,
-                    borderColor: isLight ? '#cbd5e1' : '#334155',
+                    borderColor: isLight ? '#d6d2c9' : '#334155',
                     backgroundColor: isLight ? '#ffffff' : '#0f172a'
                   }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -202,15 +202,15 @@ export default function DailyEntryModal({
                         onPress={() => onShiftMonth(-1)}
                         style={{
                           padding: 6,
-                          borderRadius: 6,
-                          backgroundColor: isLight ? '#f1f5f9' : '#1e293b'
+                          borderRadius: 8,
+                          backgroundColor: isLight ? '#f5f3ef' : '#1e293b'
                         }}
                       >
                         <ChevronLeft size={16} color={isLight ? '#334155' : '#cbd5e1'} />
                       </TouchableOpacity>
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }}>
                           {calendarMonthLabel}
                         </Text>
                         <TouchableOpacity
@@ -218,7 +218,7 @@ export default function DailyEntryModal({
                           style={{
                             paddingHorizontal: 8,
                             paddingVertical: 3,
-                            borderRadius: 999,
+                            borderRadius: 9999,
                             backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.2)`,
                             borderWidth: 1,
                             borderColor: p.primary
@@ -232,8 +232,8 @@ export default function DailyEntryModal({
                         onPress={() => onShiftMonth(1)}
                         style={{
                           padding: 6,
-                          borderRadius: 6,
-                          backgroundColor: isLight ? '#f1f5f9' : '#1e293b'
+                          borderRadius: 8,
+                          backgroundColor: isLight ? '#f5f3ef' : '#1e293b'
                         }}
                       >
                         <ChevronRight size={16} color={isLight ? '#334155' : '#cbd5e1'} />
@@ -249,7 +249,7 @@ export default function DailyEntryModal({
                             textAlign: 'center',
                             fontSize: 11,
                             fontWeight: '700',
-                            color: isLight ? '#64748b' : '#94a3b8'
+                            color: isLight ? '#78716c' : '#94a3b8'
                           }}
                         >
                           {wd}
@@ -274,7 +274,7 @@ export default function DailyEntryModal({
                               height: 34,
                               alignItems: 'center',
                               justifyContent: 'center',
-                              borderRadius: 6,
+                              borderRadius: 8,
                               backgroundColor: isSel
                                 ? p.primary
                                 : isToday
@@ -295,7 +295,7 @@ export default function DailyEntryModal({
                               <View style={{
                                 width: 4,
                                 height: 4,
-                                borderRadius: 2,
+                                borderRadius: 4,
                                 backgroundColor: isSel ? '#ffffff' : (isSales ? '#10b981' : '#3b82f6'),
                                 marginTop: 1
                               }} />

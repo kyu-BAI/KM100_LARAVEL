@@ -1,20 +1,14 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import {
-  ShieldCheck,
-  UserCheck,
-  Building2,
-  LogIn,
-  UserPlus,
-  Mail,
-  Lock,
-  Key,
   Eye,
   EyeOff,
   AlertTriangle,
-  CheckCircle2,
-  User
+  CheckCircle2
 } from 'lucide-react';
+import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
+import BrandLogo from '../brand/BrandLogo';
+import { ELEVATION, RADIUS, SURFACES } from '../../styles/themeStyles';
 
 export default function AuthPortalView({
   authPortal,
@@ -45,11 +39,55 @@ export default function AuthPortalView({
   isMobile
 }) {
   const isEmployeePortal = authPortal === 'employee';
+  const isRegister = !isEmployeePortal && authMode === 'register';
+  const passwordsEntered = authPassword.length > 0 && authConfirmPassword.length > 0;
+  const passwordsMatch = passwordsEntered && authPassword === authConfirmPassword;
+
+  const headingText = isRegister
+    ? 'Create administrator account'
+    : isEmployeePortal
+      ? 'Branch staff sign in'
+      : 'Sign in to your account';
+
+  const subtitleText = isRegister
+    ? 'Authorized administrators can provision a new admin account.'
+    : isEmployeePortal
+      ? 'Sign in to access your assigned branch records.'
+      : 'Access records, analytics, and staff across all companies.';
+
+  const inputBoxStyle = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: isLight ? SURFACES.borderStrong : '#334155',
+    backgroundColor: isLight ? '#ffffff' : '#0f172a',
+    paddingHorizontal: 12,
+    minHeight: 42
+  };
+
+  const labelStyle = {
+    fontSize: 12,
+    fontWeight: '600',
+    color: isLight ? SURFACES.textPrimary : '#e2e8f0'
+  };
+
+  const textInputStyle = {
+    flex: 1,
+    fontSize: 13.5,
+    color: isLight ? SURFACES.textPrimary : '#f8fafc',
+    paddingVertical: 9,
+    outlineStyle: 'none'
+  };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: isLight ? '#f5f3ef' : '#0b1120' }}
-      contentContainerStyle={[styles.authContainer, isMobile && { padding: 12 }, { flexGrow: 1, position: 'relative' }]}
+      style={{ flex: 1, backgroundColor: isLight ? SURFACES.canvas : '#0b1120' }}
+      contentContainerStyle={[
+        styles.authContainer,
+        isMobile && { padding: 14 },
+        { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 32 }
+      ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
@@ -62,186 +100,136 @@ export default function AuthPortalView({
 
       <View
         accessibilityRole="main"
-        style={[styles.authCard, isMobile && { padding: 18, borderRadius: 12 }, isLight && styles.authCardLight]}
+        style={{
+          width: '100%',
+          maxWidth: isRegister && !isMobile ? 520 : 420,
+          backgroundColor: isLight ? SURFACES.card : '#111827',
+          borderRadius: RADIUS.lg,
+          borderWidth: 1,
+          borderColor: isLight ? SURFACES.border : '#1f2937',
+          padding: isMobile ? 22 : 30,
+          boxShadow: isLight ? ELEVATION.lg : ELEVATION.modal,
+          gap: isRegister ? 16 : 20
+        }}
       >
-        {/* Top Brand Logo */}
-        <View style={styles.authHeader}>
-          <View style={{ alignItems: 'center', marginBottom: 12 }}>
-            <View style={{
-              width: 76,
-              height: 76,
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: isLight ? '0 8px 20px -4px rgba(0, 0, 0, 0.1), 0 3px 6px -2px rgba(0, 0, 0, 0.05)' : '0 8px 20px -4px rgba(0, 0, 0, 0.4), 0 3px 6px -2px rgba(0, 0, 0, 0.25)'
-            }}>
-              <Image
-                source={{ uri: '/km100-logo.png' }}
-                accessibilityLabel="KM100 Skills & Training Center Inc. Logo"
-                alt="KM100 Skills & Training Center Inc. Logo"
-                style={{ width: '100%', height: '100%' }}
-                resizeMode="contain"
-              />
-            </View>
-          </View>
-
-          {/* Portal Badge */}
-          <View style={[
-            styles.authBadgePill,
-            isEmployeePortal && {
-              backgroundColor: isLight ? '#fef3eb' : 'rgba(244, 119, 33, 0.15)',
-              borderColor: isLight ? '#fcd3b4' : 'rgba(244, 119, 33, 0.35)'
-            }
-          ]}>
-            <Text style={[
-              styles.authBadgePillText,
-              isEmployeePortal && { color: '#f47721' }
-            ]}>
-              {isEmployeePortal ? 'STAFF & EMPLOYEE PORTAL' : 'OFFICIAL ADMINISTRATOR PORTAL'}
-            </Text>
-          </View>
+        {/* Top Wordmark + Heading */}
+        <View style={{ gap: 6, alignItems: 'center' }}>
+          <Text style={{ fontSize: 13, fontWeight: '800', letterSpacing: 2.2, marginBottom: 4 }}>
+            <Text style={{ color: isLight ? SURFACES.textPrimary : '#f8fafc' }}>VERITY</Text>
+            <Text style={{ color: DEFAULT_BRAND.palette.primary }}>.</Text>
+          </Text>
 
           <Text
-            style={[styles.authTitle, isLight && styles.authTitleLight]}
+            style={{
+              fontSize: 21,
+              fontWeight: '800',
+              letterSpacing: -0.4,
+              color: isLight ? SURFACES.textPrimary : '#f8fafc',
+              textAlign: 'center'
+            }}
             accessibilityRole="header"
             aria-level="1"
           >
-            <Text style={{ color: '#f47721', fontWeight: '800' }}>KM</Text>
-            <Text style={{ color: isLight ? '#252525' : '#f8fafc', fontWeight: '800' }}>100 </Text>
-            <Text style={{ color: isLight ? '#252525' : '#f8fafc', fontWeight: '700' }}>Skills & Training Center</Text>
+            {headingText}
           </Text>
 
-          <Text style={[styles.authSubtitle, isLight && { color: '#666666' }]}>
-            {isEmployeePortal
-              ? 'Sign in with your employee account to view assigned branch records.'
-              : authMode === 'login'
-                ? 'Sign in with your Administrator credentials to access full system records.'
-                : 'Register a new Administrator account with full system privileges.'}
+          <Text style={{
+            fontSize: 13,
+            lineHeight: 18,
+            color: isLight ? SURFACES.textMuted : '#94a3b8',
+            textAlign: 'center'
+          }}>
+            {subtitleText}
           </Text>
         </View>
 
-        {/* Portal Switcher Tabs: Admin Portal vs Employee Portal */}
-        <View style={{
-          flexDirection: 'row',
-          backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
-          borderRadius: 9999,
-          padding: 4,
-          marginBottom: 18,
-          borderWidth: 1,
-          borderColor: isLight ? '#e5e2dc' : '#334155',
-          gap: 4
-        }}>
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              paddingVertical: 9,
-              borderRadius: 9999,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              backgroundColor: !isEmployeePortal ? (isLight ? '#252525' : '#f47721') : 'transparent',
-              boxShadow: !isEmployeePortal ? (isLight ? '0 1px 4px rgba(0,0,0,0.12)' : '0 1px 3px rgba(0,0,0,0.3)') : 'none'
-            }}
-            onPress={() => switchAuthPortal('admin')}
-            accessibilityRole="tab"
-            accessibilityLabel="Switch to Administrator Portal"
-            accessibilityState={{ selected: !isEmployeePortal }}
-          >
-            <ShieldCheck size={14} color={!isEmployeePortal ? '#ffffff' : (isLight ? '#666666' : '#94a3b8')} />
-            <Text style={{
-              fontSize: 12,
-              fontWeight: '700',
-              color: !isEmployeePortal ? '#ffffff' : (isLight ? '#666666' : '#94a3b8')
-            }}>
-              Administrator
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              paddingVertical: 9,
-              borderRadius: 9999,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              backgroundColor: isEmployeePortal ? (isLight ? '#252525' : '#f47721') : 'transparent',
-              boxShadow: isEmployeePortal ? (isLight ? '0 1px 4px rgba(0,0,0,0.12)' : '0 1px 3px rgba(0,0,0,0.3)') : 'none'
-            }}
-            onPress={() => switchAuthPortal('employee')}
-            accessibilityRole="tab"
-            accessibilityLabel="Switch to Employee Staff Portal"
-            accessibilityState={{ selected: isEmployeePortal }}
-          >
-            <UserCheck size={14} color={isEmployeePortal ? '#ffffff' : (isLight ? '#666666' : '#94a3b8')} />
-            <Text style={{
-              fontSize: 12,
-              fontWeight: '700',
-              color: isEmployeePortal ? '#ffffff' : (isLight ? '#666666' : '#94a3b8')
-            }}>
-              Employee Staff
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* ADMIN PORTAL ONLY: Mode Switch Tabs (Sign In vs Create Admin) */}
-        {!isEmployeePortal && (
-          <View style={styles.authTabs}>
+        {/* Segmented Role Switcher (Sign In only — Staff accounts are admin-provisioned) */}
+        {!isRegister && (
+          <View style={{
+            flexDirection: 'row',
+            backgroundColor: isLight ? SURFACES.subtle : '#1e293b',
+            borderRadius: RADIUS.md,
+            padding: 4,
+            borderWidth: 1,
+            borderColor: isLight ? SURFACES.border : '#334155',
+            gap: 4
+          }}>
             <TouchableOpacity
-              style={[styles.authTab, authMode === 'login' && styles.authTabActive]}
-              onPress={() => {
-                setAuthMode('login');
-                if (setAuthError) setAuthError('');
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: RADIUS.sm,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: !isEmployeePortal ? (isLight ? SURFACES.card : '#0f172a') : 'transparent',
+                borderWidth: !isEmployeePortal ? 1 : 0,
+                borderColor: isLight ? SURFACES.border : '#334155',
+                boxShadow: !isEmployeePortal && isLight ? ELEVATION.sm : 'none'
               }}
+              onPress={() => switchAuthPortal('admin')}
               accessibilityRole="tab"
-              accessibilityLabel="Admin Sign In Tab"
-              accessibilityState={{ selected: authMode === 'login' }}
+              accessibilityLabel="Administrator Sign In"
+              accessibilityState={{ selected: !isEmployeePortal }}
             >
-              <LogIn size={15} color={authMode === 'login' ? '#f47721' : (isLight ? '#475569' : '#94a3b8')} />
-              <Text style={[styles.authTabText, isLight && { color: '#475569' }, authMode === 'login' && styles.authTabTextActive]}>Admin Sign In</Text>
+              <Text style={{
+                fontSize: 12.5,
+                fontWeight: !isEmployeePortal ? '700' : '600',
+                color: !isEmployeePortal ? (isLight ? SURFACES.textPrimary : '#f8fafc') : (isLight ? SURFACES.textMuted : '#94a3b8')
+              }}>
+                Administrator
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.authTab, authMode === 'register' && styles.authTabActive]}
-              onPress={() => {
-                setAuthMode('register');
-                if (setAuthError) setAuthError('');
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: RADIUS.sm,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: isEmployeePortal ? (isLight ? SURFACES.card : '#0f172a') : 'transparent',
+                borderWidth: isEmployeePortal ? 1 : 0,
+                borderColor: isLight ? SURFACES.border : '#334155',
+                boxShadow: isEmployeePortal && isLight ? ELEVATION.sm : 'none'
               }}
+              onPress={() => switchAuthPortal('employee')}
               accessibilityRole="tab"
-              accessibilityLabel="Create Admin Account"
-              accessibilityState={{ selected: authMode === 'register' }}
+              accessibilityLabel="Branch Staff Sign In"
+              accessibilityState={{ selected: isEmployeePortal }}
             >
-              <UserPlus size={15} color={authMode === 'register' ? '#f47721' : (isLight ? '#475569' : '#94a3b8')} />
-              <Text style={[styles.authTabText, isLight && { color: '#475569' }, authMode === 'register' && styles.authTabTextActive]}>Create Admin</Text>
+              <Text style={{
+                fontSize: 12.5,
+                fontWeight: isEmployeePortal ? '700' : '600',
+                color: isEmployeePortal ? (isLight ? SURFACES.textPrimary : '#f8fafc') : (isLight ? SURFACES.textMuted : '#94a3b8')
+              }}>
+                Branch Staff
+              </Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {/* Error Message Box */}
+        {/* Error Alert */}
         {authError ? (
-          <View style={styles.authErrorBox}>
-            <AlertTriangle size={16} color="#ef4444" />
+          <View style={[styles.authErrorBox, { marginBottom: 0 }]}>
+            <AlertTriangle size={15} color="#ef4444" />
             <Text style={styles.authErrorText}>{authError}</Text>
           </View>
         ) : null}
 
-        {/* Form Fields */}
-        <View style={styles.authForm}>
-          {/* Full Name field (Only in Admin registration mode) */}
-          {!isEmployeePortal && authMode === 'register' && (
-            <View style={styles.authInputGroup}>
-              <Text style={[styles.authLabel, isLight && styles.authLabelLight]}>ADMIN FULL NAME</Text>
-              <View style={[styles.authInputWrapper, isLight && styles.authInputWrapperLight]}>
-                <User size={16} color={isLight ? '#475569' : '#94a3b8'} />
+        {/* Form */}
+        <View style={{ gap: 14 }}>
+          {isRegister && (
+            <View style={{ gap: 6 }}>
+              <Text style={labelStyle}>Full name</Text>
+              <View style={inputBoxStyle}>
                 <TextInput
-                  style={[styles.authInput, isLight && styles.authInputLight]}
-                  placeholder="Enter your full name"
-                  placeholderTextColor={isLight ? '#64748b' : '#94a3b8'}
+                  style={textInputStyle}
+                  placeholder="Maria Santos"
+                  placeholderTextColor={isLight ? '#9ca3af' : '#64748b'}
                   value={authFullName}
                   onChangeText={setAuthFullName}
                   accessibilityLabel="Admin Full Name"
-                  autoComplete="off"
+                  autoComplete="name"
                   autoCorrect={false}
                   spellCheck={false}
                 />
@@ -249,178 +237,234 @@ export default function AuthPortalView({
             </View>
           )}
 
-          {/* Email Field */}
-          <View style={styles.authInputGroup}>
-            <Text style={[styles.authLabel, isLight && styles.authLabelLight]}>
-              {isEmployeePortal ? 'EMPLOYEE EMAIL' : 'ADMIN EMAIL'}
-            </Text>
-            <View style={[styles.authInputWrapper, isLight && styles.authInputWrapperLight]}>
-              <Mail size={16} color={isLight ? '#475569' : '#94a3b8'} />
+          <View style={{ gap: 6 }}>
+            <Text style={labelStyle}>Email address</Text>
+            <View style={inputBoxStyle}>
               <TextInput
-                style={[styles.authInput, isLight && styles.authInputLight]}
-                placeholder={isEmployeePortal ? 'knoahmari@km100.ph' : 'admin@km100.ph'}
-                placeholderTextColor={isLight ? '#64748b' : '#94a3b8'}
+                style={textInputStyle}
+                placeholder={isEmployeePortal ? 'staff@company.com' : 'admin@company.com'}
+                placeholderTextColor={isLight ? '#9ca3af' : '#64748b'}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                autoComplete="off"
+                autoComplete="email"
                 autoCorrect={false}
                 spellCheck={false}
                 value={authEmail}
                 onChangeText={setAuthEmail}
-                accessibilityLabel={isEmployeePortal ? "Employee Email Address" : "Administrator Email Address"}
+                onSubmitEditing={handleAuthSubmit}
+                returnKeyType="next"
+                accessibilityLabel={isEmployeePortal ? 'Employee Email Address' : 'Administrator Email Address'}
               />
             </View>
           </View>
 
-          {/* Password Field */}
-          <View style={styles.authInputGroup}>
-            <Text style={[styles.authLabel, isLight && styles.authLabelLight]}>PASSWORD</Text>
-            <View style={[styles.authInputWrapper, isLight && styles.authInputWrapperLight]}>
-              <Lock size={16} color={isLight ? '#475569' : '#94a3b8'} />
-              <TextInput
-                style={[styles.authInput, isLight && styles.authInputLight, { paddingRight: 36 }]}
-                placeholder="Enter your password"
-                placeholderTextColor={isLight ? '#64748b' : '#94a3b8'}
-                secureTextEntry={!showPassword}
-                autoComplete="new-password"
-                autoCapitalize="none"
-                autoCorrect={false}
-                spellCheck={false}
-                value={authPassword}
-                onChangeText={setAuthPassword}
-                accessibilityLabel="Account Password"
-              />
-              <TouchableOpacity
-                style={{ position: 'absolute', right: 10, minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}
-                onPress={() => setShowPassword(p => !p)}
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                {showPassword ? <EyeOff size={16} color="#94a3b8" /> : <Eye size={16} color="#94a3b8" />}
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Confirm Password (Admin registration only) */}
-          {!isEmployeePortal && authMode === 'register' && (
-            <View style={styles.authInputGroup}>
-              <Text style={[styles.authLabel, isLight && styles.authLabelLight]}>CONFIRM PASSWORD</Text>
-              <View style={[styles.authInputWrapper, isLight && styles.authInputWrapperLight]}>
-                <Key size={16} color={isLight ? '#475569' : '#94a3b8'} />
+          <View style={{
+            flexDirection: isRegister && !isMobile ? 'row' : 'column',
+            gap: isRegister ? 12 : 14
+          }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={labelStyle}>Password</Text>
+              <View style={inputBoxStyle}>
                 <TextInput
-                  style={[styles.authInput, isLight && styles.authInputLight]}
-                  placeholder="Re-enter password"
-                  placeholderTextColor={isLight ? '#64748b' : '#94a3b8'}
+                  style={[textInputStyle, { paddingRight: 36 }]}
+                  placeholder={isRegister ? 'Min. 6 characters' : 'Enter your password'}
+                  placeholderTextColor={isLight ? '#9ca3af' : '#64748b'}
                   secureTextEntry={!showPassword}
-                  autoComplete="new-password"
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
                   autoCapitalize="none"
                   autoCorrect={false}
                   spellCheck={false}
-                  value={authConfirmPassword}
-                  onChangeText={setAuthConfirmPassword}
-                  accessibilityLabel="Confirm Password"
+                  value={authPassword}
+                  onChangeText={setAuthPassword}
+                  onSubmitEditing={isRegister ? undefined : handleAuthSubmit}
+                  returnKeyType={isRegister ? 'next' : 'go'}
+                  accessibilityLabel="Account Password"
                 />
+                <TouchableOpacity
+                  style={{ position: 'absolute', right: 8, minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}
+                  onPress={() => setShowPassword(p => !p)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  {showPassword ? <EyeOff size={16} color={SURFACES.textMuted} /> : <Eye size={16} color={SURFACES.textMuted} />}
+                </TouchableOpacity>
               </View>
             </View>
+
+            {isRegister && (
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={labelStyle}>Confirm password</Text>
+                <View style={inputBoxStyle}>
+                  <TextInput
+                    style={textInputStyle}
+                    placeholder="Re-enter password"
+                    placeholderTextColor={isLight ? '#9ca3af' : '#64748b'}
+                    secureTextEntry={!showPassword}
+                    autoComplete="new-password"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    spellCheck={false}
+                    value={authConfirmPassword}
+                    onChangeText={setAuthConfirmPassword}
+                    accessibilityLabel="Confirm Password"
+                  />
+                </View>
+              </View>
+            )}
+          </View>
+
+          {isRegister && (passwordsEntered || (authPassword.length > 0 && authPassword.length < 6)) && (
+            <Text style={{
+              fontSize: 11.5,
+              fontWeight: '600',
+              marginTop: -6,
+              color: (authPassword.length < 6 || !passwordsMatch) ? SURFACES.danger : SURFACES.success
+            }}>
+              {authPassword.length < 6
+                ? 'Password must be at least 6 characters'
+                : passwordsMatch
+                  ? 'Passwords match'
+                  : 'Passwords do not match'}
+            </Text>
           )}
 
-          {/* Authorizing Existing Admin Credentials (Required for registration when an admin already exists) */}
-          {!isEmployeePortal && authMode === 'register' && (
-            <View style={{ gap: 10, marginTop: 4, padding: 12, backgroundColor: isLight ? '#f1f5f9' : '#0f172a', borderRadius: 8, borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#1e293b' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <ShieldCheck size={14} color="#f47721" />
-                <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#334155' : '#e2e8f0' }}>
-                  AUTHORIZING EXISTING ADMIN
+          {isRegister && (
+            <View style={{
+              gap: 10,
+              padding: 12,
+              backgroundColor: isLight ? SURFACES.subtle : '#0f172a',
+              borderRadius: RADIUS.sm,
+              borderWidth: 1,
+              borderColor: isLight ? SURFACES.border : '#1e293b'
+            }}>
+              <View style={{ gap: 2 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: isLight ? SURFACES.textPrimary : '#e2e8f0' }}>
+                  Existing Administrator Authorization
+                </Text>
+                <Text style={{ fontSize: 11.5, color: isLight ? SURFACES.textMuted : '#94a3b8' }}>
+                  Enter an active administrator account to approve this registration.
                 </Text>
               </View>
-              <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', lineHeight: 15 }}>
-                Enter credentials of an active administrator to authorize this new admin:
-              </Text>
-              <View style={styles.authInputGroup}>
-                <Text style={[styles.authLabel, isLight && styles.authLabelLight, { fontSize: 10 }]}>EXISTING ADMIN EMAIL</Text>
-                <View style={[styles.authInputWrapper, isLight && styles.authInputWrapperLight]}>
-                  <Mail size={14} color={isLight ? '#475569' : '#94a3b8'} />
-                  <TextInput
-                    style={[styles.authInput, isLight && styles.authInputLight, { fontSize: 12 }]}
-                    placeholder="admin@km100.ph"
-                    placeholderTextColor={isLight ? '#64748b' : '#94a3b8'}
-                    value={authAdminEmail}
-                    onChangeText={setAuthAdminEmail}
-                    autoCapitalize="none"
-                    autoComplete="off"
-                  />
+
+              <View style={{ flexDirection: isMobile ? 'column' : 'row', gap: 10 }}>
+                <View style={{ flex: 1, gap: 5 }}>
+                  <Text style={[labelStyle, { fontSize: 11.5 }]}>Admin email</Text>
+                  <View style={[inputBoxStyle, { minHeight: 38 }]}>
+                    <TextInput
+                      style={[textInputStyle, { fontSize: 13, paddingVertical: 7 }]}
+                      placeholder="admin@company.com"
+                      placeholderTextColor={isLight ? '#9ca3af' : '#64748b'}
+                      value={authAdminEmail}
+                      onChangeText={setAuthAdminEmail}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                    />
+                  </View>
                 </View>
-              </View>
-              <View style={styles.authInputGroup}>
-                <Text style={[styles.authLabel, isLight && styles.authLabelLight, { fontSize: 10 }]}>EXISTING ADMIN PASSWORD</Text>
-                <View style={[styles.authInputWrapper, isLight && styles.authInputWrapperLight]}>
-                  <Lock size={14} color={isLight ? '#475569' : '#94a3b8'} />
-                  <TextInput
-                    style={[styles.authInput, isLight && styles.authInputLight, { fontSize: 12 }]}
-                    placeholder="Existing admin password (Admin123!)"
-                    placeholderTextColor={isLight ? '#64748b' : '#94a3b8'}
-                    secureTextEntry
-                    value={authAdminPassword}
-                    onChangeText={setAuthAdminPassword}
-                    autoCapitalize="none"
-                    autoComplete="off"
-                  />
+
+                <View style={{ flex: 1, gap: 5 }}>
+                  <Text style={[labelStyle, { fontSize: 11.5 }]}>Admin password</Text>
+                  <View style={[inputBoxStyle, { minHeight: 38 }]}>
+                    <TextInput
+                      style={[textInputStyle, { fontSize: 13, paddingVertical: 7 }]}
+                      placeholder="Enter admin password"
+                      placeholderTextColor={isLight ? '#9ca3af' : '#64748b'}
+                      secureTextEntry={!showPassword}
+                      value={authAdminPassword}
+                      onChangeText={setAuthAdminPassword}
+                      onSubmitEditing={handleAuthSubmit}
+                      returnKeyType="go"
+                      autoCapitalize="none"
+                      autoComplete="off"
+                    />
+                  </View>
                 </View>
               </View>
             </View>
           )}
 
-          {/* Submit Button */}
+          {/* Primary Submit CTA */}
           <TouchableOpacity
-            style={[
-              styles.authSubmitBtn,
-              authLoading && { opacity: 0.7 }
-            ]}
+            style={{
+              height: 44,
+              borderRadius: RADIUS.sm,
+              backgroundColor: isLight ? SURFACES.textPrimary : DEFAULT_BRAND.palette.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 4,
+              opacity: authLoading ? 0.7 : 1,
+              cursor: 'pointer'
+            }}
             onPress={handleAuthSubmit}
             disabled={authLoading}
             accessibilityRole="button"
-            accessibilityLabel={isEmployeePortal ? "Sign in to Employee Staff Portal" : (authMode === 'login' ? "Sign in as Administrator" : "Create New Administrator Account")}
+            accessibilityLabel={
+              isEmployeePortal
+                ? 'Sign in to Branch Staff Portal'
+                : isRegister
+                  ? 'Create Administrator Account'
+                  : 'Sign in as Administrator'
+            }
           >
             {authLoading ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color={isLight ? '#ffffff' : DEFAULT_BRAND.palette.onPrimary} />
             ) : (
-              <>
-                {isEmployeePortal ? (
-                  <UserCheck size={18} color="#ffffff" />
-                ) : authMode === 'login' ? (
-                  <LogIn size={18} color="#ffffff" />
-                ) : (
-                  <UserPlus size={18} color="#ffffff" />
-                )}
-                <Text style={styles.authSubmitBtnText}>
-                  {isEmployeePortal
-                    ? 'Sign In to Employee Portal'
-                    : authMode === 'login'
-                      ? 'Sign In as Administrator'
-                      : 'Create Administrator Account'}
-                </Text>
-              </>
+              <Text style={{
+                fontSize: 13.5,
+                fontWeight: '700',
+                color: isLight ? '#ffffff' : DEFAULT_BRAND.palette.onPrimary
+              }}>
+                {isEmployeePortal
+                  ? 'Sign In'
+                  : isRegister
+                    ? 'Create Admin Account'
+                    : 'Sign In'}
+              </Text>
             )}
           </TouchableOpacity>
 
-          {/* Bottom Portal Switcher Link */}
-          <View style={{ alignItems: 'center', marginTop: 14 }}>
-            <TouchableOpacity
-              onPress={() => switchAuthPortal(isEmployeePortal ? 'admin' : 'employee')}
-              style={{ paddingVertical: 4 }}
-            >
-              <Text style={{
-                fontSize: 12,
-                fontWeight: '600',
-                color: isLight ? '#f47721' : '#f47721',
-                textDecorationLine: 'underline'
-              }}>
-                {isEmployeePortal
-                  ? '← Are you an Administrator? Switch to Admin Portal'
-                  : 'Branch Staff Member? Switch to Employee Portal →'}
+          {/* Footer Toggle + Company Logos */}
+          <View style={{ alignItems: 'center', marginTop: 2, gap: 16 }}>
+            {!isEmployeePortal ? (
+              <TouchableOpacity
+                onPress={() => {
+                  setAuthMode(isRegister ? 'login' : 'register');
+                  if (setAuthError) setAuthError('');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={isRegister ? 'Switch to Admin Sign In' : 'Create a new Administrator account'}
+                style={{ paddingVertical: 4 }}
+              >
+                <Text style={{ fontSize: 12.5, color: isLight ? SURFACES.textMuted : '#94a3b8' }}>
+                  {isRegister ? 'Already have an account? ' : 'Need a new admin account? '}
+                  <Text style={{ fontWeight: '700', color: isLight ? SURFACES.textPrimary : '#f8fafc', textDecorationLine: 'underline' }}>
+                    {isRegister ? 'Sign in' : 'Create admin'}
+                  </Text>
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={{ fontSize: 11.5, color: isLight ? SURFACES.textMuted : '#94a3b8', textAlign: 'center' }}>
+                Staff accounts are provisioned by your system administrator.
               </Text>
-            </TouchableOpacity>
+            )}
+
+            <View style={{
+              width: '100%',
+              paddingTop: 16,
+              borderTopWidth: 1,
+              borderTopColor: isLight ? SURFACES.border : '#334155',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 18,
+              flexWrap: 'wrap'
+            }}>
+              <BrandLogo brand={BRANDS.petc} height={32} />
+              <BrandLogo brand={BRANDS.knoahMari} height={22} />
+              <BrandLogo brand={BRANDS.redGoose} height={22} />
+              <BrandLogo brand={BRANDS.stc} height={32} />
+            </View>
           </View>
         </View>
       </View>

@@ -311,7 +311,7 @@ export default function AddDocumentModal({
             </View>
 
             <TouchableOpacity onPress={closeAddModal} style={[styles.modalCloseBtn, isLight && styles.modalCloseBtnLight]}>
-              <X size={18} color={isLight ? '#475569' : '#94a3b8'} />
+              <X size={18} color={isLight ? '#57534e' : '#94a3b8'} />
             </TouchableOpacity>
           </View>
 
@@ -534,13 +534,13 @@ export default function AddDocumentModal({
                           paddingHorizontal: 8,
                           borderRadius: 8,
                           borderWidth: 1.5,
-                          borderColor: isSelected ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
-                          backgroundColor: isSelected ? (isLight ? p.soft : `rgba(${p.rgb}, 0.15)`) : (isLight ? '#f8fafc' : '#1e293b'),
+                          borderColor: isSelected ? p.primary : (isLight ? '#d6d2c9' : '#334155'),
+                          backgroundColor: isSelected ? (isLight ? p.soft : `rgba(${p.rgb}, 0.15)`) : (isLight ? '#f5f3ef' : '#1e293b'),
                           opacity: isDisabled ? 0.45 : 1,
                           cursor: isDisabled ? 'not-allowed' : 'pointer'
                         }}
                       >
-                        <Building2 size={15} color={isSelected ? p.primary : (isLight ? '#64748b' : '#94a3b8')} />
+                        <Building2 size={15} color={isSelected ? p.primary : (isLight ? '#78716c' : '#94a3b8')} />
                         <Text style={{
                           fontWeight: isSelected ? '700' : '600',
                           fontSize: 12.5,
@@ -563,13 +563,13 @@ export default function AddDocumentModal({
                   padding: 10,
                   borderRadius: 8,
                   borderWidth: 1,
-                  borderColor: isLight ? '#cbd5e1' : '#334155',
-                  backgroundColor: isLight ? '#f1f5f9' : '#0f172a',
+                  borderColor: isLight ? '#d6d2c9' : '#334155',
+                  backgroundColor: isLight ? '#f5f3ef' : '#0f172a',
                   marginBottom: 14
                 }}>
                   <Package size={16} color="#f59e0b" />
-                  <Text style={{ fontSize: 12.5, color: isLight ? '#475569' : '#94a3b8' }}>
-                    Classification: <Text style={{ fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                  <Text style={{ fontSize: 12.5, color: isLight ? '#57534e' : '#94a3b8' }}>
+                    Classification: <Text style={{ fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }}>
                       {consumableEntity === 'PETC' ? 'Consumables > Office supplies' : 'Consumables > Store Consumables'}
                     </Text>
                   </Text>
@@ -621,7 +621,7 @@ export default function AddDocumentModal({
                           gap: 6,
                           paddingHorizontal: 10,
                           paddingVertical: 7,
-                          borderRadius: 6,
+                          borderRadius: 8,
                           backgroundColor: p.primary
                         }}
                       >
@@ -646,7 +646,7 @@ export default function AddDocumentModal({
                           gap: 6,
                           paddingHorizontal: 10,
                           paddingVertical: 7,
-                          borderRadius: 6,
+                          borderRadius: 8,
                           borderWidth: 1,
                           borderColor: isLight ? p.primary : p.primaryLight,
                           backgroundColor: isLight ? '#ffffff' : '#1e293b'
@@ -685,12 +685,12 @@ export default function AddDocumentModal({
                               paddingVertical: 9,
                               borderRadius: 8,
                               borderWidth: 1.5,
-                              borderColor: isSel ? dotColor : (isLight ? '#cbd5e1' : '#334155'),
-                              backgroundColor: isSel ? (isLight ? '#ffffff' : '#1e293b') : (isLight ? '#f8fafc' : '#0f172a')
+                              borderColor: isSel ? dotColor : (isLight ? '#d6d2c9' : '#334155'),
+                              backgroundColor: isSel ? (isLight ? '#ffffff' : '#1e293b') : (isLight ? '#f5f3ef' : '#0f172a')
                             }}
                           >
-                            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dotColor }} />
-                            <Text style={{ fontSize: 12.5, fontWeight: isSel ? '700' : '600', color: isSel ? dotColor : (isLight ? '#475569' : '#94a3b8') }}>
+                            <View style={{ width: 9, height: 9, borderRadius: 8, backgroundColor: dotColor }} />
+                            <Text style={{ fontSize: 12.5, fontWeight: isSel ? '700' : '600', color: isSel ? dotColor : (isLight ? '#57534e' : '#94a3b8') }}>
                               {st}
                             </Text>
                           </TouchableOpacity>
@@ -839,10 +839,10 @@ export default function AddDocumentModal({
                       style={{
                         paddingHorizontal: 10,
                         paddingVertical: 5,
-                        borderRadius: 6,
+                        borderRadius: 8,
                         borderWidth: 1,
-                        borderColor: consumableUnit === u ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
-                        backgroundColor: consumableUnit === u ? (isLight ? p.soft : `rgba(${p.rgb}, 0.2)`) : (isLight ? '#f1f5f9' : '#1e293b')
+                        borderColor: consumableUnit === u ? p.primary : (isLight ? '#d6d2c9' : '#334155'),
+                        backgroundColor: consumableUnit === u ? (isLight ? p.soft : `rgba(${p.rgb}, 0.2)`) : (isLight ? '#f5f3ef' : '#1e293b')
                       }}
                     >
                       <Text style={{
@@ -906,17 +906,17 @@ export default function AddDocumentModal({
                             gap: 6,
                             paddingHorizontal: 12,
                             paddingVertical: 7,
-                            borderRadius: 6,
+                            borderRadius: 8,
                             borderWidth: 1.5,
-                            borderColor: isSel ? dotColor : (isLight ? '#cbd5e1' : '#334155'),
-                            backgroundColor: isSel ? (isLight ? '#ffffff' : '#1e293b') : (isLight ? '#f8fafc' : '#0f172a')
+                            borderColor: isSel ? dotColor : (isLight ? '#d6d2c9' : '#334155'),
+                            backgroundColor: isSel ? (isLight ? '#ffffff' : '#1e293b') : (isLight ? '#f5f3ef' : '#0f172a')
                           }}
                         >
                           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotColor }} />
                           <Text style={{
                             fontSize: 12,
                             fontWeight: isSel ? '700' : '600',
-                            color: isSel ? (isLight ? '#0f172a' : '#f8fafc') : (isLight ? '#475569' : '#94a3b8')
+                            color: isSel ? (isLight ? '#252525' : '#f8fafc') : (isLight ? '#57534e' : '#94a3b8')
                           }}>
                             {st}
                           </Text>
@@ -1086,7 +1086,7 @@ export default function AddDocumentModal({
                       {capturedReceiptPhoto && (
                         <Image
                           source={{ uri: capturedReceiptPhoto }}
-                          style={{ width: 60, height: 75, borderRadius: 6, borderWidth: 2, borderColor: '#ef4444' }}
+                          style={{ width: 60, height: 75, borderRadius: 8, borderWidth: 2, borderColor: '#ef4444' }}
                           resizeMode="cover"
                         />
                       )}
@@ -1097,7 +1097,7 @@ export default function AddDocumentModal({
                         <Text style={{ fontSize: 12, color: isLight ? '#7f1d1d' : '#fca5a5', lineHeight: 16 }}>
                           {ocrValidationError}
                         </Text>
-                        <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', marginTop: 4 }}>
+                        <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8', marginTop: 4 }}>
                           Please ensure the document is a clearly lit and valid receipt.
                         </Text>
                       </View>
@@ -1158,7 +1158,7 @@ export default function AddDocumentModal({
                         >
                           <Image
                             source={{ uri: capturedReceiptPhoto }}
-                            style={{ width: 68, height: 85, borderRadius: 6, borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
+                            style={{ width: 68, height: 85, borderRadius: 8, borderWidth: 1, borderColor: isLight ? '#d6d2c9' : '#334155' }}
                             resizeMode="cover"
                           />
                           <View style={{
@@ -1166,7 +1166,7 @@ export default function AddDocumentModal({
                             bottom: 2,
                             right: 2,
                             backgroundColor: 'rgba(15, 23, 42, 0.85)',
-                            borderRadius: 3,
+                            borderRadius: 4,
                             padding: 2
                           }}>
                             <Maximize2 size={10} color={p.primary} />
@@ -1177,7 +1177,7 @@ export default function AddDocumentModal({
                         <Text style={{ fontSize: 13, color: isLight ? '#252525' : '#f8fafc', fontWeight: '700' }} numberOfLines={1}>
                           {ocrEstablishment || selectedReceiptType.name}
                         </Text>
-                        <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8' }} numberOfLines={1}>
+                        <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8' }} numberOfLines={1}>
                           Classification: <Text style={{ color: isLight ? '#252525' : '#cbd5e1', fontWeight: '600' }}>{selectedReceiptType.name}</Text>
                         </Text>
 
@@ -1192,11 +1192,11 @@ export default function AddDocumentModal({
                                 alignItems: 'center',
                                 gap: 4,
                                 backgroundColor: isLight ? '#f5f3ef' : 'rgba(255, 255, 255, 0.08)',
-                                borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)',
+                                borderColor: isLight ? '#d6d2c9' : 'rgba(255, 255, 255, 0.15)',
                                 borderWidth: 1,
                                 paddingHorizontal: 8,
                                 paddingVertical: 4,
-                                borderRadius: 5,
+                                borderRadius: 8,
                                 cursor: isRotatingPhoto ? 'not-allowed' : 'pointer',
                                 opacity: isRotatingPhoto ? 0.6 : 1
                               }}
@@ -1217,11 +1217,11 @@ export default function AddDocumentModal({
                                 alignItems: 'center',
                                 gap: 4,
                                 backgroundColor: isLight ? '#f5f3ef' : 'rgba(255, 255, 255, 0.08)',
-                                borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)',
+                                borderColor: isLight ? '#d6d2c9' : 'rgba(255, 255, 255, 0.15)',
                                 borderWidth: 1,
                                 paddingHorizontal: 8,
                                 paddingVertical: 4,
-                                borderRadius: 5,
+                                borderRadius: 8,
                                 cursor: isRotatingPhoto ? 'not-allowed' : 'pointer',
                                 opacity: isRotatingPhoto ? 0.6 : 1
                               }}
@@ -1245,7 +1245,7 @@ export default function AddDocumentModal({
                                 borderWidth: 1,
                                 paddingHorizontal: 8,
                                 paddingVertical: 4,
-                                borderRadius: 5,
+                                borderRadius: 8,
                                 cursor: 'pointer'
                               }}
                               title="Maximize photo in full screen"
@@ -1266,7 +1266,7 @@ export default function AddDocumentModal({
                               borderWidth: 1,
                               paddingHorizontal: 6,
                               paddingVertical: 3,
-                              borderRadius: 5
+                              borderRadius: 8
                             }}>
                               <Check size={10} color="#34d399" />
                               <Text style={{ fontSize: 10, color: '#34d399', fontWeight: '700' }}>
@@ -1402,7 +1402,7 @@ export default function AddDocumentModal({
                       marginBottom: 10,
                       borderRadius: 8,
                       borderWidth: 1,
-                      borderColor: isLight ? '#cbd5e1' : '#334155',
+                      borderColor: isLight ? '#d6d2c9' : '#334155',
                       backgroundColor: isLight ? '#ffffff' : '#252525',
                       overflow: 'hidden'
                     }}>
@@ -1416,9 +1416,9 @@ export default function AddDocumentModal({
                           justifyContent: 'space-between',
                           paddingVertical: 10,
                           paddingHorizontal: 12,
-                          backgroundColor: isLight ? '#f8fafc' : '#1e293b',
+                          backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
                           borderBottomWidth: isLineItemsExpanded ? 1 : 0,
-                          borderBottomColor: isLight ? '#e2e8f0' : '#334155'
+                          borderBottomColor: isLight ? '#e5e2dc' : '#334155'
                         }}
                         accessibilityRole="button"
                         accessibilityLabel="Toggle listed items in receipt"
@@ -1433,7 +1433,7 @@ export default function AddDocumentModal({
                             backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                             paddingHorizontal: 7,
                             paddingVertical: 2,
-                            borderRadius: 10,
+                            borderRadius: 8,
                             borderWidth: 1,
                             borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
                           }}>
@@ -1457,9 +1457,9 @@ export default function AddDocumentModal({
                               gap: 4,
                               paddingHorizontal: 8,
                               paddingVertical: 4,
-                              borderRadius: 5,
+                              borderRadius: 8,
                               backgroundColor: isEditingLineItems ? p.primary : (isLight ? '#f5f3ef' : 'rgba(255, 255, 255, 0.08)'),
-                              borderColor: isEditingLineItems ? p.primary : (isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)'),
+                              borderColor: isEditingLineItems ? p.primary : (isLight ? '#d6d2c9' : 'rgba(255, 255, 255, 0.15)'),
                               borderWidth: 1
                             }}
                             title={isEditingLineItems ? 'Done editing items' : 'Edit item names, quantities, and prices'}
@@ -1478,13 +1478,13 @@ export default function AddDocumentModal({
                           </TouchableOpacity>
 
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 2 }}>
-                            <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8' }}>
+                            <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8' }}>
                               {isLineItemsExpanded ? 'Hide' : 'Review'}
                             </Text>
                             {isLineItemsExpanded ? (
-                              <ChevronUp size={16} color={isLight ? '#64748b' : '#94a3b8'} />
+                              <ChevronUp size={16} color={isLight ? '#78716c' : '#94a3b8'} />
                             ) : (
-                              <ChevronDown size={16} color={isLight ? '#64748b' : '#94a3b8'} />
+                              <ChevronDown size={16} color={isLight ? '#78716c' : '#94a3b8'} />
                             )}
                           </View>
                         </View>
@@ -1494,7 +1494,7 @@ export default function AddDocumentModal({
                       {isLineItemsExpanded && (
                         <View style={{ padding: 10 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                            <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8' }}>
+                            <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8' }}>
                               {isEditingLineItems ? 'Edit item names, quantities, unit prices, or amounts:' : 'Verify or edit detected entries before saving:'}
                             </Text>
                             {!isEditingLineItems && (
@@ -1515,14 +1515,14 @@ export default function AddDocumentModal({
                               padding: 14,
                               alignItems: 'center',
                               justifyContent: 'center',
-                              backgroundColor: isLight ? '#f8fafc' : '#1e293b',
-                              borderRadius: 6,
+                              backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
+                              borderRadius: 8,
                               borderWidth: 1,
                               borderStyle: 'dashed',
-                              borderColor: isLight ? '#cbd5e1' : '#475569',
+                              borderColor: isLight ? '#d6d2c9' : '#475569',
                               gap: 6
                             }}>
-                              <Text style={{ fontSize: 12, color: isLight ? '#64748b' : '#94a3b8' }}>
+                              <Text style={{ fontSize: 12, color: isLight ? '#78716c' : '#94a3b8' }}>
                                 No itemized entries currently listed.
                               </Text>
                               <TouchableOpacity
@@ -1534,7 +1534,7 @@ export default function AddDocumentModal({
                                   backgroundColor: p.primary,
                                   paddingHorizontal: 10,
                                   paddingVertical: 5,
-                                  borderRadius: 5
+                                  borderRadius: 8
                                 }}
                               >
                                 <Plus size={13} color="#ffffff" />
@@ -1556,10 +1556,10 @@ export default function AddDocumentModal({
                                   borderRadius: 4,
                                   marginBottom: 4
                                 }}>
-                                  <Text style={{ width: 85, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>QTY & UNIT</Text>
-                                  <Text style={{ flex: 2.2, minWidth: 120, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>ARTICLES / ITEM</Text>
-                                  <Text style={{ width: 75, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8', textAlign: 'right' }}>UNIT PRICE</Text>
-                                  <Text style={{ width: 85, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8', textAlign: 'right' }}>AMOUNT</Text>
+                                  <Text style={{ width: 85, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>QTY & UNIT</Text>
+                                  <Text style={{ flex: 2.2, minWidth: 120, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>ARTICLES / ITEM</Text>
+                                  <Text style={{ width: 75, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8', textAlign: 'right' }}>UNIT PRICE</Text>
+                                  <Text style={{ width: 85, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8', textAlign: 'right' }}>AMOUNT</Text>
                                   {isEditingLineItems && (
                                     <Text style={{ width: 28, textAlign: 'center', fontSize: 10, fontWeight: '700', color: isLight ? '#94a3b8' : '#64748b' }}></Text>
                                   )}
@@ -1574,7 +1574,7 @@ export default function AddDocumentModal({
                                       alignItems: 'center',
                                       paddingVertical: isEditingLineItems ? 4 : 6,
                                       paddingHorizontal: 8,
-                                      backgroundColor: idx % 2 === 1 ? (isLight ? '#f8fafc' : 'rgba(30, 41, 59, 0.4)') : 'transparent',
+                                      backgroundColor: idx % 2 === 1 ? (isLight ? '#f5f3ef' : 'rgba(30, 41, 59, 0.4)') : 'transparent',
                                       borderBottomWidth: 1,
                                       borderBottomColor: isLight ? '#f5f3ef' : '#1e293b',
                                       gap: 4
@@ -1588,7 +1588,7 @@ export default function AddDocumentModal({
                                             style={{
                                               width: 38,
                                               backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                                              borderColor: isLight ? '#cbd5e1' : '#475569',
+                                              borderColor: isLight ? '#d6d2c9' : '#475569',
                                               borderWidth: 1,
                                               borderRadius: 4,
                                               paddingHorizontal: 4,
@@ -1606,7 +1606,7 @@ export default function AddDocumentModal({
                                             style={{
                                               width: 44,
                                               backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                                              borderColor: isLight ? '#cbd5e1' : '#475569',
+                                              borderColor: isLight ? '#d6d2c9' : '#475569',
                                               borderWidth: 1,
                                               borderRadius: 4,
                                               paddingHorizontal: 4,
@@ -1628,7 +1628,7 @@ export default function AddDocumentModal({
                                             flex: 2.2,
                                             minWidth: 120,
                                             backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                                            borderColor: isLight ? '#cbd5e1' : '#475569',
+                                            borderColor: isLight ? '#d6d2c9' : '#475569',
                                             borderWidth: 1,
                                             borderRadius: 4,
                                             paddingHorizontal: 6,
@@ -1648,7 +1648,7 @@ export default function AddDocumentModal({
                                           style={{
                                             width: 75,
                                             backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                                            borderColor: isLight ? '#cbd5e1' : '#475569',
+                                            borderColor: isLight ? '#d6d2c9' : '#475569',
                                             borderWidth: 1,
                                             borderRadius: 4,
                                             paddingHorizontal: 4,
@@ -1669,7 +1669,7 @@ export default function AddDocumentModal({
                                           style={{
                                             width: 85,
                                             backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                                            borderColor: isLight ? '#cbd5e1' : '#475569',
+                                            borderColor: isLight ? '#d6d2c9' : '#475569',
                                             borderWidth: 1,
                                             borderRadius: 4,
                                             paddingHorizontal: 4,
@@ -1704,7 +1704,7 @@ export default function AddDocumentModal({
                                         <Text style={{ flex: 2.2, minWidth: 120, fontSize: 11, color: isLight ? '#252525' : '#f8fafc', fontWeight: '600' }} numberOfLines={1}>
                                           {item.name}
                                         </Text>
-                                        <Text style={{ width: 75, fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', textAlign: 'right' }}>
+                                        <Text style={{ width: 75, fontSize: 11, color: isLight ? '#78716c' : '#94a3b8', textAlign: 'right' }}>
                                           {item.unitPrice > 0 ? `₱${parseFloat(item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '-'}
                                         </Text>
                                         <Text style={{ width: 85, fontSize: 11, color: p.primary, fontWeight: '700', textAlign: 'right' }}>
@@ -1724,11 +1724,11 @@ export default function AddDocumentModal({
                                   paddingHorizontal: 8,
                                   marginTop: 4,
                                   borderTopWidth: 1.5,
-                                  borderTopColor: isLight ? '#cbd5e1' : '#334155'
+                                  borderTopColor: isLight ? '#d6d2c9' : '#334155'
                                 }}>
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                     <CheckCircle2 size={13} color="#10b981" />
-                                    <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>
                                       Subtotal ({ocrLineItems.length} items):
                                     </Text>
                                   </View>
@@ -1761,7 +1761,7 @@ export default function AddDocumentModal({
                                   gap: 5,
                                   paddingHorizontal: 10,
                                   paddingVertical: 5,
-                                  borderRadius: 5,
+                                  borderRadius: 8,
                                   backgroundColor: isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.15)',
                                   borderColor: isLight ? '#bbf7d0' : 'rgba(16, 185, 129, 0.3)',
                                   borderWidth: 1
@@ -1782,7 +1782,7 @@ export default function AddDocumentModal({
                                     gap: 4,
                                     paddingHorizontal: 9,
                                     paddingVertical: 5,
-                                    borderRadius: 5,
+                                    borderRadius: 8,
                                     backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                                     borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`,
                                     borderWidth: 1
@@ -1803,7 +1803,7 @@ export default function AddDocumentModal({
                                     gap: 4,
                                     paddingHorizontal: 10,
                                     paddingVertical: 5,
-                                    borderRadius: 5,
+                                    borderRadius: 8,
                                     backgroundColor: p.primary
                                   }}
                                 >
@@ -1845,7 +1845,7 @@ export default function AddDocumentModal({
                           setCapturedReceiptPhoto(null);
                         }}
                       >
-                        <RefreshCw size={14} color={isLight ? '#475569' : '#94a3b8'} />
+                        <RefreshCw size={14} color={isLight ? '#57534e' : '#94a3b8'} />
                         <Text style={[styles.btnRetakeOcrText, isLight && styles.btnRetakeOcrTextLight]}>Retake Photo</Text>
                       </TouchableOpacity>
                     </View>
@@ -1866,7 +1866,7 @@ export default function AddDocumentModal({
                     {/* Short vs Long Receipt Mode Selector */}
                     <View style={{
                       flexDirection: 'row',
-                      backgroundColor: isMobile ? 'rgba(15, 23, 42, 0.85)' : (isLight ? '#e2e8f0' : '#0f172a'),
+                      backgroundColor: isMobile ? 'rgba(15, 23, 42, 0.85)' : (isLight ? '#e5e2dc' : '#0f172a'),
                       borderRadius: isMobile ? 0 : 8,
                       padding: isMobile ? 8 : 3,
                       paddingTop: isMobile ? 12 : 3,
@@ -1879,7 +1879,7 @@ export default function AddDocumentModal({
                           flex: 1,
                           paddingVertical: 8,
                           paddingHorizontal: 10,
-                          borderRadius: 6,
+                          borderRadius: 8,
                           alignItems: 'center',
                           backgroundColor: receiptLengthMode === 'short' ? p.primary : 'transparent'
                         }}
@@ -1891,7 +1891,7 @@ export default function AddDocumentModal({
                         <Text style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: receiptLengthMode === 'short' ? '#ffffff' : (isMobile ? '#cbd5e1' : (isLight ? '#475569' : '#94a3b8'))
+                          color: receiptLengthMode === 'short' ? '#ffffff' : (isMobile ? '#cbd5e1' : (isLight ? '#57534e' : '#94a3b8'))
                         }}>
                           Short Receipt (1 Shot)
                         </Text>
@@ -1901,7 +1901,7 @@ export default function AddDocumentModal({
                           flex: 1,
                           paddingVertical: 8,
                           paddingHorizontal: 10,
-                          borderRadius: 6,
+                          borderRadius: 8,
                           alignItems: 'center',
                           backgroundColor: receiptLengthMode === 'long' ? p.primary : 'transparent'
                         }}
@@ -1910,7 +1910,7 @@ export default function AddDocumentModal({
                         <Text style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: receiptLengthMode === 'long' ? '#ffffff' : (isMobile ? '#cbd5e1' : (isLight ? '#475569' : '#94a3b8'))
+                          color: receiptLengthMode === 'long' ? '#ffffff' : (isMobile ? '#cbd5e1' : (isLight ? '#57534e' : '#94a3b8'))
                         }}>
                           Long Receipt (Multi-Shot)
                         </Text>
@@ -1973,7 +1973,7 @@ export default function AddDocumentModal({
                           contentContainerStyle={{ gap: 8, paddingHorizontal: 2, alignItems: 'center' }}
                         >
                           {longReceiptShots.map((shot, idx) => (
-                            <View key={idx} style={{ position: 'relative', borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#34d399' }}>
+                            <View key={idx} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: '#34d399' }}>
                               <Image source={{ uri: shot.dataUrl }} style={{ width: 52, height: 68 }} resizeMode="cover" />
                               <TouchableOpacity
                                 style={{
@@ -1981,7 +1981,7 @@ export default function AddDocumentModal({
                                   top: 2,
                                   right: 2,
                                   backgroundColor: 'rgba(15,23,42,0.8)',
-                                  borderRadius: 10,
+                                  borderRadius: 8,
                                   width: 18,
                                   height: 18,
                                   alignItems: 'center',
@@ -2143,7 +2143,7 @@ export default function AddDocumentModal({
                   disabled={isRotatingPhoto}
                   style={{
                     padding: 8,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: 'rgba(255, 255, 255, 0.08)',
                     borderWidth: 1,
                     borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -2159,7 +2159,7 @@ export default function AddDocumentModal({
                   disabled={isRotatingPhoto}
                   style={{
                     padding: 8,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: 'rgba(255, 255, 255, 0.08)',
                     borderWidth: 1,
                     borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -2174,7 +2174,7 @@ export default function AddDocumentModal({
                   onPress={() => setPreviewZoomed(false)}
                   style={{
                     padding: 8,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: 'rgba(239, 68, 68, 0.2)',
                     borderWidth: 1,
                     borderColor: 'rgba(239, 68, 68, 0.4)',
@@ -2202,7 +2202,7 @@ export default function AddDocumentModal({
                   maxWidth: isMobile ? '95vw' : '90vw',
                   maxHeight: isMobile ? '82vh' : '85vh',
                   objectFit: 'contain',
-                  borderRadius: 6,
+                  borderRadius: 8,
                   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)',
                   imageRendering: 'auto'
                 }}

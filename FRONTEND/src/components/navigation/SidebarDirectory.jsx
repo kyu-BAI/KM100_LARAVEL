@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import {
   Building2,
@@ -15,11 +15,21 @@ import {
   Package,
   FileCheck,
   ShieldCheck,
-  X
+  X,
+  Check
 } from 'lucide-react';
 import { SHORT_MONTHS as months } from '../../constants/calendar';
 import BrandLogo from '../brand/BrandLogo';
-import { DEFAULT_BRAND } from '../../constants/branding';
+import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
+import { RADIUS, SURFACES } from '../../styles/themeStyles';
+
+const SIDEBAR_COMPANY_OPTIONS = [
+  { key: 'all', label: 'All Companies', estKey: null, brand: BRANDS.km100 },
+  { key: 'petc', label: BRANDS.petc.name, estKey: 'est-petc', brand: BRANDS.petc },
+  { key: 'knoahMari', label: BRANDS.knoahMari.name, estKey: 'est-knoah', brand: BRANDS.knoahMari },
+  { key: 'redGoose', label: BRANDS.redGoose.name, estKey: 'est-redgoose', brand: BRANDS.redGoose },
+  { key: 'stc', label: BRANDS.stc.name, estKey: 'est-stc', brand: BRANDS.stc }
+];
 
 export default React.memo(function SidebarDirectory({
   sidebarOpen,
@@ -46,12 +56,17 @@ export default React.memo(function SidebarDirectory({
   isSalesIncomeEmployee,
   isLight,
   styles,
-  brand
+  brand,
+  adminCompany = 'all',
+  onSelectAdminCompany
 }) {
+  const [companySwitcherOpen, setCompanySwitcherOpen] = useState(false);
   // Establishment palette drives the sidebar accents.
   const p = (brand && brand.palette) || DEFAULT_BRAND.palette;
   const userDept = (currentUser?.department || currentUser?.assignedBranch || '').toLowerCase();
   const hasAllBranchesScope = userDept.includes('all');
+  const canSwitchCompany = Boolean((isAdmin || hasAllBranchesScope) && onSelectAdminCompany);
+  const selectedCompanyEstKey = SIDEBAR_COMPANY_OPTIONS.find(c => c.key === adminCompany)?.estKey || null;
   return (
     <>
       {/* Backdrop for Drawer on Mobile & Tablet */}
@@ -71,30 +86,6 @@ export default React.memo(function SidebarDirectory({
             isLight && styles.sidebarLight,
             isDrawerMode && isLight && styles.mobileSidebarDrawerLight
           ]}>
-            {/* Top Company Branding Banner in Sidebar */}
-            <View
-              style={[
-                styles.sidebarCompanyHeader,
-                isLight && styles.sidebarCompanyHeaderLight,
-                { borderBottomColor: p.softBorder }
-              ]}
-            >
-              <BrandLogo brand={brand} height={30} />
-              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                <Text
-                  style={[styles.sidebarCompanyName, isLight && styles.sidebarCompanyNameLight]}
-                  numberOfLines={1}
-                >
-                  {brand?.name || 'KM100'}
-                </Text>
-                <Text
-                  style={[styles.sidebarCompanySub, { color: p.primary, fontWeight: '700' }]}
-                  numberOfLines={1}
-                >
-                  {brand?.subtitle || 'Receipt System'}
-                </Text>
-              </View>
-            </View>
             <View style={[styles.sidebarTitleRow, isLight && styles.sidebarTitleRowLight]}>
               <Text style={[styles.sidebarSectionTitle, isLight && styles.sidebarSectionTitleLight]}>DOCUMENT DIRECTORY</Text>
             </View>
@@ -131,7 +122,7 @@ export default React.memo(function SidebarDirectory({
                   style={[styles.sidebarCollapseBtn, isLight && styles.sidebarCollapseBtnLight]}
                   title="Hide sidebar"
                 >
-                  <ChevronLeft size={16} color={isLight ? '#475569' : '#94a3b8'} />
+                  <ChevronLeft size={16} color={isLight ? '#57534e' : '#94a3b8'} />
                 </TouchableOpacity>
               )}
             </View>
@@ -147,67 +138,33 @@ export default React.memo(function SidebarDirectory({
               >
                 <TouchableOpacity
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, paddingVertical: 4 }}
-                  onPress={() => setActiveNav({
-                    type: 'all',
-                    year: null,
-                    month: null,
-                    subCategory: null,
-                    label: 'All Inventory Files'
-                  })}
+                  onPress={() => {
+                    if (canSwitchCompany && adminCompany !== 'all') {
+                      onSelectAdminCompany('all');
+                    } else {
+                      setActiveNav({
+                        type: 'all',
+                        year: null,
+                        month: null,
+                        subCategory: null,
+                        label: 'All Inventory Files'
+                      });
+                    }
+                  }}
                 >
-                  <Layers size={17} color={activeNav.type === 'all' ? p.primary : (isLight ? '#666666' : '#94a3b8')} />
+                  <Layers size={15} color={activeNav.type === 'all' ? p.primary : (isLight ? '#666666' : '#94a3b8')} />
                   <Text style={[styles.treeText, isLight && styles.treeTextLight, activeNav.type === 'all' && (isLight ? styles.treeTextActiveLight : styles.treeTextActive)]} numberOfLines={1}>
                     All Inventory Files ({isEmployee ? filteredItems.length : items.length})
                   </Text>
                 </TouchableOpacity>
-
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {/* Export All Records to Excel */}
-                  <TouchableOpacity
-                    style={styles.treeFolderExportBtn}
-                    onPress={() => exportFolderToExcel({
-                      type: 'all',
-                      year: null,
-                      month: null,
-                      subCategory: null,
-                      label: 'All Inventory Files'
-                    })}
-                    title="Export All Records to Excel (.xlsx)"
-                    accessibilityRole="button"
-                    accessibilityLabel="Export all records to Excel spreadsheet"
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
-                  </TouchableOpacity>
-
-                  {/* Interactive Toggle Switch Button */}
-                  <TouchableOpacity
-                    style={[styles.sidebarToggleSwitch, showAllFiles && styles.sidebarToggleSwitchActive]}
-                    onPress={handleToggleShowAll}
-                    accessibilityRole="button"
-                    accessibilityLabel={showAllFiles ? "Click to hide all files" : "Click to display all files"}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <View style={[styles.sidebarToggleThumb, showAllFiles && styles.sidebarToggleThumbActive]} />
-                  </TouchableOpacity>
-                </View>
               </View>
-
-              {/* Actions in Sidebar */}
-              <TouchableOpacity
-                style={styles.treeItem}
-                onPress={() => openAddModal()}
-              >
-                <PlusCircle size={17} color="#34d399" />
-                <Text style={styles.treeText}>Add Document</Text>
-              </TouchableOpacity>
 
               <View style={styles.separator} />
 
               {[
                 {
                   key: 'est-petc',
-                  name: 'PETC',
+                  name: BRANDS.petc.name,
                   visible: isAdmin || hasAllBranchesScope || isPetcEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
                   tables: [
                     {
@@ -216,7 +173,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'sales-2026-petc',
                       title: 'Sales',
                       label: 'PETC > Sales 2026',
-                      color: '#34d399',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -225,7 +182,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'income-2026-petc',
                       title: 'Income',
                       label: 'PETC > Income 2026',
-                      color: '#60a5fa',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -234,7 +191,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'expenses-2026-petc',
                       title: 'Expenses',
                       label: 'PETC > Expenses 2026',
-                      color: '#f87171',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -243,7 +200,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'petc-office-supplies',
                       title: 'Consumables (Office Supplies)',
                       label: 'PETC > Office supplies',
-                      color: '#fbbf24',
+                      color: '#78716c',
                       icon: Package,
                     },
                     {
@@ -252,7 +209,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'vouchers-petc',
                       title: 'Vouchers',
                       label: 'PETC > Vouchers',
-                      color: '#a78bfa',
+                      color: '#78716c',
                       icon: FileCheck,
                     },
                   ],
@@ -260,7 +217,7 @@ export default React.memo(function SidebarDirectory({
                 },
                 {
                   key: 'est-knoah',
-                  name: 'KNOAH MARI',
+                  name: BRANDS.knoahMari.name,
                   visible: isAdmin || hasAllBranchesScope || isKnoahEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
                   tables: [
                     {
@@ -269,7 +226,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'knoah-mari-sales-2026',
                       title: 'Sales',
                       label: 'Knoah Mari > Sales 2026',
-                      color: '#34d399',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -278,7 +235,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'knoah-mari-income-2026',
                       title: 'Income',
                       label: 'Knoah Mari > Income 2026',
-                      color: '#60a5fa',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -287,7 +244,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'knoah-mari-2026',
                       title: 'Expenses',
                       label: 'Knoah Mari > Expenses 2026',
-                      color: '#f87171',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -296,7 +253,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'knoah-mari-store-consumables',
                       title: 'Consumables',
                       label: 'Knoah Mari > Store Consumables',
-                      color: '#fbbf24',
+                      color: '#78716c',
                       icon: Package,
                     },
                     {
@@ -305,14 +262,14 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'vouchers-knoah-mari',
                       title: 'Vouchers',
                       label: 'Knoah Mari > Vouchers',
-                      color: '#a78bfa',
+                      color: '#78716c',
                       icon: FileCheck,
                     },
                   ],
                 },
                 {
                   key: 'est-redgoose',
-                  name: 'RED GOOSE',
+                  name: BRANDS.redGoose.name,
                   visible: isAdmin || hasAllBranchesScope || isRedGooseEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
                   tables: [
                     {
@@ -321,7 +278,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'red-goose-sales-2026',
                       title: 'Sales',
                       label: 'Red Goose > Sales 2026',
-                      color: '#34d399',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -330,7 +287,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'red-goose-income-2026',
                       title: 'Income',
                       label: 'Red Goose > Income 2026',
-                      color: '#60a5fa',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -339,7 +296,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'red-goose-2026',
                       title: 'Expenses',
                       label: 'Red Goose > Expenses 2026',
-                      color: '#f87171',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -348,7 +305,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'red-goose-store-consumables',
                       title: 'Consumables',
                       label: 'Red Goose > Store Consumables',
-                      color: '#fbbf24',
+                      color: '#78716c',
                       icon: Package,
                     },
                     {
@@ -357,14 +314,14 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'vouchers-red-goose',
                       title: 'Vouchers',
                       label: 'Red Goose > Vouchers',
-                      color: '#a78bfa',
+                      color: '#78716c',
                       icon: FileCheck,
                     },
                   ],
                 },
                 {
                   key: 'est-stc',
-                  name: 'STC',
+                  name: BRANDS.stc.name,
                   visible: isAdmin || isStcEmployee,
                   tables: [
                     {
@@ -373,7 +330,7 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'stc-2026',
                       title: 'Expenses',
                       label: 'STC > Expenses 2026',
-                      color: '#f87171',
+                      color: '#78716c',
                       icon: Folder,
                     },
                     {
@@ -382,32 +339,43 @@ export default React.memo(function SidebarDirectory({
                       subCategory: 'vouchers-stc',
                       title: 'Vouchers',
                       label: 'STC > Vouchers',
-                      color: '#a78bfa',
+                      color: '#78716c',
                       icon: FileCheck,
                     },
                   ],
                 },
               ]
-                .filter(est => est.visible)
-                .map(est => (
+                .filter(est => {
+                  if (!est.visible) return false;
+                  if (canSwitchCompany) {
+                    return selectedCompanyEstKey ? est.key === selectedCompanyEstKey : false;
+                  }
+                  return true;
+                })
+                .map((est, _, visibleList) => {
+                  const isSingleBranchView = visibleList.length === 1;
+                  const showChildren = isSingleBranchView || expandedNodes[est.key];
+                  return (
                   <View key={est.key} style={styles.categoryBlock}>
-                    <TouchableOpacity
-                      style={[styles.treeItem, { justifyContent: 'space-between' }]}
-                      onPress={() => toggleNode(est.key)}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                        {expandedNodes[est.key]
-                          ? <ChevronDown size={15} color="#94a3b8" />
-                          : <ChevronRight size={15} color="#94a3b8" />}
-                        <Building2 size={17} color={p.primary} />
-                        <Text style={styles.treeCategoryTitle} numberOfLines={1}>
-                          {est.name}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
+                    {!isSingleBranchView && (
+                      <TouchableOpacity
+                        style={[styles.treeItem, { justifyContent: 'space-between' }]}
+                        onPress={() => toggleNode(est.key)}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                          {expandedNodes[est.key]
+                            ? <ChevronDown size={15} color="#94a3b8" />
+                            : <ChevronRight size={15} color="#94a3b8" />}
+                          <Building2 size={17} color={p.primary} />
+                          <Text style={styles.treeCategoryTitle} numberOfLines={1}>
+                            {est.name}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    )}
 
-                    {expandedNodes[est.key] && (
-                      <View style={styles.treeChildren}>
+                    {showChildren && (
+                      <View style={isSingleBranchView ? { gap: 2 } : styles.treeChildren}>
                         {est.tables
                           .filter(t => t.show)
                           .map(table => {
@@ -434,23 +402,10 @@ export default React.memo(function SidebarDirectory({
                                     });
                                   }}
                                 >
-                                  <IconComp size={14} color={table.color} />
+                                  <IconComp size={14} color={isActive ? p.primary : table.color} />
                                   <Text style={[styles.treeSubText, isActive && styles.treeTextActive]} numberOfLines={1}>
                                     {table.title}
                                   </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                  style={styles.treeFolderExportBtn}
-                                  onPress={() => exportFolderToExcel({
-                                    type: table.type,
-                                    year: null,
-                                    month: null,
-                                    subCategory: table.subCategory,
-                                    label: table.label
-                                  })}
-                                  title={`Export ${table.label} to Excel (.xlsx)`}
-                                >
-                                  <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
                                 </TouchableOpacity>
                               </View>
                             );
@@ -482,23 +437,10 @@ export default React.memo(function SidebarDirectory({
                                     ? <ChevronDown size={13} color="#94a3b8" />
                                     : <ChevronRight size={13} color="#94a3b8" />}
                                 </TouchableOpacity>
-                                <ShieldCheck size={14} color="#2dd4bf" />
+                                <ShieldCheck size={14} color={activeNav.type === 'petc-insurance' ? p.primary : '#78716c'} />
                                 <Text style={[styles.treeSubText, activeNav.type === 'petc-insurance' && styles.treeTextActive]} numberOfLines={1}>
                                   Insurance
                                 </Text>
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                style={styles.treeFolderExportBtn}
-                                onPress={() => exportFolderToExcel({
-                                  type: 'petc-insurance',
-                                  year: null,
-                                  month: null,
-                                  subCategory: null,
-                                  label: 'PETC > Insurance'
-                                })}
-                                title="Export PETC Insurance to Excel (.xlsx)"
-                              >
-                                <FileSpreadsheet size={11} color={isLight ? '#059669' : '#34d399'} />
                               </TouchableOpacity>
                             </View>
 
@@ -525,10 +467,9 @@ export default React.memo(function SidebarDirectory({
                                       >
                                         <TouchableOpacity onPress={() => toggleNode(yrKey)} style={styles.iconToggle}>
                                           {expandedNodes[yrKey]
-                                            ? <ChevronDown size={13} color="#64748b" />
-                                            : <ChevronRight size={13} color="#64748b" />}
+                                            ? <ChevronDown size={13} color="#78716c" />
+                                            : <ChevronRight size={13} color="#78716c" />}
                                         </TouchableOpacity>
-                                        <Calendar size={13} color="#2dd4bf" />
                                         <Text style={[styles.treeSubText, activeNav.type === 'petc-insurance' && activeNav.year === yr && styles.treeTextActive]} numberOfLines={1}>
                                           {yr}
                                         </Text>
@@ -575,7 +516,8 @@ export default React.memo(function SidebarDirectory({
                       </View>
                     )}
                   </View>
-                ))}
+                  );
+                })}
 
               {/* Combined All Supplies (Consumables across all branches) */}
               {(isAdmin || hasAllBranchesScope) && (
@@ -599,23 +541,10 @@ export default React.memo(function SidebarDirectory({
                         });
                       }}
                     >
-                      <Package size={17} color="#fbbf24" />
+                      <Package size={15} color={activeNav.type === "consumables" && activeNav.subCategory === "all-supplies" ? p.primary : "#78716c"} />
                       <Text style={[styles.treeCategoryTitle, activeNav.type === 'consumables' && activeNav.subCategory === 'all-supplies' && styles.treeTextActive]} numberOfLines={1}>
                         ALL SUPPLIES
                       </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.treeFolderExportBtn}
-                      onPress={() => exportFolderToExcel({
-                        type: 'consumables',
-                        year: null,
-                        month: null,
-                        subCategory: 'all-supplies',
-                        label: 'Consumables > All Supplies'
-                      })}
-                      title="Export All Supplies to Excel (.xlsx)"
-                    >
-                      <FileSpreadsheet size={12} color={isLight ? '#059669' : '#34d399'} />
                     </TouchableOpacity>
                   </View>
                 </View>

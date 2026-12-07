@@ -59,6 +59,7 @@ export default React.memo(function DocumentTableView({
   summaryItems = [],
   summaryScopeLabel = '',
   onOpenSummaryFolder,
+  onSelectCompany,
   palette
 }) {
   const p = palette || DEFAULT_BRAND.palette;
@@ -136,7 +137,7 @@ export default React.memo(function DocumentTableView({
               {displayName}
             </Text>
             {isConsumable && item.quantity ? (
-              <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8' }}>
+              <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8' }}>
                 Qty: {item.quantity} {item.unit || 'pcs'}
               </Text>
             ) : null}
@@ -223,6 +224,7 @@ export default React.memo(function DocumentTableView({
             scopeLabel={summaryScopeLabel}
             isLight={isLight}
             onOpenFolder={onOpenSummaryFolder}
+            onSelectCompany={onSelectCompany}
             palette={palette}
           />
         </View>
@@ -242,10 +244,10 @@ export default React.memo(function DocumentTableView({
           paddingHorizontal: 14,
           paddingVertical: 10,
           borderBottomWidth: 1,
-          borderBottomColor: isLight ? '#e2e8f0' : '#1e293b',
-          backgroundColor: isLight ? '#f8fafc' : '#0f172a'
+          borderBottomColor: isLight ? '#e5e2dc' : '#1e293b',
+          backgroundColor: isLight ? '#f5f3ef' : '#0f172a'
         }}>
-          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8', letterSpacing: 0.5, marginRight: 4 }}>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#78716c' : '#94a3b8', letterSpacing: 0.5, marginRight: 4 }}>
             SEGREGATED BY TYPE:
           </Text>
           <TouchableOpacity
@@ -256,13 +258,13 @@ export default React.memo(function DocumentTableView({
               gap: 6,
               paddingHorizontal: 10,
               paddingVertical: 5,
-              borderRadius: 999,
+              borderRadius: 9999,
               borderWidth: 1,
-              borderColor: selectedTypeFilter === 'All' ? p.primary : (isLight ? '#cbd5e1' : '#334155'),
+              borderColor: selectedTypeFilter === 'All' ? p.primary : (isLight ? '#d6d2c9' : '#334155'),
               backgroundColor: selectedTypeFilter === 'All' ? p.primary : (isLight ? '#ffffff' : '#1e293b')
             }}
           >
-            <Layers size={12} color={selectedTypeFilter === 'All' ? '#ffffff' : (isLight ? '#475569' : '#cbd5e1')} />
+            <Layers size={12} color={selectedTypeFilter === 'All' ? '#ffffff' : (isLight ? '#57534e' : '#cbd5e1')} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: selectedTypeFilter === 'All' ? '#ffffff' : (isLight ? '#334155' : '#cbd5e1') }}>
               All Types ({filteredItems.length})
             </Text>
@@ -284,7 +286,7 @@ export default React.memo(function DocumentTableView({
                   gap: 6,
                   paddingHorizontal: 10,
                   paddingVertical: 5,
-                  borderRadius: 999,
+                  borderRadius: 9999,
                   borderWidth: 1,
                   borderColor: isSelected ? meta.color : (isLight ? meta.borderLight : meta.borderDark),
                   backgroundColor: isSelected ? meta.color : (isLight ? meta.bgLight : meta.bgDark)
@@ -346,9 +348,7 @@ export default React.memo(function DocumentTableView({
                         backgroundColor: isLight ? meta.bgLight : meta.bgDark,
                         borderTopWidth: 1,
                         borderBottomWidth: 1,
-                        borderColor: isLight ? meta.borderLight : meta.borderDark,
-                        borderLeftWidth: 4,
-                        borderLeftColor: meta.color
+                        borderColor: isLight ? meta.borderLight : meta.borderDark
                       }}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -362,7 +362,7 @@ export default React.memo(function DocumentTableView({
                           fontSize: 13,
                           fontWeight: '800',
                           letterSpacing: 0.4,
-                          color: isLight ? '#0f172a' : '#f8fafc',
+                          color: isLight ? '#252525' : '#f8fafc',
                           textTransform: 'uppercase'
                         }}>
                           {category}
@@ -370,7 +370,7 @@ export default React.memo(function DocumentTableView({
                         <View style={{
                           paddingHorizontal: 8,
                           paddingVertical: 2,
-                          borderRadius: 999,
+                          borderRadius: 9999,
                           backgroundColor: isLight ? '#ffffff' : 'rgba(15, 23, 42, 0.6)',
                           borderWidth: 1,
                           borderColor: isLight ? meta.borderLight : meta.borderDark
@@ -387,7 +387,7 @@ export default React.memo(function DocumentTableView({
                             Subtotal: ₱{totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </Text>
                         )}
-                        <Text style={{ fontSize: 11, fontWeight: '600', color: isLight ? '#64748b' : '#94a3b8' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: isLight ? '#78716c' : '#94a3b8' }}>
                           {isCollapsed ? 'Show' : 'Hide'}
                         </Text>
                       </View>
@@ -413,10 +413,10 @@ export default React.memo(function DocumentTableView({
           paddingHorizontal: 14,
           paddingVertical: 8,
           borderTopWidth: 1,
-          borderTopColor: isLight ? '#e2e8f0' : '#1e293b',
-          backgroundColor: isLight ? '#f8fafc' : '#0f172a'
+          borderTopColor: isLight ? '#e5e2dc' : '#1e293b',
+          backgroundColor: isLight ? '#f5f3ef' : '#0f172a'
         }}>
-          <Text style={{ fontSize: 12, color: isLight ? '#475569' : '#94a3b8' }}>
+          <Text style={{ fontSize: 12, color: isLight ? '#57534e' : '#94a3b8' }}>
             Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredItems.length)} of {filteredItems.length}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>

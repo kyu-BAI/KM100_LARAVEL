@@ -36,7 +36,7 @@ export default function ConfirmActionModal({
               accessibilityRole="button"
               accessibilityLabel="Close confirmation dialog"
             >
-              <X size={18} color={isLight ? '#475569' : '#94a3b8'} />
+              <X size={18} color={isLight ? '#57534e' : '#94a3b8'} />
             </TouchableOpacity>
           </View>
 
@@ -50,11 +50,11 @@ export default function ConfirmActionModal({
                 paddingHorizontal: 12,
                 paddingVertical: 8,
                 borderRadius: 8,
-                backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+                backgroundColor: isLight ? '#f5f3ef' : '#0f172a',
                 borderWidth: 1,
-                borderColor: isLight ? '#cbd5e1' : '#334155'
+                borderColor: isLight ? '#d6d2c9' : '#334155'
               }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }} numberOfLines={2}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }} numberOfLines={2}>
                   {itemName}
                 </Text>
               </View>

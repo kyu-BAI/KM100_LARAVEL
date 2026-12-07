@@ -26,13 +26,16 @@ const SERIF = "Georgia, 'Times New Roman', serif";
  * live in `public/` (the auth screen uses the same path).
  */
 const STATIC_LOGOS = {
-  km100: '/km100-logo.png'
+  petc: '/logos/petc.png',
+  knoahMari: '/logos/knoah-mari.png',
+  redGoose: '/logos/red-goose.png',
+  stc: '/logos/stc.png'
 };
 
 export const LOGO_ASPECT = {
-  knoahMari: 320 / 92,
-  redGoose: 340 / 96,
-  petc: 1,
+  knoahMari: 512 / 104,
+  redGoose: 512 / 111,
+  petc: 511 / 512,
   stc: 1,
   km100: 1
 };
@@ -171,9 +174,9 @@ const BUILDERS = {
 
 const cache = {};
 
-export function getBrandLogoUri(logoKey = 'stc') {
+export function getBrandLogoUri(logoKey = 'petc') {
   if (STATIC_LOGOS[logoKey]) return STATIC_LOGOS[logoKey];
-  const key = BUILDERS[logoKey] ? logoKey : 'stc';
+  const key = BUILDERS[logoKey] ? logoKey : 'petc';
   if (!cache[key]) {
     cache[key] = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BUILDERS[key]())}`;
   }

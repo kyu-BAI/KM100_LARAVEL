@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { TrendingUp, DollarSign, Receipt, Package, Layers, Building2, Calendar } from 'lucide-react';
+import { Layers, Calendar } from 'lucide-react';
 import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
 import { classifyLedgerItem, formatCompactMoney, formatMoney, parseYMD } from '../../utils/incomeAnalytics';
 
@@ -21,8 +21,7 @@ const FOLDER_DEFS = [
     label: 'Money In (Sales)',
     color: '#10b981',
     soft: '#ecfdf5',
-    border: '#a7f3d0',
-    Icon: TrendingUp
+    border: '#a7f3d0'
   },
   {
     key: 'income',
@@ -30,7 +29,6 @@ const FOLDER_DEFS = [
     color: '#3b82f6',
     soft: '#eff6ff',
     border: '#bfdbfe',
-    Icon: DollarSign,
     derived: true
   },
   {
@@ -38,24 +36,22 @@ const FOLDER_DEFS = [
     label: 'Money Out (Expenses)',
     color: '#ef4444',
     soft: '#fef2f2',
-    border: '#fecaca',
-    Icon: Receipt
+    border: '#fecaca'
   },
   {
     key: 'consumables',
     label: 'Supplies Value',
     color: '#f59e0b',
     soft: '#fffbeb',
-    border: '#fde68a',
-    Icon: Package
+    border: '#fde68a'
   }
 ];
 
 const COMPANY_BRANCHES = [
-  { key: 'petc', label: 'PETC', color: BRANDS.petc.palette.primary },
-  { key: 'knoah', label: 'Knoah Mari', color: BRANDS.knoahMari.palette.primary },
-  { key: 'red', label: 'Red Goose', color: BRANDS.redGoose.palette.primary },
-  { key: 'stc', label: 'STC', color: BRANDS.stc.palette.primary }
+  { key: 'petc', label: BRANDS.petc.name, color: BRANDS.petc.palette.primary },
+  { key: 'knoah', label: BRANDS.knoahMari.name, color: BRANDS.knoahMari.palette.primary },
+  { key: 'red', label: BRANDS.redGoose.name, color: BRANDS.redGoose.palette.primary },
+  { key: 'stc', label: BRANDS.stc.name, color: BRANDS.stc.palette.primary }
 ];
 
 function normalizeCompanyKey(entity = '') {
@@ -111,16 +107,15 @@ function useSummaryTheme(isLight) {
   return useMemo(() => ({
     cardBg: isLight ? '#ffffff' : '#1e293b',
     cardBorder: isLight ? '#e5e2dc' : '#334155',
-    softBg: isLight ? '#f8fafc' : '#0f172a',
-    textPrimary: isLight ? '#0f172a' : '#f8fafc',
-    textMuted: isLight ? '#64748b' : '#94a3b8',
+    softBg: isLight ? '#f5f3ef' : '#0f172a',
+    textPrimary: isLight ? '#252525' : '#f8fafc',
+    textMuted: isLight ? '#57534e' : '#94a3b8',
     track: isLight ? '#eef2f7' : '#243247',
     shadow: isLight ? '0 1px 3px rgba(0, 0, 0, 0.06)' : '0 1px 3px rgba(0, 0, 0, 0.35)'
   }), [isLight]);
 }
 
 function FolderCard({ folder, count, series, theme, onOpenFolder }) {
-  const { Icon } = folder;
   // Derived folders (income) can be negative, so bars scale by magnitude and
   // losses are drawn red instead of collapsing into the empty track.
   const maxValue = Math.max(...series.map(point => Math.abs(point.value)), 1);
@@ -147,49 +142,39 @@ function FolderCard({ folder, count, series, theme, onOpenFolder }) {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0 }}>
-          <View style={{
-            width: 26,
-            height: 26,
-            borderRadius: 7,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: folder.soft
-          }}>
-            <Icon size={14} color={folder.color} />
-          </View>
-          <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '800', color: theme.textPrimary }}>
-            {folder.label}
-          </Text>
-        </View>
+        <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '800', color: theme.textPrimary, flex: 1 }}>
+          {folder.label}
+        </Text>
         <Text style={{ fontSize: 10, fontWeight: '700', color: theme.textMuted }}>
           {folder.derived
-            ? `${count} ${count === 1 ? 'row' : 'rows'}`
+            ? 'Sales − Expenses'
             : `${count} ${count === 1 ? 'file' : 'files'}`}
         </Text>
       </View>
 
-      <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '800', color: folder.derived && folder.total < 0 ? '#ef4444' : folder.color }}>
+      <Text
+        numberOfLines={1}
+        style={{
+          fontSize: 16,
+          fontWeight: '800',
+          fontVariant: ['tabular-nums'],
+          color: folder.derived
+            ? (folder.total < 0 ? '#ef4444' : '#10b981')
+            : theme.textPrimary
+        }}
+      >
         {formatMoney(folder.total)}
       </Text>
-      {folder.derived && (
-        <Text numberOfLines={1} style={{ fontSize: 8.5, fontWeight: '600', color: theme.textMuted, marginTop: -3 }}>
-          Auto · sales − expenses
-        </Text>
-      )}
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 34 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 24, marginTop: 'auto' }}>
         {series.map(point => (
           <View key={point.key} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
             <View style={{
               width: '72%',
               height: point.value !== 0 ? Math.max(4, (Math.abs(point.value) / maxValue) * 22) : 2,
-              borderRadius: 2,
+              borderRadius: 4,
               backgroundColor: point.value < 0 ? '#ef4444' : point.value > 0 ? folder.color : theme.track
             }} />
-            <Text style={{ fontSize: 7, fontWeight: '600', color: theme.textMuted, marginTop: 2 }}>
-              {point.label}
-            </Text>
           </View>
         ))}
       </View>
@@ -197,7 +182,14 @@ function FolderCard({ folder, count, series, theme, onOpenFolder }) {
   );
 }
 
-function CompanyComparisonCard({ companies, theme }) {
+const COMPANY_KEY_MAP = {
+  petc: 'petc',
+  knoah: 'knoahMari',
+  red: 'redGoose',
+  stc: 'stc'
+};
+
+function CompanyComparisonCard({ companies, theme, onSelectCompany }) {
   const maxActivity = Math.max(...companies.map(c => Math.max(c.sales, c.expenses, Math.abs(c.profit))), 1);
 
   return (
@@ -205,7 +197,7 @@ function CompanyComparisonCard({ companies, theme }) {
       flexBasis: 280,
       flexGrow: 1,
       flexShrink: 1,
-      minWidth: 250,
+      minWidth: 220,
       padding: 14,
       borderRadius: 12,
       borderWidth: 1,
@@ -213,14 +205,13 @@ function CompanyComparisonCard({ companies, theme }) {
       backgroundColor: theme.cardBg,
       boxShadow: theme.shadow
     }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-        <Building2 size={14} color={theme.textMuted} />
+      <View style={{ marginBottom: 2 }}>
         <Text style={{ fontSize: 12.5, fontWeight: '800', color: theme.textPrimary }}>
           Profit by Company
         </Text>
       </View>
       <Text style={{ fontSize: 10, color: theme.textMuted, marginBottom: 12 }}>
-        Side-by-side comparison across all branches
+        {onSelectCompany ? 'Click any company to open its workspace' : 'Side-by-side comparison across all branches'}
       </Text>
 
       <View style={{ gap: 11 }}>
@@ -228,10 +219,17 @@ function CompanyComparisonCard({ companies, theme }) {
           const isLoss = c.profit < 0;
           const barColor = isLoss ? '#ef4444' : c.color;
           const barPct = c.profit !== 0 ? Math.max(4, (Math.abs(c.profit) / maxActivity) * 100) : 0;
+          const RowWrapper = onSelectCompany ? TouchableOpacity : View;
+          const targetCompanyKey = COMPANY_KEY_MAP[c.key];
           return (
-            <View key={c.key} style={{ gap: 4 }}>
+            <RowWrapper
+              key={c.key}
+              onPress={onSelectCompany && targetCompanyKey ? () => onSelectCompany(targetCompanyKey) : undefined}
+              accessibilityRole={onSelectCompany ? 'button' : undefined}
+              style={{ gap: 4, cursor: onSelectCompany ? 'pointer' : undefined }}
+            >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: theme.textPrimary }}>
+                <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: theme.textPrimary, flex: 1 }}>
                   {c.label}
                 </Text>
                 <Text style={{ fontSize: 11, fontWeight: '800', color: isLoss ? '#ef4444' : '#10b981' }}>
@@ -246,10 +244,10 @@ function CompanyComparisonCard({ companies, theme }) {
                   backgroundColor: barColor
                 }} />
               </View>
-              <Text style={{ fontSize: 9.5, color: theme.textMuted }}>
+              <Text style={{ fontSize: 10.5, color: theme.textMuted }}>
                 {`In: ${formatCompactMoney(c.sales)}  ·  Out: ${formatCompactMoney(c.expenses)}`}
               </Text>
-            </View>
+            </RowWrapper>
           );
         })}
       </View>
@@ -282,7 +280,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
         flexBasis: 320,
         flexGrow: 1.2,
         flexShrink: 1,
-        minWidth: 260,
+        minWidth: 220,
         padding: 14,
         borderRadius: 12,
         borderWidth: 1,
@@ -299,7 +297,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
             style={{
               paddingHorizontal: 8,
               paddingVertical: 4,
-              borderRadius: 6,
+              borderRadius: 8,
               backgroundColor: theme.softBg,
               borderWidth: 1,
               borderColor: theme.cardBorder
@@ -332,11 +330,11 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
                     {row.isNet && isLoss ? `-${formatMoney(row.amount)}` : formatMoney(row.amount)}
                   </Text>
                 </View>
-                <View style={{ height: 12, borderRadius: 6, backgroundColor: theme.track, overflow: 'hidden' }}>
+                <View style={{ height: 12, borderRadius: 8, backgroundColor: theme.track, overflow: 'hidden' }}>
                   <View style={{
                     height: '100%',
                     width: `${pct}%`,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: row.color
                   }} />
                 </View>
@@ -376,11 +374,11 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: '#10b981' }} />
+            <View style={{ width: 9, height: 9, borderRadius: 4, backgroundColor: '#10b981' }} />
             <Text style={{ fontSize: 10, fontWeight: '700', color: theme.textPrimary }}>Money In</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: '#ef4444' }} />
+            <View style={{ width: 9, height: 9, borderRadius: 4, backgroundColor: '#ef4444' }} />
             <Text style={{ fontSize: 10, fontWeight: '700', color: theme.textPrimary }}>Money Out</Text>
           </View>
         </View>
@@ -434,14 +432,14 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
                 {/* Money In column */}
                 <View style={{ alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
                   {p.moneyIn > 0 && (
-                    <Text numberOfLines={1} style={{ fontSize: 8, fontWeight: '700', color: '#059669', marginBottom: 2 }}>
+                    <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: '#059669', marginBottom: 2 }}>
                       {formatCompactMoney(p.moneyIn)}
                     </Text>
                   )}
                   <View style={{
                     width: 14,
                     height: inH > 0 ? inH : 3,
-                    borderRadius: 3,
+                    borderRadius: 4,
                     backgroundColor: inH > 0 ? '#10b981' : theme.track
                   }} />
                 </View>
@@ -449,14 +447,14 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
                 {/* Money Out column */}
                 <View style={{ alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
                   {p.moneyOut > 0 && (
-                    <Text numberOfLines={1} style={{ fontSize: 8, fontWeight: '700', color: '#dc2626', marginBottom: 2 }}>
+                    <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: '#dc2626', marginBottom: 2 }}>
                       {formatCompactMoney(p.moneyOut)}
                     </Text>
                   )}
                   <View style={{
                     width: 14,
                     height: outH > 0 ? outH : 3,
-                    borderRadius: 3,
+                    borderRadius: 4,
                     backgroundColor: outH > 0 ? '#ef4444' : theme.track
                   }} />
                 </View>
@@ -465,7 +463,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
               <Text style={{ fontSize: 10, fontWeight: isSelected ? '800' : '600', color: isSelected ? theme.textPrimary : theme.textMuted, marginTop: 6 }}>
                 {p.label}
               </Text>
-              <Text numberOfLines={1} style={{ fontSize: 8.5, fontWeight: '700', color: !hasData ? theme.textMuted : (p.moneyIn - p.moneyOut) < 0 ? '#ef4444' : '#2563eb' }}>
+              <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '700', color: !hasData ? theme.textMuted : (p.moneyIn - p.moneyOut) < 0 ? '#ef4444' : '#2563eb' }}>
                 {hasData ? formatCompactMoney(p.moneyIn - p.moneyOut) : '—'}
               </Text>
             </TouchableOpacity>
@@ -480,17 +478,17 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
             {`${activePoint.label} Summary:`}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: '#ecfdf5' }}>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#ecfdf5' }}>
               <Text style={{ fontSize: 10, fontWeight: '700', color: '#047857' }}>
                 {`In: ${formatMoney(activePoint.moneyIn)}`}
               </Text>
             </View>
-            <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: '#fef2f2' }}>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#fef2f2' }}>
               <Text style={{ fontSize: 10, fontWeight: '700', color: '#b91c1c' }}>
                 {`Out: ${formatMoney(activePoint.moneyOut)}`}
               </Text>
             </View>
-            <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: (activePoint.moneyIn - activePoint.moneyOut) < 0 ? '#fef2f2' : '#eff6ff' }}>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: (activePoint.moneyIn - activePoint.moneyOut) < 0 ? '#fef2f2' : '#eff6ff' }}>
               <Text style={{ fontSize: 10, fontWeight: '800', color: (activePoint.moneyIn - activePoint.moneyOut) < 0 ? '#b91c1c' : '#1d4ed8' }}>
                 {`${(activePoint.moneyIn - activePoint.moneyOut) < 0 ? 'Loss' : 'Profit'}: ${formatMoney(Math.abs(activePoint.moneyIn - activePoint.moneyOut))}`}
               </Text>
@@ -507,6 +505,7 @@ export default React.memo(function StoreFolderSummary({
   scopeLabel = '',
   isLight = true,
   onOpenFolder,
+  onSelectCompany,
   palette
 }) {
   const p = palette || DEFAULT_BRAND.palette;
@@ -635,7 +634,7 @@ export default React.memo(function StoreFolderSummary({
           <View style={{
             width: 32,
             height: 32,
-            borderRadius: 9,
+            borderRadius: 8,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: p.soft,
@@ -688,7 +687,7 @@ export default React.memo(function StoreFolderSummary({
                 value={opt.key}
                 style={{
                   backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                  color: isLight ? '#0f172a' : '#f8fafc'
+                  color: isLight ? '#252525' : '#f8fafc'
                 }}
               >
                 {opt.label}
@@ -725,7 +724,7 @@ export default React.memo(function StoreFolderSummary({
           onSelectMonth={(mKey) => setSelectedMonth(mKey)}
           theme={theme}
         />
-        {isAllBranches && <CompanyComparisonCard companies={companies} theme={theme} />}
+        {isAllBranches && <CompanyComparisonCard companies={companies} theme={theme} onSelectCompany={onSelectCompany} />}
       </View>
     </View>
   );

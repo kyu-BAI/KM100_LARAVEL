@@ -149,7 +149,7 @@ export default function DocumentViewerModal({
                   onPress={() => window.print()}
                   title="Print / Save PDF"
                 >
-                  <Printer size={16} color={isLight ? '#475569' : '#cbd5e1'} />
+                  <Printer size={16} color={isLight ? '#57534e' : '#cbd5e1'} />
                   {!isMobile && <Text style={[styles.btnOutlineText, isLight && { color: '#475569' }]}>Print</Text>}
                 </TouchableOpacity>
 
@@ -180,7 +180,7 @@ export default function DocumentViewerModal({
                   }}
                   title="Export Data"
                 >
-                  <Download size={16} color={isLight ? '#475569' : '#cbd5e1'} />
+                  <Download size={16} color={isLight ? '#57534e' : '#cbd5e1'} />
                   {!isMobile && <Text style={[styles.btnOutlineText, isLight && { color: '#475569' }]}>Export</Text>}
                 </TouchableOpacity>
 
@@ -195,7 +195,7 @@ export default function DocumentViewerModal({
                   {isModalMaximized ? (
                     <Minimize2 size={16} color={p.primary} />
                   ) : (
-                    <Maximize2 size={16} color={isLight ? '#475569' : '#cbd5e1'} />
+                    <Maximize2 size={16} color={isLight ? '#57534e' : '#cbd5e1'} />
                   )}
                   {!isMobile && (
                     <Text style={[styles.btnOutlineText, isLight && { color: isModalMaximized ? p.primary : '#475569' }]}>
@@ -208,7 +208,7 @@ export default function DocumentViewerModal({
                   style={[styles.modalCloseBtn, isLight && styles.modalCloseBtnLight]}
                   onPress={onClose}
                 >
-                  <X size={20} color={isLight ? '#475569' : '#94a3b8'} />
+                  <X size={20} color={isLight ? '#57534e' : '#94a3b8'} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -279,17 +279,17 @@ export default function DocumentViewerModal({
                       </Text>
                     </View>
                   </View>
-                  <View style={[styles.notesBox, { backgroundColor: isLight ? '#ffffff' : '#1e293b', borderColor: isLight ? '#e2e8f0' : '#334155', padding: 14 }]}>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc', marginBottom: 6 }}>
+                  <View style={[styles.notesBox, { backgroundColor: isLight ? '#ffffff' : '#1e293b', borderColor: isLight ? '#e5e2dc' : '#334155', padding: 14 }]}>
+                    <Text style={{ fontSize: 15, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc', marginBottom: 6 }}>
                       {displayTitle}
                     </Text>
-                    <Text style={{ fontSize: 13, color: isLight ? '#475569' : '#94a3b8', marginBottom: 12 }}>
+                    <Text style={{ fontSize: 13, color: isLight ? '#57534e' : '#94a3b8', marginBottom: 12 }}>
                       {viewItem?.description || 'Store consumable supplies and materials inventory item.'}
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                       <View style={{ minWidth: 80 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>ITEM NO.</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }}>
                           {viewItem?.itemNo || viewItem?.previewData?.itemNo || '1'}
                         </Text>
                       </View>
@@ -299,7 +299,7 @@ export default function DocumentViewerModal({
                       </View>
                       <View style={{ minWidth: 130 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>SUPPLIER</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '600', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: isLight ? '#252525' : '#f8fafc' }}>
                           {viewItem?.supplier || viewItem?.previewData?.supplier || (viewItem?.establishment !== viewItem?.entity ? viewItem?.establishment : '') || '-'}
                         </Text>
                       </View>
@@ -311,13 +311,13 @@ export default function DocumentViewerModal({
                       </View>
                       <View style={{ minWidth: 100 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>QTY & UNIT</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }}>
                           {viewItem?.quantity || viewItem?.previewData?.quantity || 1} {viewItem?.unit || viewItem?.previewData?.unitMeasure || 'pcs'}
                         </Text>
                       </View>
                       <View style={{ minWidth: 100 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>UNIT COST</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '600', color: isLight ? '#475569' : '#cbd5e1' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: isLight ? '#57534e' : '#cbd5e1' }}>
                           ₱{parseFloat(viewItem?.unitCost || viewItem?.previewData?.unitCost || ((viewItem?.quantity > 0 && viewItem?.amount > 0) ? (viewItem.amount / viewItem.quantity) : 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </Text>
                       </View>
@@ -329,7 +329,7 @@ export default function DocumentViewerModal({
                       </View>
                       <View style={{ minWidth: 110 }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#94a3b8' }}>DATE</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '600', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: isLight ? '#252525' : '#f8fafc' }}>
                           {viewItem?.receiptDate || viewItem?.previewData?.date || viewItem?.scannedDate || viewItem?.createdAt || '-'}
                         </Text>
                       </View>
@@ -366,7 +366,7 @@ export default function DocumentViewerModal({
                           borderWidth: 1,
                           paddingHorizontal: 10,
                           paddingVertical: 5,
-                          borderRadius: 6,
+                          borderRadius: 8,
                           cursor: 'pointer'
                         }}
                         onPress={() => {
@@ -389,11 +389,11 @@ export default function DocumentViewerModal({
                             alignItems: 'center',
                             gap: 5,
                             backgroundColor: isLight ? '#f5f3ef' : 'rgba(255, 255, 255, 0.08)',
-                            borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)',
+                            borderColor: isLight ? '#d6d2c9' : 'rgba(255, 255, 255, 0.15)',
                             borderWidth: 1,
                             paddingHorizontal: 9,
                             paddingVertical: 5,
-                            borderRadius: 6,
+                            borderRadius: 8,
                             cursor: isSavingUpright ? 'wait' : 'pointer'
                           }}
                           disabled={isSavingUpright}
@@ -437,7 +437,7 @@ export default function DocumentViewerModal({
                           height: isModalMaximized ? 540 : 380,
                           objectFit: 'contain',
                           borderRadius: 8,
-                          backgroundColor: isLight ? '#f8fafc' : '#0c1322',
+                          backgroundColor: isLight ? '#f5f3ef' : '#0c1322',
                           display: 'block'
                         }}
                       />
@@ -446,11 +446,11 @@ export default function DocumentViewerModal({
                         width: '100%',
                         height: isModalMaximized ? 540 : 380,
                         borderRadius: 8,
-                        backgroundColor: isLight ? '#f8fafc' : '#0c1322',
+                        backgroundColor: isLight ? '#f5f3ef' : '#0c1322',
                         alignItems: 'center',
                         justifyContent: 'center'
                       }}>
-                        <Text style={{ fontSize: 13, color: isLight ? '#64748b' : '#94a3b8' }}>
+                        <Text style={{ fontSize: 13, color: isLight ? '#78716c' : '#94a3b8' }}>
                           Loading receipt photo...
                         </Text>
                       </View>
@@ -470,7 +470,7 @@ export default function DocumentViewerModal({
                         backgroundColor: 'rgba(15, 23, 42, 0.88)',
                         paddingHorizontal: 12,
                         paddingVertical: 7,
-                        borderRadius: 6,
+                        borderRadius: 8,
                         borderWidth: 1,
                         borderColor: p.onDark,
                         flexDirection: 'row',
@@ -500,7 +500,7 @@ export default function DocumentViewerModal({
                     marginBottom: 14,
                     borderRadius: 8,
                     borderWidth: 1,
-                    borderColor: isLight ? '#cbd5e1' : '#334155',
+                    borderColor: isLight ? '#d6d2c9' : '#334155',
                     backgroundColor: isLight ? '#ffffff' : '#252525',
                     overflow: 'hidden'
                   }}>
@@ -514,9 +514,9 @@ export default function DocumentViewerModal({
                         justifyContent: 'space-between',
                         paddingVertical: 10,
                         paddingHorizontal: 12,
-                        backgroundColor: isLight ? '#f8fafc' : '#1e293b',
+                        backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
                         borderBottomWidth: isItemsExpanded ? 1 : 0,
-                        borderBottomColor: isLight ? '#e2e8f0' : '#334155'
+                        borderBottomColor: isLight ? '#e5e2dc' : '#334155'
                       }}
                       accessibilityRole="button"
                       accessibilityLabel="Toggle listed items breakdown"
@@ -531,7 +531,7 @@ export default function DocumentViewerModal({
                           backgroundColor: isLight ? p.soft : `rgba(${p.rgb}, 0.15)`,
                           paddingHorizontal: 7,
                           paddingVertical: 2,
-                          borderRadius: 10,
+                          borderRadius: 8,
                           borderWidth: 1,
                           borderColor: isLight ? p.softBorder : `rgba(${p.rgb}, 0.3)`
                         }}>
@@ -541,13 +541,13 @@ export default function DocumentViewerModal({
                         </View>
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8' }}>
+                        <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8' }}>
                           {isItemsExpanded ? 'Hide' : 'Show'}
                         </Text>
                         {isItemsExpanded ? (
-                          <ChevronUp size={16} color={isLight ? '#64748b' : '#94a3b8'} />
+                          <ChevronUp size={16} color={isLight ? '#78716c' : '#94a3b8'} />
                         ) : (
-                          <ChevronDown size={16} color={isLight ? '#64748b' : '#94a3b8'} />
+                          <ChevronDown size={16} color={isLight ? '#78716c' : '#94a3b8'} />
                         )}
                       </View>
                     </TouchableOpacity>
@@ -566,10 +566,10 @@ export default function DocumentViewerModal({
                               borderRadius: 4,
                               marginBottom: 4
                             }}>
-                              <Text style={{ width: 65, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>QTY & UNIT</Text>
-                              <Text style={{ flex: 2.2, minWidth: 120, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>ARTICLE / ITEM</Text>
-                              <Text style={{ width: 75, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8', textAlign: 'right' }}>UNIT PRICE</Text>
-                              <Text style={{ width: 85, fontSize: 10, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8', textAlign: 'right' }}>AMOUNT</Text>
+                              <Text style={{ width: 65, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>QTY & UNIT</Text>
+                              <Text style={{ flex: 2.2, minWidth: 120, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>ARTICLE / ITEM</Text>
+                              <Text style={{ width: 75, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8', textAlign: 'right' }}>UNIT PRICE</Text>
+                              <Text style={{ width: 85, fontSize: 10, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8', textAlign: 'right' }}>AMOUNT</Text>
                             </View>
 
                             {/* Rows */}
@@ -581,7 +581,7 @@ export default function DocumentViewerModal({
                                   alignItems: 'center',
                                   paddingVertical: 6,
                                   paddingHorizontal: 8,
-                                  backgroundColor: idx % 2 === 1 ? (isLight ? '#f8fafc' : 'rgba(30, 41, 59, 0.4)') : 'transparent',
+                                  backgroundColor: idx % 2 === 1 ? (isLight ? '#f5f3ef' : 'rgba(30, 41, 59, 0.4)') : 'transparent',
                                   borderBottomWidth: 1,
                                   borderBottomColor: isLight ? '#f5f3ef' : '#1e293b'
                                 }}
@@ -592,7 +592,7 @@ export default function DocumentViewerModal({
                                 <Text style={{ flex: 2.2, minWidth: 120, fontSize: 11, color: isLight ? '#252525' : '#f8fafc', fontWeight: '600' }} numberOfLines={1}>
                                   {item.name}
                                 </Text>
-                                <Text style={{ width: 75, fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', textAlign: 'right' }}>
+                                <Text style={{ width: 75, fontSize: 11, color: isLight ? '#78716c' : '#94a3b8', textAlign: 'right' }}>
                                   {item.unitPrice > 0 ? `₱${parseFloat(item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '-'}
                                 </Text>
                                 <Text style={{ width: 85, fontSize: 11, color: p.primary, fontWeight: '700', textAlign: 'right' }}>
@@ -610,9 +610,9 @@ export default function DocumentViewerModal({
                               paddingHorizontal: 8,
                               marginTop: 4,
                               borderTopWidth: 1.5,
-                              borderTopColor: isLight ? '#cbd5e1' : '#334155'
+                              borderTopColor: isLight ? '#d6d2c9' : '#334155'
                             }}>
-                              <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#475569' : '#94a3b8' }}>
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>
                                 Total ({lineItems.length} items):
                               </Text>
                               <Text style={{ fontSize: 12, fontWeight: '800', color: isLight ? '#059669' : '#34d399' }}>
@@ -724,7 +724,7 @@ export default function DocumentViewerModal({
                     onPress={handleZoomOut}
                     style={{
                       padding: 8,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: 'rgba(255, 255, 255, 0.08)',
                       borderWidth: 1,
                       borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -739,7 +739,7 @@ export default function DocumentViewerModal({
                   <View style={{
                     paddingHorizontal: 10,
                     paddingVertical: 6,
-                    borderRadius: 6,
+                    borderRadius: 8,
                     backgroundColor: `rgba(${p.rgb}, 0.12)`,
                     borderWidth: 1,
                     borderColor: `rgba(${p.rgb}, 0.25)`,
@@ -756,7 +756,7 @@ export default function DocumentViewerModal({
                     onPress={handleZoomIn}
                     style={{
                       padding: 8,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: 'rgba(255, 255, 255, 0.08)',
                       borderWidth: 1,
                       borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -772,7 +772,7 @@ export default function DocumentViewerModal({
                     onPress={handleRotate}
                     style={{
                       padding: 8,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: 'rgba(255, 255, 255, 0.08)',
                       borderWidth: 1,
                       borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -804,7 +804,7 @@ export default function DocumentViewerModal({
                         gap: 5,
                         paddingHorizontal: 10,
                         paddingVertical: 7,
-                        borderRadius: 6,
+                        borderRadius: 8,
                         backgroundColor: 'rgba(52, 211, 153, 0.2)',
                         borderWidth: 1,
                         borderColor: 'rgba(52, 211, 153, 0.45)',
@@ -824,7 +824,7 @@ export default function DocumentViewerModal({
                     onPress={handleResetZoom}
                     style={{
                       padding: 8,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: 'rgba(255, 255, 255, 0.08)',
                       borderWidth: 1,
                       borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -840,7 +840,7 @@ export default function DocumentViewerModal({
                     onPress={handleDownloadImage}
                     style={{
                       padding: 8,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: 'rgba(52, 211, 153, 0.15)',
                       borderWidth: 1,
                       borderColor: 'rgba(52, 211, 153, 0.3)',
@@ -856,7 +856,7 @@ export default function DocumentViewerModal({
                     onPress={() => setIsImageMaximized(false)}
                     style={{
                       padding: 8,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: 'rgba(239, 68, 68, 0.2)',
                       borderWidth: 1,
                       borderColor: 'rgba(239, 68, 68, 0.4)',
@@ -897,7 +897,7 @@ export default function DocumentViewerModal({
                       maxWidth: zoomLevel <= 1 ? (isMobile ? '95vw' : '88vw') : 'none',
                       maxHeight: zoomLevel <= 1 ? (isMobile ? '76vh' : '82vh') : 'none',
                       objectFit: 'contain',
-                      borderRadius: 6,
+                      borderRadius: 8,
                       boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)',
                       imageRendering: 'auto'
                     }}

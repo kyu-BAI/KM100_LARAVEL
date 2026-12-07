@@ -11,7 +11,7 @@ import { RECEIPT_TYPES } from './constants/receiptTypes';
 import { EMPLOYEE_ROLES, EMPLOYEE_DEPARTMENTS } from './constants/employeeConfig';
 import { SHORT_MONTHS as months } from './constants/calendar';
 import { createStyles } from './styles/themeStyles';
-import { getBrandForUser } from './constants/branding';
+import { getBrandForContext } from './constants/branding';
 
 const AddDocumentModal = lazy(() => import('./components/documents/AddDocumentModal'));
 const ConsumablesTableView = lazy(() => import('./components/documents/ConsumablesTableView'));
@@ -356,12 +356,6 @@ export default function App() {
       return null;
     }
   });
-  // Establishment branding: the signed-in account's branch drives the logo and
-  // the accent palette used by every style below. Admins span all branches and
-  // keep the corporate KM100 identity.
-  const brand = useMemo(() => getBrandForUser(currentUser), [currentUser]);
-  const styles = useMemo(() => createStyles(true, brand.palette), [brand]);
-
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -488,6 +482,56 @@ export default function App() {
 
   // Current active main view / page: 'inventory' | 'admin'
   const [currentPage, setCurrentPage] = useState('inventory');
+
+  // Admin Company Switcher: 'all' | 'petc' | 'knoahMari' | 'redGoose' | 'stc'
+  const [adminCompany, setAdminCompany] = useState('all');
+
+  const handleSelectAdminCompany = (companyKey) => {
+    setAdminCompany(companyKey);
+    if (companyKey === 'all') {
+      setActiveNav({
+        type: 'all',
+        year: null,
+        month: null,
+        subCategory: null,
+        label: 'All Inventory Files'
+      });
+      return;
+    }
+
+    const companyDefaults = {
+      petc: {
+        node: 'est-petc',
+        nav: { type: 'sales', year: null, month: null, subCategory: 'sales-2026-petc', label: 'PETC > Sales 2026' }
+      },
+      knoahMari: {
+        node: 'est-knoah',
+        nav: { type: 'sales', year: null, month: null, subCategory: 'knoah-mari-sales-2026', label: 'Knoah Mari > Sales 2026' }
+      },
+      redGoose: {
+        node: 'est-redgoose',
+        nav: { type: 'sales', year: null, month: null, subCategory: 'red-goose-sales-2026', label: 'Red Goose > Sales 2026' }
+      },
+      stc: {
+        node: 'est-stc',
+        nav: { type: 'expenses', year: null, month: null, subCategory: 'stc-2026', label: 'STC > Expenses 2026' }
+      }
+    };
+
+    const target = companyDefaults[companyKey];
+    if (target) {
+      setExpandedNodes(prev => ({ ...prev, [target.node]: true }));
+      setActiveNav(target.nav);
+    }
+  };
+
+  // Dynamic establishment branding: branch employees keep their assigned branch;
+  // admins switch companies via the Company Switcher (defaulting to All Companies).
+  const brand = useMemo(
+    () => getBrandForContext(currentUser, activeNav, currentPage, adminCompany),
+    [currentUser, activeNav, currentPage, adminCompany]
+  );
+  const styles = useMemo(() => createStyles(true, brand.palette), [brand]);
 
   // Route & Portal state: 'admin' | 'employee'
   const [authPortal, setAuthPortal] = useState(() => {
@@ -686,8 +730,8 @@ export default function App() {
     }
   };
 
-  const handleDeleteEmployee = async (id, name) => {
-    if (window.confirm(`Are you sure you want to deactivate and remove employee account for "${name}"?`)) {
+  const handleDeleteEmployee = async (id, name, skipConfirm = false) => {
+    if (skipConfirm || window.confirm(`Are you sure you want to deactivate and remove employee account for "${name}"?`)) {
       if (isLaravelDriver()) {
         try {
           await backend.deleteEmployee(id);
@@ -702,6 +746,48 @@ export default function App() {
       } catch { }
       showNotice(`Employee account for "${name}" removed.`);
     }
+  };
+
+  const handleUpdateEmployee = async (id, updates) => {
+    const res = await backend.updateEmployee(id, updates);
+    if (res.error) {
+      const errMsg = typeof res.error === 'string'
+        ? res.error
+        : (res.error.data?.message || res.error.message || 'Failed to update employee account.');
+      throw new Error(errMsg);
+    }
+    const updated = employees.map(e => {
+      if (e.id !== id) return e;
+      return {
+        ...e,
+        fullName: updates.name ?? e.fullName,
+        email: updates.email ?? e.email,
+        department: updates.department ?? e.department,
+        assignedBranch: updates.branch ?? e.assignedBranch,
+        status: updates.is_active === false ? 'Inactive' : 'Active',
+      };
+    });
+    setEmployees(updated);
+    try {
+      localStorage.setItem('petc_employee_accounts', JSON.stringify(updated));
+    } catch { }
+    showNotice(`Updated account for ${updates.name || 'staff member'}.`);
+  };
+
+  const fetchSystemDiagnostics = async () => {
+    const [healthRes, geminiRes, statsRes] = await Promise.all([
+      backend.getHealth(),
+      backend.getGeminiHealth(),
+      backend.getSystemStats(),
+    ]);
+    return {
+      health: healthRes.data,
+      healthError: healthRes.error ? (healthRes.error.message || 'Unreachable') : null,
+      gemini: geminiRes.data,
+      geminiError: geminiRes.error ? (geminiRes.error.message || 'Unreachable') : null,
+      stats: statsRes.data,
+      statsError: statsRes.error ? (statsRes.error.message || 'Unavailable') : null,
+    };
   };
 
   const ALL_RECEIPT_TABLES = [
@@ -1042,11 +1128,6 @@ export default function App() {
   // Filter items strictly based on the left sidebar navigation and employee branch scope
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const filteredItems = useMemo(() => {
-    // If viewing All Inventory Files and the user has toggled off displaying all files
-    if (activeNav.type === 'all' && !showAllFiles) {
-      return [];
-    }
-
     return items.filter(item => {
       // 0. STRICT EMPLOYEE STORE & DEPARTMENT ACCESS RESTRICTION
       if (isKnoahEmployee) {
@@ -2681,7 +2762,10 @@ export default function App() {
               onBackToInventory={() => setCurrentPage('inventory')}
               employees={employees}
               handleCreateEmployee={handleCreateEmployee}
+              handleUpdateEmployee={handleUpdateEmployee}
               handleDeleteEmployee={handleDeleteEmployee}
+              fetchSystemDiagnostics={fetchSystemDiagnostics}
+              onRefreshData={() => fetchData(true)}
               empFullName={empFullName}
               setEmpFullName={setEmpFullName}
               empEmail={empEmail}
@@ -2732,6 +2816,8 @@ export default function App() {
             isLight={isLight}
             styles={styles}
             brand={brand}
+            adminCompany={adminCompany}
+            onSelectAdminCompany={handleSelectAdminCompany}
           />
 
           {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}
@@ -2762,6 +2848,8 @@ export default function App() {
               isLight={isLight}
               styles={styles}
               brand={brand}
+              adminCompany={adminCompany}
+              onSelectAdminCompany={handleSelectAdminCompany}
             />
 
             {/* MAIN VIEWING AREA */}
@@ -2779,11 +2867,9 @@ export default function App() {
                   marginTop: 12,
                   paddingHorizontal: 14,
                   paddingVertical: 13,
-                  borderRadius: 10,
+                  borderRadius: 8,
                   borderWidth: 1,
-                  borderLeftWidth: 4,
                   borderColor: '#fcd34d',
-                  borderLeftColor: '#f59e0b',
                   backgroundColor: '#fffbeb',
                   gap: 10
                 }}
@@ -2862,7 +2948,7 @@ export default function App() {
                       gap: 6,
                       paddingHorizontal: 11,
                       paddingVertical: 7,
-                      borderRadius: 6,
+                      borderRadius: 8,
                       backgroundColor: backendCheck.state === 'checking' ? '#f59e0b' : brand.palette.primary
                     }}
                     onPress={handleRetryConnection}
@@ -2883,26 +2969,30 @@ export default function App() {
             <View style={[styles.controlBar, isMobile && styles.controlBarMobile, isLight && styles.controlBarLight]}>
               <View style={[styles.controlBarLeft, isMobile && { width: '100%', justifyContent: 'space-between', gap: 8 }]}>
                 <View style={[styles.breadcrumbs, { flex: 1, minWidth: 0 }]}>
-                  <Text style={[styles.breadcrumbItem, isLight && styles.breadcrumbItemLight]}>Records</Text>
-                  <ChevronRight size={14} color={isLight ? '#94a3b8' : '#64748b'} />
-                  <Text style={[styles.breadcrumbActive, isLight && styles.breadcrumbActiveLight]} numberOfLines={1}>{activeNav.label}</Text>
-                </View>
-
-                {(activeNav.type !== 'all' || activeNav.year || activeNav.subCategory || searchQuery) && (
                   <TouchableOpacity
-                    style={[styles.clearFilterBtn, isLight && styles.clearFilterBtnLight]}
+                    disabled={activeNav.type === 'all' && !searchQuery}
                     onPress={() => {
-                      setActiveNav({ type: 'all', year: null, month: null, subCategory: null, label: 'All Inventory Files' });
+                      if (isAdmin) {
+                        handleSelectAdminCompany('all');
+                      } else {
+                        setActiveNav({ type: 'all', year: null, month: null, subCategory: null, label: 'All Inventory Files' });
+                      }
                       setSearchQuery('');
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel="Reset active category filter and search"
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel="Return to All Inventory Files"
                   >
-                    <X size={12} color={isLight ? '#ef4444' : '#f87171'} />
-                    <Text style={[styles.clearFilterBtnText, isLight && styles.clearFilterBtnTextLight]}>Reset</Text>
+                    <Text style={[
+                      styles.breadcrumbItem,
+                      isLight && styles.breadcrumbItemLight,
+                      (activeNav.type !== 'all' || searchQuery) && { textDecorationLine: 'underline' }
+                    ]}>
+                      Records
+                    </Text>
                   </TouchableOpacity>
-                )}
+                  <ChevronRight size={14} color={isLight ? '#94a3b8' : '#64748b'} />
+                  <Text style={[styles.breadcrumbActive, isLight && styles.breadcrumbActiveLight]} numberOfLines={1}>{activeNav.label}</Text>
+                </View>
               </View>
 
               <View style={[styles.controlBarRight, isMobile && { width: '100%', flexDirection: 'column', gap: 8, alignItems: 'stretch' }]}>
@@ -2988,22 +3078,6 @@ export default function App() {
                 palette={brand.palette}
               />
             ) : filteredItems.length === 0 ? (
-              activeNav.type === 'all' && !showAllFiles ? (
-                <View style={styles.emptyContainer}>
-                  <EyeOff size={48} color="#64748b" />
-                  <Text style={styles.emptyTitle}>All Files Display is Hidden</Text>
-                  <Text style={styles.emptySubtitle}>
-                    You have toggled off displaying all {items.length} files. You can turn it back on anytime using the toggle button, or select a specific category folder from the sidebar.
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.btnToggleEmptyOn}
-                    onPress={handleToggleShowAll}
-                  >
-                    <Eye size={15} color="#252525" />
-                    <Text style={styles.btnToggleEmptyOnText}>Show All Files ({items.length})</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
                 <View style={styles.emptyContainer}>
                   {isAnyConsumables ? (
                     <Package size={44} color={brand.palette.primary} />
@@ -3067,7 +3141,6 @@ export default function App() {
                     </TouchableOpacity>
                   </View>
                 </View>
-              )
             ) : isAnyConsumables ? (
               <ConsumablesTableView
                 filteredItems={filteredItems}
@@ -3102,6 +3175,7 @@ export default function App() {
                   ? (currentUser?.assignedBranch || currentUser?.department || '')
                   : 'All branches'}
                 onOpenSummaryFolder={openStoreSummaryFolder}
+                onSelectCompany={isAdmin ? handleSelectAdminCompany : undefined}
               />
             ) : (
               <DocumentTableView
@@ -3123,6 +3197,7 @@ export default function App() {
                   ? (currentUser?.assignedBranch || currentUser?.department || '')
                   : 'All branches'}
                 onOpenSummaryFolder={openStoreSummaryFolder}
+                onSelectCompany={isAdmin ? handleSelectAdminCompany : undefined}
               />
             )}
           </View>

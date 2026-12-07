@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import {
-  TrendingUp,
-  DollarSign,
-  FileSpreadsheet,
-  Plus
-} from 'lucide-react';
+import { Plus } from 'lucide-react';
 import SalesCharts from './SalesCharts';
 import ComputedIncomeView from './ComputedIncomeView';
 import DailyEntryModal from './DailyEntryModal';
@@ -248,105 +243,53 @@ export default React.memo(function SalesIncomeCalendarView({
             padding: 16,
             borderRadius: 12,
             borderWidth: 1,
-            borderColor: isLight ? '#cbd5e1' : '#334155',
+            borderColor: isLight ? '#d6d2c9' : '#334155',
             backgroundColor: isLight ? '#ffffff' : '#1e293b'
           }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{
-                width: 42,
-                height: 42,
-                borderRadius: 10,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: isSales
-                  ? (isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)')
-                  : (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.15)'),
-                borderWidth: 1,
-                borderColor: isSales
-                  ? (isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)')
-                  : (isLight ? '#bfdbfe' : 'rgba(59, 130, 246, 0.3)')
-              }}>
-                {isSales ? <TrendingUp size={20} color={accentColor} /> : <DollarSign size={20} color={accentColor} />}
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: isLight ? '#0f172a' : '#f8fafc' }}>
-                  {isSales ? 'Daily Sales Entry' : 'Income · Auto-calculated'}
-                </Text>
-                <Text style={{ fontSize: 12.5, color: isLight ? '#64748b' : '#94a3b8' }}>
-                  {isSales
-                    ? 'Click Add Daily Sales to open the entry form for any date'
-                    : `Sales minus expenses${scopeLabel ? ` for ${scopeLabel}` : ''} — derived automatically from recorded sales and expense documents.`}
-                </Text>
-              </View>
+            <View style={{ flex: 1, minWidth: 200 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }}>
+                {isSales ? 'Daily Sales' : 'Income'}
+              </Text>
+              <Text style={{ fontSize: 12.5, color: isLight ? '#57534e' : '#94a3b8', marginTop: 2 }}>
+                {isSales
+                  ? `${filteredItems.length} recorded ${filteredItems.length === 1 ? 'day' : 'days'} · ₱${totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} total`
+                  : `Sales minus expenses${scopeLabel ? ` for ${scopeLabel}` : ''}`}
+              </Text>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               {isSales ? (
-                <>
-                  <TouchableOpacity
-                    onPress={openEntryModal}
-                    accessibilityRole="button"
-                    accessibilityLabel="Add daily sales entry"
-                    title="Add a daily sales entry"
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 7,
-                      paddingHorizontal: 14,
-                      paddingVertical: 9,
-                      borderRadius: 8,
-                      backgroundColor: accentColor,
-                      borderWidth: 1,
-                      borderColor: accentColor
-                    }}
-                  >
-                    <Plus size={15} color="#ffffff" />
-                    <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>
-                      Add Daily Sales
-                    </Text>
-                  </TouchableOpacity>
-                  <View style={{
+                <TouchableOpacity
+                  onPress={openEntryModal}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add daily sales entry"
+                  title="Add a daily sales entry"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
                     paddingHorizontal: 14,
-                    paddingVertical: 8,
+                    paddingVertical: 9,
                     borderRadius: 8,
-                    backgroundColor: isLight ? '#f8fafc' : '#0f172a',
-                    borderWidth: 1,
-                    borderColor: isLight ? '#cbd5e1' : '#334155'
-                  }}>
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: isLight ? '#64748b' : '#94a3b8', letterSpacing: 0.4 }}>
-                      TOTAL SALES ({filteredItems.length} {filteredItems.length === 1 ? 'DAY' : 'DAYS'})
-                    </Text>
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: accentColor }}>
-                      ₱{totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </Text>
-                  </View>
-
-                  {onExportExcel && (
-                    <TouchableOpacity
-                      onPress={onExportExcel}
-                      style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight]}
-                    >
-                      <FileSpreadsheet size={14} color={isLight ? '#059669' : '#34d399'} />
-                      <Text style={[styles.exportExcelBtnText, isLight && styles.exportExcelBtnTextLight]}>
-                        Export Excel
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </>
+                    backgroundColor: palette?.primary || accentColor
+                  }}
+                >
+                  <Plus size={15} color="#ffffff" />
+                  <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>
+                    Add Daily Sales
+                  </Text>
+                </TouchableOpacity>
               ) : (
                 <View style={{
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
                   borderRadius: 8,
-                  backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.12)',
+                  backgroundColor: isLight ? '#f5f3ef' : '#0f172a',
                   borderWidth: 1,
-                  borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.3)'
+                  borderColor: isLight ? '#e5e2dc' : '#334155'
                 }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: isLight ? '#047857' : '#34d399', letterSpacing: 0.4 }}>
-                    AUTO-COMPUTED
-                  </Text>
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#10b981' }}>
-                    SALES − EXPENSES
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>
+                    Sales − Expenses
                   </Text>
                 </View>
               )}

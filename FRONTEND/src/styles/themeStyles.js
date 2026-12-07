@@ -2,6 +2,44 @@ import { StyleSheet } from 'react-native';
 import { DEFAULT_BRAND } from '../constants/branding';
 
 /**
+ * 5-Token Border Radius System (Impeccable + UI/UX Pro Max)
+ * xs (4): chart bars, progress tracks, tiny tags
+ * sm (8): buttons, inputs, dropdowns, sidebar rows, icon buttons
+ * md (12): KPI cards, chart cards, table containers, alert banners
+ * lg (16): modals, auth card, large drawers
+ * pill (9999): status badges, avatars, toggle switches
+ */
+export const RADIUS = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  pill: 9999
+};
+
+export const SURFACES = {
+  canvas: '#f5f3ef',
+  card: '#ffffff',
+  subtle: '#f5f3ef',
+  border: '#e5e2dc',
+  borderStrong: '#d6d2c9',
+  textPrimary: '#252525',
+  textSecondary: '#57534e',
+  textMuted: '#57534e',
+  success: '#10b981',
+  danger: '#ef4444',
+  warning: '#f59e0b'
+};
+
+export const ELEVATION = {
+  sm: '0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04)',
+  md: '0 4px 8px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.04)',
+  lg: '0 10px 18px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04)',
+  xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04)',
+  modal: '0 25px 50px -12px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06)'
+};
+
+/**
  * Builds the shared style sheet.
  *
  * `palette` is the signed-in establishment's brand palette (see
@@ -133,7 +171,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       boxShadow: elev.md
     },
     adminLargeAvatarInitials: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 22,
       fontWeight: '800'
     },
@@ -219,7 +257,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     empIconBadge: {
       width: 36,
       height: 36,
-      borderRadius: 18,
+      borderRadius: 9999,
       alignItems: 'center',
       justifyContent: 'center'
     },
@@ -279,7 +317,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     empRoleChip: {
       paddingHorizontal: 11,
       paddingVertical: 6,
-      borderRadius: 7,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155',
@@ -302,7 +340,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       color: '#475569'
     },
     empRoleChipTextActive: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontWeight: '700'
     },
     btnCreateEmployee: {
@@ -318,7 +356,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       boxShadow: elev.sm
     },
     btnCreateEmployeeText: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 13,
       fontWeight: '700'
     },
@@ -361,7 +399,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       justifyContent: 'center'
     },
     empAvatarInitials: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 14,
       fontWeight: '700'
     },
@@ -384,7 +422,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       alignSelf: 'flex-start',
       paddingHorizontal: 8,
       paddingVertical: 3,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.12)`,
       borderWidth: 1,
       borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.3)`
@@ -403,7 +441,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     empDeleteBtn: {
       padding: 7,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.1)',
       borderWidth: 1,
       borderColor: isLight ? '#fca5a5' : 'rgba(239, 68, 68, 0.25)',
@@ -473,7 +511,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: `${p.primary}`,
       paddingHorizontal: 8,
       paddingVertical: 4,
-      borderRadius: 6
+      borderRadius: 8
     },
     brandBadgeText: {
       color: '#ffffff',
@@ -546,7 +584,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       transition: 'transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease, filter 0.15s ease'
     },
     heroScanBtnText: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 13,
       fontWeight: '700'
     },
@@ -590,7 +628,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       gap: 5,
       paddingHorizontal: 9,
       paddingVertical: 6,
-      borderRadius: 20,
+      borderRadius: 9999,
       backgroundColor: isLight ? '#ecfdf5' : 'rgba(52, 211, 153, 0.12)',
       borderWidth: 1,
       borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.25)'
@@ -616,7 +654,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     headerUserAvatar: {
       width: 28,
       height: 28,
-      borderRadius: 14,
+      borderRadius: 12,
       backgroundColor: isLight ? `${p.primary}` : `${p.primary}`,
       alignItems: 'center',
       justifyContent: 'center'
@@ -625,13 +663,13 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: `${p.primary}`
     },
     headerUserInitial: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 12,
       fontWeight: '700'
     },
     headerLogoutBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.1)',
       borderWidth: 1,
       borderColor: isLight ? '#fca5a5' : 'rgba(239, 68, 68, 0.25)'
@@ -672,7 +710,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       flexBasis: '47%',
       flexGrow: 1,
       padding: 10,
-      borderRadius: 10
+      borderRadius: 8
     },
     statCardLight: {
       backgroundColor: '#ffffff',
@@ -704,7 +742,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     statIconBadge: {
       width: 28,
       height: 28,
-      borderRadius: 6,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center'
     },
@@ -746,7 +784,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       gap: 7,
       paddingHorizontal: 14,
       paddingVertical: 8,
-      borderRadius: 10,
+      borderRadius: 8,
       backgroundColor: isLight ? '#ffffff' : '#252525',
       borderWidth: 1,
       borderColor: isLight ? '#e5e2dc' : '#1e293b',
@@ -784,7 +822,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       paddingHorizontal: 6,
       paddingVertical: 2,
-      borderRadius: 10
+      borderRadius: 8
     },
     categoryTabBadgeLight: {
       backgroundColor: '#f5f3ef'
@@ -831,7 +869,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     subFilterChip: {
       paddingHorizontal: 11,
       paddingVertical: 5,
-      borderRadius: 20,
+      borderRadius: 9999,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155',
@@ -858,7 +896,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       color: '#334155'
     },
     subFilterChipTextActive: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontWeight: '700'
     },
     // Clear Filter Action
@@ -869,7 +907,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)',
       paddingHorizontal: 8,
       paddingVertical: 4,
-      borderRadius: 6,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.25)',
       marginLeft: 6
@@ -1009,7 +1047,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     sidebarCollapseBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       cursor: 'pointer',
       alignItems: 'center',
@@ -1039,7 +1077,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       alignItems: 'center',
       paddingVertical: 8,
       paddingHorizontal: 10,
-      borderRadius: 6,
+      borderRadius: 8,
       gap: 8
     },
     treeItemActive: {
@@ -1073,7 +1111,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       alignItems: 'center',
       paddingVertical: 6,
       paddingHorizontal: 8,
-      borderRadius: 6,
+      borderRadius: 8,
       gap: 6
     },
     treeSubText: {
@@ -1106,7 +1144,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       color: isLight ? '#475569' : '#94a3b8'
     },
     monthMiniPillTextActive: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontWeight: '700'
     },
     // Main Content Area
@@ -1132,7 +1170,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     burgerToggleBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155',
@@ -1271,7 +1309,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     sidebarToggleSwitch: {
       width: 32,
       height: 18,
-      borderRadius: 9,
+      borderRadius: 8,
       backgroundColor: isLight ? '#e5e2dc' : '#1e293b',
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155',
@@ -1286,7 +1324,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     sidebarToggleThumb: {
       width: 12,
       height: 12,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#94a3b8' : '#64748b'
     },
     sidebarToggleThumbActive: {
@@ -1331,9 +1369,12 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#e5e2dc' : '#0c1322',
       paddingVertical: 10,
       paddingHorizontal: 12,
-      borderRadius: 6,
+      borderRadius: 8,
       marginBottom: 4,
-      borderBottomColor: isLight ? '#d8d4cb' : '#1e293b'
+      borderBottomColor: isLight ? '#d8d4cb' : '#1e293b',
+      position: 'sticky',
+      top: 0,
+      zIndex: 10
     },
     th: {
       fontSize: 11,
@@ -1353,11 +1394,12 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       transition: 'background-color 0.15s ease, transform 0.15s ease'
     },
     tableRowAlt: {
-      backgroundColor: isLight ? '#f8fafc' : '#131d31'
+      backgroundColor: isLight ? '#faf9f6' : '#131d31'
     },
     td: {
       fontSize: 12,
-      color: isLight ? '#1e293b' : '#d8d4cb'
+      color: isLight ? '#252525' : '#d8d4cb',
+      fontVariant: ['tabular-nums']
     },
     btnTableAction: {
       padding: 6,
@@ -1536,7 +1578,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     viewerBadge: {
       width: 48,
       height: 48,
-      borderRadius: 10,
+      borderRadius: 8,
       backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.1)`,
       justifyContent: 'center',
       alignItems: 'center',
@@ -1561,7 +1603,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     modalCloseBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b'
     },
     viewerBody: {
@@ -1633,7 +1675,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#ecfdf5' : 'rgba(52, 211, 153, 0.1)',
       paddingHorizontal: 8,
       paddingVertical: 2,
-      borderRadius: 6,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.3)'
     },
@@ -1675,7 +1717,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     previewSummaryBox: {
       backgroundColor: isLight ? '#f8fafc' : '#0c1322',
       padding: 12,
-      borderRadius: 6,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: isLight ? '#e5e2dc' : '#1e293b',
       marginTop: 10
@@ -1711,7 +1753,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       maxWidth: 680,
       maxHeight: '90%',
       backgroundColor: isLight ? '#ffffff' : '#252525',
-      borderRadius: 14,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#1e293b',
       flexDirection: 'column',
@@ -1730,7 +1772,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     backModalBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       borderWidth: isLight ? 1 : 0,
       borderColor: isLight ? '#d8d4cb' : 'transparent',
@@ -1780,7 +1822,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       flexDirection: 'column',
       alignItems: 'stretch',
       backgroundColor: isLight ? '#ffffff' : '#0c1322',
-      borderRadius: 14,
+      borderRadius: 12,
       padding: 20,
       borderWidth: 1,
       borderColor: isLight ? '#e5e2dc' : '#1e293b',
@@ -1806,7 +1848,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     optionIconBox: {
       width: 46,
       height: 46,
-      borderRadius: 10,
+      borderRadius: 8,
       backgroundColor: `rgba(${p.rgb}, 0.1)`,
       borderWidth: 1,
       borderColor: `rgba(${p.rgb}, 0.35)`,
@@ -1869,7 +1911,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     dropzoneIconBox: {
       width: 64,
       height: 64,
-      borderRadius: 14,
+      borderRadius: 12,
       backgroundColor: `rgba(${p.rgb}, 0.1)`,
       justifyContent: 'center',
       alignItems: 'center'
@@ -1900,7 +1942,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     selectedFileContainer: {
       backgroundColor: isLight ? '#f8fafc' : '#0c1322',
-      borderRadius: 10,
+      borderRadius: 8,
       padding: 16,
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#1e293b'
@@ -1932,7 +1974,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     removeFileBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: 'rgba(239, 68, 68, 0.1)'
     },
     insertMetaBox: {
@@ -2002,7 +2044,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       paddingHorizontal: 8,
       paddingVertical: 2,
-      borderRadius: 6,
+      borderRadius: 8,
       alignSelf: 'flex-start'
     },
     receiptEntityBadgeText: {
@@ -2012,7 +2054,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     scanMetaInputsCard: {
       backgroundColor: isLight ? '#f8fafc' : '#0c1322',
-      borderRadius: 10,
+      borderRadius: 8,
       padding: 14,
       borderWidth: 1,
       borderColor: isLight ? '#e5e2dc' : '#1e293b',
@@ -2032,7 +2074,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     scanOptionBtn: {
       flex: 1,
       backgroundColor: isLight ? '#ffffff' : '#0c1322',
-      borderRadius: 10,
+      borderRadius: 8,
       padding: 20,
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#1e293b',
@@ -2156,7 +2198,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: `${p.primary}`,
       paddingHorizontal: 16,
       paddingVertical: 10,
-      borderRadius: 22,
+      borderRadius: 9999,
       boxShadow: elev.md
     },
     btnCaptureShutterText: {
@@ -2171,7 +2213,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       paddingHorizontal: 12,
       paddingVertical: 9,
-      borderRadius: 20,
+      borderRadius: 9999,
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155'
     },
@@ -2184,7 +2226,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       paddingHorizontal: 14,
       paddingVertical: 9,
-      borderRadius: 20,
+      borderRadius: 9999,
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155'
     },
@@ -2194,7 +2236,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     scanSavingCard: {
       backgroundColor: isLight ? '#ffffff' : '#131d31',
-      borderRadius: 10,
+      borderRadius: 8,
       padding: 30,
       alignItems: 'center',
       justifyContent: 'center',
@@ -2240,14 +2282,14 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       maxWidth: 320,
       height: 6,
       backgroundColor: isLight ? '#e5e2dc' : '#1e293b',
-      borderRadius: 3,
+      borderRadius: 4,
       overflow: 'hidden',
       marginTop: 6
     },
     ocrProgressBarFill: {
       height: '100%',
       backgroundColor: `${p.primary}`,
-      borderRadius: 3,
+      borderRadius: 4,
       transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
     },
     ocrErrorCard: {
@@ -2267,7 +2309,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     ocrErrorIconBox: {
       width: 44,
       height: 44,
-      borderRadius: 10,
+      borderRadius: 8,
       backgroundColor: 'rgba(239, 68, 68, 0.15)',
       alignItems: 'center',
       justifyContent: 'center',
@@ -2334,7 +2376,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     ocrThumb: {
       width: 60,
       height: 75,
-      borderRadius: 6,
+      borderRadius: 8,
       objectFit: 'cover'
     },
     ocrFieldsGrid: {
@@ -2406,7 +2448,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       borderRadius: 8
     },
     btnSaveVerifiedText: {
-      color: '#ffffff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 13,
       fontWeight: '700'
     },
@@ -2439,7 +2481,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     capturedContainer: {
       backgroundColor: isLight ? '#f8fafc' : '#131d31',
-      borderRadius: 10,
+      borderRadius: 8,
       padding: 16,
       borderWidth: 1,
       borderColor: isLight ? '#e5e2dc' : '#1e293b'
@@ -2483,7 +2525,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     scannedInput: {
       flex: 1,
       backgroundColor: isLight ? '#ffffff' : '#1e293b',
-      borderRadius: 6,
+      borderRadius: 8,
       paddingHorizontal: 10,
       paddingVertical: 6,
       color: isLight ? '#252525' : '#f8fafc',
@@ -2498,7 +2540,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       justifyContent: 'center',
       gap: 6,
       paddingVertical: 8,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b',
       marginTop: 4
     },
@@ -2585,7 +2627,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       justifyContent: 'center',
       gap: 6,
       paddingVertical: 8,
-      borderRadius: 6
+      borderRadius: 8
     },
     authTabActive: {
       backgroundColor: isLight ? '#ffffff' : '#1e293b'
@@ -2669,7 +2711,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       boxShadow: `0 4px 14px rgba(${p.rgb}, 0.28)`
     },
     authSubmitBtnText: {
-      color: '#fff',
+      color: p.onPrimary || '#ffffff',
       fontSize: 13,
       fontWeight: '700'
     },
@@ -2684,7 +2726,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       backgroundColor: isLight ? 'rgba(16, 185, 129, 0.12)' : 'rgba(52, 211, 153, 0.08)',
       paddingHorizontal: 12,
       paddingVertical: 6,
-      borderRadius: 20,
+      borderRadius: 9999,
       borderWidth: 1,
       borderColor: isLight ? 'rgba(16, 185, 129, 0.25)' : 'rgba(52, 211, 153, 0.2)'
     },
@@ -2749,7 +2791,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       justifyContent: 'center',
       gap: 6,
       paddingVertical: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.1)',
       borderWidth: 1,
       borderColor: isLight ? '#fca5a5' : 'rgba(239, 68, 68, 0.25)',
@@ -2826,7 +2868,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
     },
     mobileCloseDrawerBtn: {
       padding: 6,
-      borderRadius: 6,
+      borderRadius: 8,
       backgroundColor: isLight ? '#f5f3ef' : '#1e293b'
     },
     controlBarMobile: {
@@ -2910,7 +2952,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       gap: 6,
       backgroundColor: isLight ? `${p.soft}` : `rgba(${p.rgb}, 0.1)`,
       paddingVertical: 8,
-      borderRadius: 6,
+      borderRadius: 8,
       borderColor: isLight ? `${p.softBorder}` : `rgba(${p.rgb}, 0.25)`
     },
     mobileBtnViewText: {
@@ -2924,7 +2966,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'rgba(239, 68, 68, 0.1)',
-      borderRadius: 6,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: 'rgba(239, 68, 68, 0.25)'
     },
@@ -3277,7 +3319,7 @@ export function createStyles(isLight = true, palette = DEFAULT_BRAND.palette) {
       width: '90%',
       maxWidth: 480,
       backgroundColor: isLight ? '#ffffff' : '#252525',
-      borderRadius: 14,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: isLight ? '#d8d4cb' : '#334155',
       flexDirection: 'column',

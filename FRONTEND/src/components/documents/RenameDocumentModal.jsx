@@ -32,7 +32,7 @@ export default function RenameDocumentModal({
                 style={[styles.modalCloseBtn, isLight && styles.modalCloseBtnLight]}
                 onPress={onClose}
               >
-                <X size={18} color={isLight ? '#475569' : '#94a3b8'} />
+                <X size={18} color={isLight ? '#57534e' : '#94a3b8'} />
               </TouchableOpacity>
             </View>
 
