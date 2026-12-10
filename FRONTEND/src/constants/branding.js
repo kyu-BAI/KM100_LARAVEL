@@ -35,7 +35,7 @@ export const BRANDS = {
 
   petc: {
     key: 'petc',
-    name: 'KM100 Private Emission Training Center',
+    name: 'KM100 Private Emission Testing Center',
     subtitle: 'PETC',
     logo: 'petc',
     palette: {

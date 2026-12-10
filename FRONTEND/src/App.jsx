@@ -514,7 +514,7 @@ export default function App() {
       },
       stc: {
         node: 'est-stc',
-        nav: { type: 'expenses', year: null, month: null, subCategory: 'stc-2026', label: 'STC > Expenses 2026' }
+        nav: { type: 'sales', year: null, month: null, subCategory: 'stc-sales-2026', label: 'STC > Sales 2026' }
       }
     };
 
@@ -1213,6 +1213,7 @@ export default function App() {
           }
           const isKnoahTarget = target.includes('knoah');
           const isRedGooseTarget = target.includes('red');
+          const isStcTarget = target.includes('stc');
           const isPetcTarget = target.includes('petc') || target.includes('office');
 
           if (isPetcTarget) {
@@ -1225,6 +1226,10 @@ export default function App() {
             return true;
           } else if (isRedGooseTarget) {
             const matches = itemEntity.includes('red') || itemSub.includes('red') || itemTitle.includes('red');
+            if (!matches) return false;
+            return true;
+          } else if (isStcTarget) {
+            const matches = itemEntity.includes('stc') || itemSub.includes('stc') || itemTitle.includes('stc');
             if (!matches) return false;
             return true;
           }
@@ -1241,6 +1246,7 @@ export default function App() {
         if (!matchesSub) {
           const isKnoah = target.includes('knoah');
           const isRedGoose = target.includes('red-goose') || target.includes('redgoose');
+          const isStc = target.includes('stc');
           const isPetc = target.includes('petc');
           const has2026 = target.includes('2026');
           const has2027 = target.includes('2027');
@@ -1253,6 +1259,11 @@ export default function App() {
           } else if (isRedGoose) {
             matchesSub =
               (itemEntity.includes('red') || itemSub.includes('red') || itemTitle.includes('red')) &&
+              (!has2026 || !itemYear || itemYear === '2026' || itemSub.includes('2026') || itemTitle.includes('2026')) &&
+              (!has2027 || !itemYear || itemYear === '2027' || itemSub.includes('2027') || itemTitle.includes('2027'));
+          } else if (isStc) {
+            matchesSub =
+              (itemEntity.includes('stc') || itemSub.includes('stc') || itemTitle.includes('stc')) &&
               (!has2026 || !itemYear || itemYear === '2026' || itemSub.includes('2026') || itemTitle.includes('2026')) &&
               (!has2027 || !itemYear || itemYear === '2027' || itemSub.includes('2027') || itemTitle.includes('2027'));
           } else if (isPetc) {
@@ -1305,9 +1316,11 @@ export default function App() {
       ? 'Red Goose'
       : navSub.includes('knoah') || isKnoahEmployee
         ? 'Knoah Mari'
-        : navSub.includes('petc') || isPetcEmployee
-          ? 'PETC'
-          : '';
+        : navSub.includes('stc') || isStcEmployee
+          ? 'STC'
+          : navSub.includes('petc') || isPetcEmployee
+            ? 'PETC'
+            : '';
     const branchKey = branchEntity.toLowerCase();
 
     return items.filter(item => {
@@ -1390,6 +1403,7 @@ export default function App() {
           }
           const isKnoahTarget = target.includes('knoah');
           const isRedGooseTarget = target.includes('red');
+          const isStcTarget = target.includes('stc');
           const isPetcTarget = target.includes('petc') || target.includes('office');
 
           if (isPetcTarget) {
@@ -1402,6 +1416,10 @@ export default function App() {
             return true;
           } else if (isRedGooseTarget) {
             const matches = itemEntity.includes('red') || itemSub.includes('red') || itemTitle.includes('red');
+            if (!matches) return false;
+            return true;
+          } else if (isStcTarget) {
+            const matches = itemEntity.includes('stc') || itemSub.includes('stc') || itemTitle.includes('stc');
             if (!matches) return false;
             return true;
           }
@@ -1417,6 +1435,7 @@ export default function App() {
         if (!matchesSub) {
           const isKnoah = target.includes('knoah');
           const isRedGoose = target.includes('red-goose') || target.includes('redgoose');
+          const isStc = target.includes('stc');
           const isPetc = target.includes('petc');
           const has2026 = target.includes('2026');
           const has2027 = target.includes('2027');
@@ -1429,6 +1448,11 @@ export default function App() {
           } else if (isRedGoose) {
             matchesSub =
               (itemEntity.includes('red') || itemSub.includes('red') || itemTitle.includes('red')) &&
+              (!has2026 || !itemYear || itemYear === '2026' || itemSub.includes('2026') || itemTitle.includes('2026')) &&
+              (!has2027 || !itemYear || itemYear === '2027' || itemSub.includes('2027') || itemTitle.includes('2027'));
+          } else if (isStc) {
+            matchesSub =
+              (itemEntity.includes('stc') || itemSub.includes('stc') || itemTitle.includes('stc')) &&
               (!has2026 || !itemYear || itemYear === '2026' || itemSub.includes('2026') || itemTitle.includes('2026')) &&
               (!has2027 || !itemYear || itemYear === '2027' || itemSub.includes('2027') || itemTitle.includes('2027'));
           } else if (isPetc) {
@@ -1512,6 +1536,8 @@ export default function App() {
         targetEntity = 'Red Goose';
       } else if (navSub.includes('knoah') || isKnoahEmployee) {
         targetEntity = 'Knoah Mari';
+      } else if (navSub.includes('stc') || isStcEmployee) {
+        targetEntity = 'STC';
       } else if (navSub.includes('petc') || navSub.includes('office') || isPetcEmployee) {
         targetEntity = 'PETC';
       }
@@ -1626,13 +1652,15 @@ export default function App() {
       const numUnitCost = parseFloat(consumableUnitCost) || 0;
       const numAmount = parseFloat(consumableAmount) || (numQty * numUnitCost) || 0;
       const recordDate = consumableDate || new Date().toISOString().split('T')[0];
-      const recordEntity = consumableEntity || (isPetcOfficeSupplies ? 'PETC' : isRedGooseEmployee ? 'Red Goose' : 'Knoah Mari');
+      const recordEntity = consumableEntity || (isPetcOfficeSupplies ? 'PETC' : isRedGooseEmployee ? 'Red Goose' : isStcEmployee ? 'STC' : 'Knoah Mari');
       const subCategoryName = recordEntity === 'PETC' ? 'Office supplies' : 'Store Consumables';
       const subId = recordEntity === 'PETC'
         ? 'petc-office-supplies'
         : recordEntity.toLowerCase().includes('red')
           ? 'red-goose-store-consumables'
-          : 'knoah-mari-store-consumables';
+          : recordEntity.toLowerCase().includes('stc')
+            ? 'stc-store-consumables'
+            : 'knoah-mari-store-consumables';
 
       const existingConsumables = items.filter(i =>
         (i.category === 'Consumables' || i.categoryId === 'consumables') &&
@@ -1750,6 +1778,9 @@ export default function App() {
         } else if (entLower.includes('knoah')) {
           subCategory = 'Knoah Mari Sales 2026';
           subCategoryId = 'knoah-mari-sales-2026';
+        } else if (entLower.includes('stc')) {
+          subCategory = 'STC Sales 2026';
+          subCategoryId = 'stc-sales-2026';
         } else {
           subCategory = 'Sales 2026 (PETC)';
           subCategoryId = 'sales-2026-petc';
@@ -1761,6 +1792,9 @@ export default function App() {
         } else if (entLower.includes('knoah')) {
           subCategory = 'Knoah Mari Income 2026';
           subCategoryId = 'knoah-mari-income-2026';
+        } else if (entLower.includes('stc')) {
+          subCategory = 'STC Income 2026';
+          subCategoryId = 'stc-income-2026';
         } else {
           subCategory = 'Income 2026 (PETC)';
           subCategoryId = 'income-2026-petc';
@@ -1891,12 +1925,12 @@ export default function App() {
         targetCategory = 'Sales';
         targetCategoryId = 'sales';
         targetSubCategory = activeNav.subCategory || 'Sales 2026 (PETC)';
-        targetEntity = activeNav.subCategory?.toLowerCase().includes('red') ? 'Red Goose' : activeNav.subCategory?.toLowerCase().includes('knoah') ? 'Knoah Mari' : 'PETC';
+        targetEntity = activeNav.subCategory?.toLowerCase().includes('red') ? 'Red Goose' : activeNav.subCategory?.toLowerCase().includes('knoah') ? 'Knoah Mari' : activeNav.subCategory?.toLowerCase().includes('stc') ? 'STC' : 'PETC';
       } else if (activeNav.type === 'income' || activeNav.type === 'petc-income') {
         targetCategory = 'Income';
         targetCategoryId = 'income';
         targetSubCategory = activeNav.subCategory || 'Income 2026 (PETC)';
-        targetEntity = activeNav.subCategory?.toLowerCase().includes('red') ? 'Red Goose' : activeNav.subCategory?.toLowerCase().includes('knoah') ? 'Knoah Mari' : 'PETC';
+        targetEntity = activeNav.subCategory?.toLowerCase().includes('red') ? 'Red Goose' : activeNav.subCategory?.toLowerCase().includes('knoah') ? 'Knoah Mari' : activeNav.subCategory?.toLowerCase().includes('stc') ? 'STC' : 'PETC';
       } else if (activeNav.type === 'expenses') {
         targetCategory = 'Expenses';
         targetCategoryId = 'expenses';
@@ -3039,13 +3073,6 @@ export default function App() {
                       </Text>
                     </TouchableOpacity>
                   )}
-
-                  {/* Total Count Pill */}
-                  <View style={[styles.countBadge, isLight && styles.countBadgeLight]}>
-                    <Text style={[styles.countBadgeText, isLight && styles.countBadgeTextLight]}>
-                      {displayedRecordCount} {displayedRecordCount === 1 ? 'record' : 'records'}
-                    </Text>
-                  </View>
                 </View>
               </View>
             </View>
@@ -3068,6 +3095,7 @@ export default function App() {
                 isPetcEmployee={isPetcEmployee}
                 isKnoahEmployee={isKnoahEmployee}
                 isRedGooseEmployee={isRedGooseEmployee}
+                isStcEmployee={isStcEmployee}
                 isLight={isLight}
                 isMobile={isMobile}
                 activeNav={activeNav}

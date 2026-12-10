@@ -648,7 +648,7 @@ export default React.memo(function StoreFolderSummary({
               {isAllBranches ? 'Company Overview · All Branches' : `Store Summary · ${scopeLabel}`}
             </Text>
             <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted }}>
-              {`${totalRecords} recorded ${totalRecords === 1 ? 'file' : 'files'} (${activeMonthOption.label}) · Click any card below to open its folder`}
+              {`${activeMonthOption.label} · Click any card below to open its folder`}
             </Text>
           </View>
         </View>

@@ -154,7 +154,7 @@ export default React.memo(function SidebarDirectory({
                 >
                   <Layers size={15} color={activeNav.type === 'all' ? p.primary : (isLight ? '#666666' : '#94a3b8')} />
                   <Text style={[styles.treeText, isLight && styles.treeTextLight, activeNav.type === 'all' && (isLight ? styles.treeTextActiveLight : styles.treeTextActive)]} numberOfLines={1}>
-                    All Inventory Files ({isEmployee ? filteredItems.length : items.length})
+                    All Inventory Files
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -322,16 +322,43 @@ export default React.memo(function SidebarDirectory({
                 {
                   key: 'est-stc',
                   name: BRANDS.stc.name,
-                  visible: isAdmin || isStcEmployee,
+                  visible: isAdmin || hasAllBranchesScope || isStcEmployee || isSalesIncomeEmployee || isConsumablesEmployee,
                   tables: [
                     {
-                      show: isAdmin || isStcEmployee,
+                      show: isAdmin || hasAllBranchesScope || isStcEmployee || isSalesIncomeEmployee,
+                      type: 'sales',
+                      subCategory: 'stc-sales-2026',
+                      title: 'Sales',
+                      label: 'STC > Sales 2026',
+                      color: '#78716c',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isStcEmployee || isSalesIncomeEmployee,
+                      type: 'income',
+                      subCategory: 'stc-income-2026',
+                      title: 'Income',
+                      label: 'STC > Income 2026',
+                      color: '#78716c',
+                      icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isStcEmployee,
                       type: 'expenses',
                       subCategory: 'stc-2026',
                       title: 'Expenses',
                       label: 'STC > Expenses 2026',
                       color: '#78716c',
                       icon: Folder,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isStcEmployee || isConsumablesEmployee,
+                      type: 'consumables',
+                      subCategory: 'stc-store-consumables',
+                      title: 'Consumables',
+                      label: 'STC > Store Consumables',
+                      color: '#78716c',
+                      icon: Package,
                     },
                     {
                       show: isAdmin || isStcEmployee,

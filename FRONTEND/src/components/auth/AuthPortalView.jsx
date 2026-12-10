@@ -114,9 +114,9 @@ export default function AuthPortalView({
       >
         {/* Top Wordmark + Heading */}
         <View style={{ gap: 6, alignItems: 'center' }}>
-          <Text style={{ fontSize: 13, fontWeight: '800', letterSpacing: 2.2, marginBottom: 4 }}>
-            <Text style={{ color: isLight ? SURFACES.textPrimary : '#f8fafc' }}>VERITY</Text>
-            <Text style={{ color: DEFAULT_BRAND.palette.primary }}>.</Text>
+          <Text style={{ fontSize: 28, fontWeight: '900', letterSpacing: 1, marginBottom: 4 }}>
+            <Text style={{ color: DEFAULT_BRAND.palette.primary }}>KM</Text>
+            <Text style={{ color: isLight ? SURFACES.textPrimary : '#f8fafc' }}>100</Text>
           </Text>
 
           <Text
@@ -389,7 +389,7 @@ export default function AuthPortalView({
             style={{
               height: 44,
               borderRadius: RADIUS.sm,
-              backgroundColor: isLight ? SURFACES.textPrimary : DEFAULT_BRAND.palette.primary,
+              backgroundColor: DEFAULT_BRAND.palette.primary,
               alignItems: 'center',
               justifyContent: 'center',
               marginTop: 4,
@@ -408,12 +408,12 @@ export default function AuthPortalView({
             }
           >
             {authLoading ? (
-              <ActivityIndicator size="small" color={isLight ? '#ffffff' : DEFAULT_BRAND.palette.onPrimary} />
+              <ActivityIndicator size="small" color={DEFAULT_BRAND.palette.onPrimary} />
             ) : (
               <Text style={{
                 fontSize: 13.5,
                 fontWeight: '700',
-                color: isLight ? '#ffffff' : DEFAULT_BRAND.palette.onPrimary
+                color: DEFAULT_BRAND.palette.onPrimary
               }}>
                 {isEmployeePortal
                   ? 'Sign In'
@@ -438,7 +438,7 @@ export default function AuthPortalView({
               >
                 <Text style={{ fontSize: 12.5, color: isLight ? SURFACES.textMuted : '#94a3b8' }}>
                   {isRegister ? 'Already have an account? ' : 'Need a new admin account? '}
-                  <Text style={{ fontWeight: '700', color: isLight ? SURFACES.textPrimary : '#f8fafc', textDecorationLine: 'underline' }}>
+                  <Text style={{ fontWeight: '700', color: DEFAULT_BRAND.palette.primaryDark, textDecorationLine: 'underline' }}>
                     {isRegister ? 'Sign in' : 'Create admin'}
                   </Text>
                 </Text>

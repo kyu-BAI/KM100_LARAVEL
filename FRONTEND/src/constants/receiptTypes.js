@@ -34,6 +34,17 @@ export const RECEIPT_TYPES = [
     prefix: 'SALES-KM'
   },
   {
+    id: 'stc-sales',
+    name: 'STC Sales Receipt',
+    tableName: 'inventory_items',
+    description: 'STC branch sales and customer invoices',
+    category: 'Sales',
+    categoryId: 'sales',
+    subCategory: 'STC Sales 2026',
+    entity: 'STC',
+    prefix: 'SALES-STC'
+  },
+  {
     id: 'petc-income',
     name: 'PETC Income Receipt',
     tableName: 'inventory_items',
@@ -65,6 +76,17 @@ export const RECEIPT_TYPES = [
     subCategory: 'Knoah Mari Income 2026',
     entity: 'Knoah Mari',
     prefix: 'INC-KM'
+  },
+  {
+    id: 'stc-income',
+    name: 'STC Income Receipt',
+    tableName: 'inventory_items',
+    description: 'STC branch daily collections & revenue vouchers',
+    category: 'Income',
+    categoryId: 'income',
+    subCategory: 'STC Income 2026',
+    entity: 'STC',
+    prefix: 'INC-STC'
   },
   {
     id: 'petc-insurance',
@@ -153,6 +175,17 @@ export const RECEIPT_TYPES = [
     subCategory: 'Store Consumables',
     entity: 'Red Goose',
     prefix: 'CNS-RG'
+  },
+  {
+    id: 'consumables-stc-store',
+    name: 'STC Store Consumables',
+    tableName: 'consumables_receipts',
+    description: 'STC branch consumables and supplies',
+    category: 'Consumables',
+    categoryId: 'consumables',
+    subCategory: 'Store Consumables',
+    entity: 'STC',
+    prefix: 'CNS-STC'
   },
   {
     id: 'voucher-disbursement',

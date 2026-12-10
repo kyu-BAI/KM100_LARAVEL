@@ -10,7 +10,7 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const ENTITIES = ['PETC', 'Knoah Mari', 'Red Goose'];
+const ENTITIES = ['PETC', 'Knoah Mari', 'Red Goose', 'STC'];
 
 function formatDateYMD(dateObj) {
   const y = dateObj.getFullYear();
@@ -37,6 +37,7 @@ export default React.memo(function SalesIncomeCalendarView({
   isPetcEmployee,
   isKnoahEmployee,
   isRedGooseEmployee,
+  isStcEmployee,
   isLight,
   isMobile,
   activeNav,
@@ -55,9 +56,10 @@ export default React.memo(function SalesIncomeCalendarView({
     const sub = (activeNav?.subCategory || '').toLowerCase();
     if (sub.includes('red') || isRedGooseEmployee) return 'Red Goose';
     if (sub.includes('knoah') || isKnoahEmployee) return 'Knoah Mari';
+    if (sub.includes('stc') || isStcEmployee) return 'STC';
     if (sub.includes('petc') || isPetcEmployee) return 'PETC';
     return 'PETC';
-  }, [activeNav?.subCategory, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee]);
+  }, [activeNav?.subCategory, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee, isStcEmployee]);
 
   // Name of the establishment folder currently open in the sidebar, so the
   // analytics dashboard can label itself and stay scoped to that branch only.
@@ -65,12 +67,14 @@ export default React.memo(function SalesIncomeCalendarView({
     const sub = (activeNav?.subCategory || '').toLowerCase();
     if (sub.includes('red')) return 'Red Goose';
     if (sub.includes('knoah')) return 'Knoah Mari';
+    if (sub.includes('stc')) return 'STC';
     if (sub.includes('petc')) return 'PETC';
     if (isRedGooseEmployee) return 'Red Goose';
     if (isKnoahEmployee) return 'Knoah Mari';
+    if (isStcEmployee) return 'STC';
     if (isPetcEmployee) return 'PETC';
     return '';
-  }, [activeNav?.subCategory, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee]);
+  }, [activeNav?.subCategory, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee, isStcEmployee]);
 
   const [selectedEntity, setSelectedEntity] = useState(defaultEntity);
   const [selectedDate, setSelectedDate] = useState(todayYMD);

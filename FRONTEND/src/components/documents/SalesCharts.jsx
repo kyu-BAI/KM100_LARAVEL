@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { TrendingUp, CalendarDays, Award, RefreshCw, Activity } from 'lucide-react';
 
 // Stable palette for "Revenue by Source" slices. The source is the
@@ -169,18 +169,35 @@ function Bars({
   height = 118,
   maxBarHeight = 82,
   barWidth = '68%',
-  valueFontSize = 8.5,
-  labelFontSize = 8.5
+  valueFontSize = 10,
+  labelFontSize = 10,
+  scrollable = false,
+  itemMinWidth = 48
 }) {
   const maxValue = Math.max(...data.map(point => point.value), 1);
 
-  return (
-    <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+  const row = (
+    <View style={{
+      height,
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: 6,
+      minWidth: scrollable ? data.length * itemMinWidth : '100%'
+    }}>
       {data.map((point, index) => {
         const barHeight = point.value > 0 ? Math.max(6, (point.value / maxValue) * maxBarHeight) : 3;
         const barColor = colorForPoint ? colorForPoint(point, index) : color;
         return (
-          <View key={point.key} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+          <View
+            key={point.key}
+            style={{
+              flex: 1,
+              minWidth: scrollable ? itemMinWidth - 6 : undefined,
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              height: '100%'
+            }}
+          >
             <Text
               numberOfLines={1}
               style={{
@@ -219,9 +236,21 @@ function Bars({
       })}
     </View>
   );
+
+  if (!scrollable) return row;
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={true}
+      contentContainerStyle={{ minWidth: '100%', paddingBottom: 6 }}
+    >
+      {row}
+    </ScrollView>
+  );
 }
 
-function BarChartCard({ title, subtitle, data, theme, color, colorForPoint, cardStyle, height, maxBarHeight, barWidth }) {
+function BarChartCard({ title, subtitle, data, theme, color, colorForPoint, cardStyle, height, maxBarHeight, barWidth, scrollable = false, itemMinWidth = 48 }) {
   return (
     <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
       <Bars
@@ -232,6 +261,8 @@ function BarChartCard({ title, subtitle, data, theme, color, colorForPoint, card
         height={height}
         maxBarHeight={maxBarHeight}
         barWidth={barWidth}
+        scrollable={scrollable}
+        itemMinWidth={itemMinWidth}
       />
     </ChartCard>
   );
@@ -273,6 +304,8 @@ function FeaturedTrendCard({ title, subtitle, data, theme, color, totalValue, de
         barWidth="56%"
         valueFontSize={10}
         labelFontSize={10}
+        scrollable={true}
+        itemMinWidth={48}
       />
     </ChartCard>
   );
@@ -452,35 +485,41 @@ export default React.memo(function SalesCharts({
   const recordedDays = byDate.size;
   const averagePerDay = recordedDays > 0 ? total / recordedDays : 0;
 
-  const last7 = useMemo(() => {
+  const parsedToday = useMemo(() => parseYMD(todayKey), [todayKey]);
+
+  const monthDays = useMemo(() => {
+    if (!parsedToday) return [];
+    const daysInMonth = new Date(parsedToday.year, parsedToday.month, 0).getDate();
+    const monthPrefix = `${parsedToday.year}-${pad2(parsedToday.month)}`;
+    const monthShort = MONTHS_SHORT[parsedToday.month - 1];
     const points = [];
-    for (let offset = 6; offset >= 0; offset -= 1) {
-      const key = addDaysToKey(todayKey, -offset);
-      points.push({ key, label: formatDateLabel(key), value: byDate.get(key) || 0 });
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const key = `${monthPrefix}-${pad2(day)}`;
+      points.push({ key, label: `${monthShort} ${day}`, value: byDate.get(key) || 0 });
     }
     return points;
-  }, [todayKey, byDate]);
+  }, [parsedToday, byDate]);
 
-  const { last7Total, prior7Total } = useMemo(() => {
+  const { monthTotal, priorMonthTotal } = useMemo(() => {
+    if (!parsedToday) return { monthTotal: 0, priorMonthTotal: 0 };
+    const currentPrefix = `${parsedToday.year}-${pad2(parsedToday.month)}`;
+    const prevDate = new Date(parsedToday.year, parsedToday.month - 2, 1);
+    const prevPrefix = `${prevDate.getFullYear()}-${pad2(prevDate.getMonth() + 1)}`;
     let current = 0;
     let prior = 0;
-    for (let offset = 0; offset < 7; offset += 1) {
-      current += byDate.get(addDaysToKey(todayKey, -offset)) || 0;
+    for (const [key, value] of byDate.entries()) {
+      if (key.startsWith(currentPrefix)) current += value;
+      else if (key.startsWith(prevPrefix)) prior += value;
     }
-    for (let offset = 7; offset < 14; offset += 1) {
-      prior += byDate.get(addDaysToKey(todayKey, -offset)) || 0;
-    }
-    return { last7Total: current, prior7Total: prior };
-  }, [todayKey, byDate]);
+    return { monthTotal: current, priorMonthTotal: prior };
+  }, [parsedToday, byDate]);
 
-  const last6Months = useMemo(() => {
-    const parsedToday = parseYMD(todayKey);
+  const yearMonths = useMemo(() => {
     if (!parsedToday) return [];
     const points = [];
-    for (let offset = 5; offset >= 0; offset -= 1) {
-      const date = new Date(parsedToday.year, parsedToday.month - 1 - offset, 1);
-      const key = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
-      points.push({ key, label: MONTHS_SHORT[date.getMonth()], value: 0 });
+    for (let m = 0; m < 12; m += 1) {
+      const key = `${parsedToday.year}-${pad2(m + 1)}`;
+      points.push({ key, label: MONTHS_SHORT[m], value: 0 });
     }
     for (const [key, value] of byDate.entries()) {
       const monthKey = key.slice(0, 7);
@@ -488,7 +527,7 @@ export default React.memo(function SalesCharts({
       if (point) point.value += value;
     }
     return points;
-  }, [todayKey, byDate]);
+  }, [parsedToday, byDate]);
 
   // Segment the folder's rows by the establishment / supplier that was
   // actually stored in the database. Because `viewItems` is already scoped to
@@ -547,9 +586,11 @@ export default React.memo(function SalesCharts({
   const topSource = activeSources[0] || { label: '—', value: 0 };
   const topSourcePercent = sourceTotal > 0 ? Math.round((topSource.value / sourceTotal) * 100) : 0;
 
-  const periodChange = prior7Total > 0
-    ? Math.round(((last7Total - prior7Total) / prior7Total) * 100)
+  const periodChange = priorMonthTotal > 0
+    ? Math.round(((monthTotal - priorMonthTotal) / priorMonthTotal) * 100)
     : null;
+  const activeMonthLabel = parsedToday ? `${MONTHS_SHORT[parsedToday.month - 1]} ${parsedToday.year}` : '';
+  const activeYearLabel = parsedToday ? String(parsedToday.year) : '';
 
   return (
     <View style={{ gap: 14 }}>
@@ -602,21 +643,23 @@ export default React.memo(function SalesCharts({
       {/* Primary trend: daily pace leads, monthly context supports it */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <FeaturedTrendCard
-          title={`Daily ${label} · Last 7 Days`}
-          subtitle="Amount recorded per day"
-          data={last7}
+          title={`Daily ${label}${activeMonthLabel ? ` · ${activeMonthLabel}` : ''}`}
+          subtitle="Swipe left/right to view all days in the month"
+          data={monthDays}
           theme={theme}
           color={accentColor}
-          totalValue={formatMoney(last7Total, true)}
+          totalValue={formatMoney(monthTotal, true)}
           deltaPct={periodChange}
-          deltaLabel={periodChange === null ? '7-day total' : 'vs prior 7 days'}
+          deltaLabel={periodChange === null ? 'Month total' : 'vs prior month'}
         />
         <BarChartCard
-          title={`Monthly ${label} · Last 6 Months`}
-          subtitle="Total recorded per month"
-          data={last6Months}
+          title={`Monthly ${label}${activeYearLabel ? ` · ${activeYearLabel}` : ''}`}
+          subtitle="Swipe left/right to view all 12 months"
+          data={yearMonths}
           theme={theme}
           color={accentColor}
+          scrollable={true}
+          itemMinWidth={52}
           cardStyle={{ flexBasis: 260, flexGrow: 1, minWidth: 220 }}
         />
       </View>
