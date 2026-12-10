@@ -252,17 +252,17 @@ export default React.memo(function SalesIncomeCalendarView({
           }}>
             <View style={{ flex: 1, minWidth: 200 }}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }}>
-                {isSales ? 'Daily Sales' : 'Income'}
+                {isSales ? 'Daily Sales' : 'INCOME'}
               </Text>
-              <Text style={{ fontSize: 12.5, color: isLight ? '#57534e' : '#94a3b8', marginTop: 2 }}>
-                {isSales
-                  ? `${filteredItems.length} recorded ${filteredItems.length === 1 ? 'day' : 'days'} · ₱${totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} total`
-                  : `Sales minus expenses${scopeLabel ? ` for ${scopeLabel}` : ''}`}
-              </Text>
+              {isSales && (
+                <Text style={{ fontSize: 12.5, color: isLight ? '#57534e' : '#94a3b8', marginTop: 2 }}>
+                  {`${filteredItems.length} recorded ${filteredItems.length === 1 ? 'day' : 'days'} · ₱${totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} total`}
+                </Text>
+              )}
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              {isSales ? (
+            {isSales && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <TouchableOpacity
                   onPress={openEntryModal}
                   accessibilityRole="button"
@@ -283,21 +283,8 @@ export default React.memo(function SalesIncomeCalendarView({
                     Add Daily Sales
                   </Text>
                 </TouchableOpacity>
-              ) : (
-                <View style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                  borderRadius: 8,
-                  backgroundColor: isLight ? '#f5f3ef' : '#0f172a',
-                  borderWidth: 1,
-                  borderColor: isLight ? '#e5e2dc' : '#334155'
-                }}>
-                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: isLight ? '#57534e' : '#94a3b8' }}>
-                    Sales − Expenses
-                  </Text>
-                </View>
-              )}
-            </View>
+              </View>
+            )}
           </View>
 
           {isSales ? (

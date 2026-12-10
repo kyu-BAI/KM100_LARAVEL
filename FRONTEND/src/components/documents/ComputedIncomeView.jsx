@@ -529,7 +529,6 @@ export default React.memo(function ComputedIncomeView({
   const marginPct = totals.sales > 0 ? (totals.income / totals.sales) * 100 : null;
   const marginColor = marginPct === null ? theme.textMuted : marginPct >= 25 ? '#10b981' : marginPct >= 10 ? '#f59e0b' : '#ef4444';
   const keepPerHundred = marginPct !== null ? Math.max(0, Math.round(marginPct)) : null;
-  const scopeText = scopeLabel ? `${scopeLabel} only` : 'All establishments';
   const bestBucket = buckets.reduce(
     (best, bucket) => (bucket.income > best.income ? bucket : best),
     { income: 0, label: '—' }
@@ -544,18 +543,6 @@ export default React.memo(function ComputedIncomeView({
 
   return (
     <View style={{ gap: 14 }}>
-      {/* Header: what this screen is and where the numbers come from */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <View style={{ minWidth: 0 }}>
-          <Text style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary }}>
-            Income · auto-calculated
-          </Text>
-          <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
-            {`${scopeText} · sales − expenses`}
-          </Text>
-        </View>
-      </View>
-
       {/* Period totals for the selected window */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <KpiTile

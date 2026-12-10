@@ -31,7 +31,7 @@ export default function EmployeeSessionModal({
             maxWidth: 440,
             width: '92%',
             padding: 24,
-            borderRadius: 9999,
+            borderRadius: 16,
             backgroundColor: isLight ? '#ffffff' : '#252525',
             borderColor: isLight ? '#e5e2dc' : '#1e293b',
             borderWidth: 1,
