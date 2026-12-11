@@ -183,4 +183,71 @@ class ReceiptCrudTest extends TestCase
         $this->assertDatabaseMissing('consumables_receipts', ['id' => $id1]);
         $this->assertDatabaseMissing('consumables_receipts', ['id' => $id2]);
     }
+
+    public function test_can_create_and_list_new_establishment_tables(): void
+    {
+        $cases = [
+            ['table' => 'stc_expense_receipts', 'entity' => 'STC', 'category' => 'Expenses'],
+            ['table' => 'knoah_mari_sales_receipts', 'entity' => 'Knoah Mari', 'category' => 'Sales'],
+            ['table' => 'red_goose_insurance_receipts', 'entity' => 'Red Goose', 'category' => 'Insurance'],
+            ['table' => 'petc_voucher_receipts', 'entity' => 'PETC', 'category' => 'Vouchers'],
+        ];
+
+        foreach ($cases as $idx => $case) {
+            $res = $this->actingAs($this->admin, 'sanctum')
+                ->postJson('/api/v1/receipts', [
+                    'table' => $case['table'],
+                    'file_name' => "TEST_EST_{$idx}.jpg",
+                    'entity' => $case['entity'],
+                    'category' => $case['category'],
+                    'amount' => 100.00 + $idx,
+                ]);
+
+            $res->assertStatus(201);
+            $id = $res->json('data.id');
+            $this->assertDatabaseHas($case['table'], ['id' => $id, 'entity' => $case['entity']]);
+            $this->assertDatabaseHas('inventory_items', ['id' => $id, 'entity' => $case['entity']]);
+
+            $listRes = $this->actingAs($this->admin, 'sanctum')
+                ->getJson("/api/v1/receipts?table={$case['table']}");
+            $listRes->assertStatus(200)
+                ->assertJsonPath('meta.table', $case['table']);
+
+            $showRes = $this->actingAs($this->admin, 'sanctum')
+                ->getJson("/api/v1/receipts/{$id}?table={$case['table']}");
+            $showRes->assertStatus(200)
+                ->assertJsonPath('data.id', $id);
+
+            $updateRes = $this->actingAs($this->admin, 'sanctum')
+                ->putJson("/api/v1/receipts/{$id}", [
+                    'table' => $case['table'],
+                    'amount' => 250.00 + $idx,
+                ]);
+            $updateRes->assertStatus(200);
+
+            $deleteRes = $this->actingAs($this->admin, 'sanctum')
+                ->deleteJson("/api/v1/receipts/{$id}?table={$case['table']}");
+            $deleteRes->assertStatus(200);
+            $this->assertDatabaseMissing($case['table'], ['id' => $id]);
+        }
+
+        $bulkRes1 = $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/receipts', [
+            'table' => 'stc_consumables_receipts',
+            'file_name' => 'STC_BULK_1.jpg',
+            'entity' => 'STC',
+            'category' => 'Consumables',
+            'amount' => 50,
+        ]);
+        $bulkRes1->assertStatus(201);
+        $bulkId = $bulkRes1->json('data.id');
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson('/api/v1/receipts/bulk-delete', [
+                'table' => 'stc_consumables_receipts',
+                'ids' => [$bulkId],
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.deleted_count', 1);
+        $this->assertDatabaseMissing('stc_consumables_receipts', ['id' => $bulkId]);
+    }
 }

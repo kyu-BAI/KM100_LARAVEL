@@ -1,68 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { TrendingUp, CalendarDays, Award, RefreshCw, Activity } from 'lucide-react';
-
-// Stable palette for "Revenue by Source" slices. The source is the
-// establishment / supplier name recorded on each database row.
-const SOURCE_PALETTE = ['#10b981', '#2563eb', '#f59e0b', '#8b5cf6', '#ec4899', '#0ea5e9', '#ef4444', '#14b8a6'];
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function pad2(value) {
-  return String(value).padStart(2, '0');
-}
-
-function keyFromParts(year, month, day) {
-  return `${year}-${pad2(month)}-${pad2(day)}`;
-}
-
-// Accepts YYYY-MM-DD (and ISO timestamps) and tolerates legacy day/month swaps.
-function parseYMD(value) {
-  if (!value || typeof value !== 'string') return null;
-  const match = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (!match) return null;
-
-  let year = Number(match[1]);
-  let month = Number(match[2]);
-  let day = Number(match[3]);
-
-  if (month > 12 && day >= 1 && day <= 12) {
-    const swapped = month;
-    month = day;
-    day = swapped;
-  }
-
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  return { year, month, day };
-}
-
-function itemDateKey(item) {
-  const parsed = parseYMD(item?.receiptDate || item?.scannedDate);
-  return parsed ? keyFromParts(parsed.year, parsed.month, parsed.day) : null;
-}
-
-function addDaysToKey(ymd, delta) {
-  const parsed = parseYMD(ymd);
-  if (!parsed) return ymd;
-  const date = new Date(parsed.year, parsed.month - 1, parsed.day);
-  date.setDate(date.getDate() + delta);
-  return keyFromParts(date.getFullYear(), date.getMonth() + 1, date.getDate());
-}
-
-function formatDateLabel(ymd) {
-  const parsed = parseYMD(ymd);
-  if (!parsed) return ymd;
-  return `${MONTHS_SHORT[parsed.month - 1]} ${parsed.day}`;
-}
-
-// Deterministic color per source name so a slice keeps its color across renders.
-function colorForKey(key) {
-  const value = String(key || '');
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) % 1000003;
-  }
-  return SOURCE_PALETTE[hash % SOURCE_PALETTE.length];
-}
+import { AnalyticsDashboard } from './AnalyticsDashboard';
 
 function matchesMode(item, mode) {
   const category = `${item?.category || ''} ${item?.categoryId || ''}`.toLowerCase();
@@ -70,376 +7,30 @@ function matchesMode(item, mode) {
   return category.includes('income') || category.includes('revenue') || category.includes('collection');
 }
 
-function safeAmount(item) {
-  const value = Number(item?.amount);
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-function formatMoney(value, compact = false) {
-  const amount = Number(value) || 0;
-  if (compact) {
-    if (Math.abs(amount) >= 1000000) return `₱${(amount / 1000000).toFixed(1)}M`;
-    if (Math.abs(amount) >= 1000) return `₱${(amount / 1000).toFixed(1)}k`;
+// Ranked products from itemized lines saved on scanned receipts (when available).
+function buildTopProducts(items) {
+  const map = new Map();
+  for (const item of items) {
+    const preview = item.previewData || {};
+    const lines = Array.isArray(preview.lineItems)
+      ? preview.lineItems
+      : Array.isArray(preview.line_items)
+        ? preview.line_items
+        : Array.isArray(preview.items)
+          ? preview.items
+          : [];
+    for (const line of lines) {
+      const name = String(line?.name || line?.item || line?.description || '').trim();
+      if (!name) continue;
+      const rawValue = Number(line?.amount ?? line?.total ?? line?.price);
+      const rawQty = Number(line?.qty ?? line?.quantity);
+      const current = map.get(name) || { name, value: 0, qty: 0 };
+      current.value += Number.isFinite(rawValue) && rawValue > 0 ? rawValue : 0;
+      current.qty += Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 0;
+      map.set(name, current);
+    }
   }
-  return `₱${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function formatClock(timestamp) {
-  if (!timestamp) return '';
-  try {
-    return new Date(timestamp).toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      second: '2-digit'
-    });
-  } catch {
-    return '';
-  }
-}
-
-function buildConicGradient(segments, total, trackColor) {
-  if (!total || total <= 0) {
-    return `conic-gradient(${trackColor} 0% 100%)`;
-  }
-  let cursor = 0;
-  const stops = segments
-    .filter(segment => segment.value > 0)
-    .map(segment => {
-      const start = (cursor / total) * 100;
-      cursor += segment.value;
-      const end = (cursor / total) * 100;
-      return `${segment.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`;
-    });
-  return `conic-gradient(${stops.join(', ')})`;
-}
-
-function useChartTheme(isLight) {
-  return useMemo(() => ({
-    cardBg: isLight ? '#ffffff' : '#1e293b',
-    cardBorder: isLight ? '#e5e2dc' : '#334155',
-    softBg: isLight ? '#f5f3ef' : '#0f172a',
-    textPrimary: isLight ? '#252525' : '#f8fafc',
-    textMuted: isLight ? '#78716c' : '#94a3b8',
-    track: isLight ? '#e5e2dc' : '#334155',
-    gridLine: isLight ? '#eef2f7' : '#243247',
-    shadow: isLight ? '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)' : '0 1px 3px rgba(0, 0, 0, 0.35)'
-  }), [isLight]);
-}
-
-function ChartCard({ title, subtitle, theme, children, headerRight, cardStyle }) {
-  return (
-    <View style={[{
-      flexBasis: 250,
-      flexGrow: 1,
-      flexShrink: 1,
-      minWidth: 220,
-      padding: 14,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      backgroundColor: theme.cardBg,
-      boxShadow: theme.shadow
-    }, cardStyle]}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text
-            numberOfLines={1}
-            style={{ fontSize: 12.5, fontWeight: '800', color: theme.textPrimary, letterSpacing: 0.2 }}
-          >
-            {title}
-          </Text>
-          <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted, marginTop: 2 }}>
-            {subtitle}
-          </Text>
-        </View>
-        {headerRight || null}
-      </View>
-      <View style={{ marginTop: 12 }}>
-        {children}
-      </View>
-    </View>
-  );
-}
-
-function Bars({
-  data,
-  theme,
-  color,
-  colorForPoint,
-  height = 118,
-  maxBarHeight = 82,
-  barWidth = '68%',
-  valueFontSize = 10,
-  labelFontSize = 10,
-  scrollable = false,
-  itemMinWidth = 48
-}) {
-  const maxValue = Math.max(...data.map(point => point.value), 1);
-
-  const row = (
-    <View style={{
-      height,
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      gap: 6,
-      minWidth: scrollable ? data.length * itemMinWidth : '100%'
-    }}>
-      {data.map((point, index) => {
-        const barHeight = point.value > 0 ? Math.max(6, (point.value / maxValue) * maxBarHeight) : 3;
-        const barColor = colorForPoint ? colorForPoint(point, index) : color;
-        return (
-          <View
-            key={point.key}
-            style={{
-              flex: 1,
-              minWidth: scrollable ? itemMinWidth - 6 : undefined,
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              height: '100%'
-            }}
-          >
-            <Text
-              numberOfLines={1}
-              style={{
-                width: '100%',
-                textAlign: 'center',
-                fontSize: valueFontSize,
-                fontWeight: '700',
-                color: point.value > 0 ? theme.textMuted : 'transparent',
-                marginBottom: 3
-              }}
-            >
-              {formatMoney(point.value, true)}
-            </Text>
-            <View style={{
-              width: barWidth,
-              minWidth: 8,
-              height: barHeight,
-              borderRadius: 4,
-              backgroundColor: point.value > 0 ? barColor : theme.track
-            }} />
-            <Text
-              numberOfLines={1}
-              style={{
-                width: '100%',
-                textAlign: 'center',
-                fontSize: labelFontSize,
-                fontWeight: '600',
-                color: theme.textMuted,
-                marginTop: 5
-              }}
-            >
-              {point.label}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-
-  if (!scrollable) return row;
-
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={true}
-      contentContainerStyle={{ minWidth: '100%', paddingBottom: 6 }}
-    >
-      {row}
-    </ScrollView>
-  );
-}
-
-function BarChartCard({ title, subtitle, data, theme, color, colorForPoint, cardStyle, height, maxBarHeight, barWidth, scrollable = false, itemMinWidth = 48 }) {
-  return (
-    <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
-      <Bars
-        data={data}
-        theme={theme}
-        color={color}
-        colorForPoint={colorForPoint}
-        height={height}
-        maxBarHeight={maxBarHeight}
-        barWidth={barWidth}
-        scrollable={scrollable}
-        itemMinWidth={itemMinWidth}
-      />
-    </ChartCard>
-  );
-}
-
-// The headline trend: one dominant chart with the period total and momentum
-// shown in the card header so the eye lands here first.
-function FeaturedTrendCard({ title, subtitle, data, theme, color, totalValue, deltaPct, deltaLabel }) {
-  const deltaColor = deltaPct === null ? theme.textMuted : deltaPct > 0 ? '#10b981' : deltaPct < 0 ? '#ef4444' : theme.textMuted;
-
-  return (
-    <ChartCard
-      title={title}
-      subtitle={subtitle}
-      theme={theme}
-      cardStyle={{ flexBasis: 420, flexGrow: 2.2, minWidth: 220 }}
-      headerRight={
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text numberOfLines={1} style={{ fontSize: 19, fontWeight: '800', color }}>
-            {totalValue}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {deltaPct !== null && (
-              <Text style={{ fontSize: 10, fontWeight: '800', color: deltaColor }}>
-                {`${deltaPct > 0 ? '+' : ''}${deltaPct}%`}
-              </Text>
-            )}
-            <Text style={{ fontSize: 10.5, color: theme.textMuted }}>{deltaLabel}</Text>
-          </View>
-        </View>
-      }
-    >
-      <Bars
-        data={data}
-        theme={theme}
-        color={color}
-        height={176}
-        maxBarHeight={126}
-        barWidth="56%"
-        valueFontSize={10}
-        labelFontSize={10}
-        scrollable={true}
-        itemMinWidth={48}
-      />
-    </ChartCard>
-  );
-}
-
-function DonutCard({ title, subtitle, segments, centerValue, centerLabel, theme, trackColor, cardStyle }) {
-  const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
-  const gradient = buildConicGradient(segments, total, trackColor);
-  const legendSegments = segments.filter(segment => segment.value > 0);
-
-  return (
-    <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 106 }}>
-        <View style={{
-          width: 104,
-          height: 104,
-          borderRadius: 52,
-          backgroundImage: gradient,
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0
-        }}>
-          <View style={{
-            width: 68,
-            height: 68,
-            borderRadius: 34,
-            backgroundColor: theme.cardBg,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: 4
-          }}>
-            <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
-              {centerValue}
-            </Text>
-            <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '600', color: theme.textMuted, textAlign: 'center' }}>
-              {centerLabel}
-            </Text>
-          </View>
-        </View>
-
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-          {legendSegments.length === 0 ? (
-            <Text style={{ fontSize: 10.5, color: theme.textMuted }}>No recorded data yet</Text>
-          ) : (
-            legendSegments.map(segment => {
-              const percent = total > 0 ? (segment.value / total) * 100 : 0;
-              return (
-                <View key={segment.key || segment.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: segment.color, flexShrink: 0 }} />
-                  <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 10.5, color: theme.textMuted }}>
-                    {segment.label}
-                  </Text>
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: theme.textPrimary }}>
-                    {percent.toFixed(0)}%
-                  </Text>
-                </View>
-              );
-            })
-          )}
-        </View>
-      </View>
-    </ChartCard>
-  );
-}
-
-function KpiTile({ label, value, hint, theme }) {
-  return (
-    <View style={{
-      flexBasis: 190,
-      flexGrow: 1,
-      flexShrink: 1,
-      minWidth: 165,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      backgroundColor: theme.cardBg,
-      boxShadow: theme.shadow,
-      gap: 2
-    }}>
-      <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.4 }}>
-        {label}
-      </Text>
-      <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: theme.textPrimary }}>
-        {value}
-      </Text>
-      <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.textMuted }}>
-        {hint}
-      </Text>
-    </View>
-  );
-}
-
-function ProductListCard({ title, subtitle, products, theme, accentColor, cardStyle }) {
-  const maxValue = Math.max(...products.map(product => product.value), 1);
-
-  return (
-    <ChartCard title={title} subtitle={subtitle} theme={theme} cardStyle={cardStyle}>
-      {products.length === 0 ? (
-        <Text style={{ fontSize: 10.5, color: theme.textMuted, paddingVertical: 16 }}>
-          No itemized product lines recorded for this establishment yet. Scanned receipts with line items will appear here.
-        </Text>
-      ) : (
-        <View style={{ gap: 9 }}>
-          {products.map((product, index) => (
-            <View key={product.name} style={{ gap: 4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 10.5, fontWeight: '700', color: theme.textPrimary }}>
-                  {index + 1}. {product.name}
-                </Text>
-                {product.qty > 0 && (
-                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: theme.textMuted }}>
-                    {product.qty} qty
-                  </Text>
-                )}
-                <Text style={{ fontSize: 10.5, fontWeight: '800', color: accentColor }}>
-                  {formatMoney(product.value, true)}
-                </Text>
-              </View>
-              <View style={{ height: 5, borderRadius: 4, backgroundColor: theme.track }}>
-                <View style={{
-                  height: '100%',
-                  width: `${Math.max(4, (product.value / maxValue) * 100)}%`,
-                  borderRadius: 4,
-                  backgroundColor: SOURCE_PALETTE[index % SOURCE_PALETTE.length]
-                }} />
-              </View>
-            </View>
-          ))}
-        </View>
-      )}
-    </ChartCard>
-  );
+  return [...map.values()].sort((a, b) => b.value - a.value).slice(0, 6);
 }
 
 export default React.memo(function SalesCharts({
@@ -447,251 +38,58 @@ export default React.memo(function SalesCharts({
   mode = 'sales',
   scopeLabel = '',
   isLight = true,
+  isMobile = false,
   lastSyncedAt = null,
   isSyncing = false,
-  onRefresh
+  onRefresh,
+  onViewItem,
+  onDeleteItem,
+  isAdmin = false
 }) {
-  const theme = useChartTheme(isLight);
   const isSales = mode === 'sales';
   const label = isSales ? 'Sales' : 'Income';
-  const accentColor = isSales ? '#10b981' : '#3b82f6';
-
-  const todayKey = useMemo(() => {
-    const now = new Date();
-    return keyFromParts(now.getFullYear(), now.getMonth() + 1, now.getDate());
-  }, []);
 
   const viewItems = useMemo(
     () => items.filter(item => matchesMode(item, mode)),
     [items, mode]
   );
 
-  const byDate = useMemo(() => {
-    const map = new Map();
-    for (const item of viewItems) {
-      const key = itemDateKey(item);
-      if (!key) continue;
-      map.set(key, (map.get(key) || 0) + safeAmount(item));
-    }
-    return map;
-  }, [viewItems]);
+  const hasProductLines = useMemo(() => buildTopProducts(viewItems).length > 0, [viewItems]);
 
-  const total = useMemo(
-    () => viewItems.reduce((sum, item) => sum + safeAmount(item), 0),
-    [viewItems]
+  // Row 3 right card: real product ranking when itemized receipt lines exist.
+  // AnalyticsDashboard passes the selected month's items in, so the ranking stays month-scoped.
+  const rankedItemsOverride = useMemo(
+    () => (hasProductLines
+      ? (monthItems) => buildTopProducts(monthItems).map(p => ({
+        label: p.name,
+        value: p.value,
+        count: p.qty > 0 ? p.qty : undefined
+      }))
+      : undefined),
+    [hasProductLines]
   );
 
-  const todayTotal = byDate.get(todayKey) || 0;
-  const recordedDays = byDate.size;
-  const averagePerDay = recordedDays > 0 ? total / recordedDays : 0;
-
-  const parsedToday = useMemo(() => parseYMD(todayKey), [todayKey]);
-
-  const monthDays = useMemo(() => {
-    if (!parsedToday) return [];
-    const daysInMonth = new Date(parsedToday.year, parsedToday.month, 0).getDate();
-    const monthPrefix = `${parsedToday.year}-${pad2(parsedToday.month)}`;
-    const monthShort = MONTHS_SHORT[parsedToday.month - 1];
-    const points = [];
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const key = `${monthPrefix}-${pad2(day)}`;
-      points.push({ key, label: `${monthShort} ${day}`, value: byDate.get(key) || 0 });
-    }
-    return points;
-  }, [parsedToday, byDate]);
-
-  const { monthTotal, priorMonthTotal } = useMemo(() => {
-    if (!parsedToday) return { monthTotal: 0, priorMonthTotal: 0 };
-    const currentPrefix = `${parsedToday.year}-${pad2(parsedToday.month)}`;
-    const prevDate = new Date(parsedToday.year, parsedToday.month - 2, 1);
-    const prevPrefix = `${prevDate.getFullYear()}-${pad2(prevDate.getMonth() + 1)}`;
-    let current = 0;
-    let prior = 0;
-    for (const [key, value] of byDate.entries()) {
-      if (key.startsWith(currentPrefix)) current += value;
-      else if (key.startsWith(prevPrefix)) prior += value;
-    }
-    return { monthTotal: current, priorMonthTotal: prior };
-  }, [parsedToday, byDate]);
-
-  const yearMonths = useMemo(() => {
-    if (!parsedToday) return [];
-    const points = [];
-    for (let m = 0; m < 12; m += 1) {
-      const key = `${parsedToday.year}-${pad2(m + 1)}`;
-      points.push({ key, label: MONTHS_SHORT[m], value: 0 });
-    }
-    for (const [key, value] of byDate.entries()) {
-      const monthKey = key.slice(0, 7);
-      const point = points.find(item => item.key === monthKey);
-      if (point) point.value += value;
-    }
-    return points;
-  }, [parsedToday, byDate]);
-
-  // Segment the folder's rows by the establishment / supplier that was
-  // actually stored in the database. Because `viewItems` is already scoped to
-  // the open sidebar folder, every branch folder only charts its own data.
-  const bySource = useMemo(() => {
-    const map = new Map();
-    for (const item of viewItems) {
-      const name = String(item.establishment || item.supplier || '').trim() || 'Unspecified';
-      map.set(name, (map.get(name) || 0) + safeAmount(item));
-    }
-    return [...map.entries()]
-      .map(([name, value]) => ({ key: name, label: name, value, color: colorForKey(name) }))
-      .sort((a, b) => b.value - a.value);
-  }, [viewItems]);
-
-  // Top products come from the itemized lines saved on scanned receipts.
-  const topProducts = useMemo(() => {
-    const map = new Map();
-    for (const item of viewItems) {
-      const preview = item.previewData || {};
-      const lines = Array.isArray(preview.lineItems)
-        ? preview.lineItems
-        : Array.isArray(preview.line_items)
-          ? preview.line_items
-          : Array.isArray(preview.items)
-            ? preview.items
-            : [];
-      for (const line of lines) {
-        const name = String(line?.name || line?.item || line?.description || '').trim();
-        if (!name) continue;
-        const rawValue = Number(line?.amount ?? line?.total ?? line?.price);
-        const rawQty = Number(line?.qty ?? line?.quantity);
-        const current = map.get(name) || { name, value: 0, qty: 0 };
-        current.value += Number.isFinite(rawValue) && rawValue > 0 ? rawValue : 0;
-        current.qty += Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 0;
-        map.set(name, current);
-      }
-    }
-    return [...map.values()].sort((a, b) => b.value - a.value).slice(0, 5);
-  }, [viewItems]);
-
-  const bestDay = useMemo(() => {
-    let bestKey = null;
-    let bestValue = 0;
-    for (const [key, value] of byDate.entries()) {
-      if (value > bestValue) {
-        bestValue = value;
-        bestKey = key;
-      }
-    }
-    return { key: bestKey, value: bestValue };
-  }, [byDate]);
-
-  const activeSources = bySource.filter(source => source.value > 0);
-  const sourceTotal = activeSources.reduce((sum, source) => sum + source.value, 0);
-  const topSource = activeSources[0] || { label: '—', value: 0 };
-  const topSourcePercent = sourceTotal > 0 ? Math.round((topSource.value / sourceTotal) * 100) : 0;
-
-  const periodChange = priorMonthTotal > 0
-    ? Math.round(((monthTotal - priorMonthTotal) / priorMonthTotal) * 100)
-    : null;
-  const activeMonthLabel = parsedToday ? `${MONTHS_SHORT[parsedToday.month - 1]} ${parsedToday.year}` : '';
-  const activeYearLabel = parsedToday ? String(parsedToday.year) : '';
-
   return (
-    <View style={{ gap: 14 }}>
-      {/* Analytics header + live status */}
-      <View style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 10
-      }}>
-        <View style={{ minWidth: 0 }}>
-          <Text style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary }}>
-            {label} Analytics
-          </Text>
-          <Text style={{ fontSize: 11.5, color: theme.textMuted }}>
-            {scopeLabel || 'All establishments'}
-          </Text>
-        </View>
-      </View>
-
-      {/* Compact KPI summary — the numbers people scan first */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <KpiTile
-          label="TODAY"
-          value={formatMoney(todayTotal)}
-          hint={formatDateLabel(todayKey)}
-          icon={CalendarDays}
-          accent={accentColor}
-          theme={theme}
-        />
-        <KpiTile
-          label="AVERAGE / RECORDED DAY"
-          value={formatMoney(averagePerDay)}
-          hint={`${recordedDays} day${recordedDays === 1 ? '' : 's'} with entries`}
-          icon={TrendingUp}
-          accent={accentColor}
-          theme={theme}
-        />
-        <KpiTile
-          label="BEST DAY"
-          value={formatMoney(bestDay.value)}
-          hint={bestDay.key ? formatDateLabel(bestDay.key) : 'No entries yet'}
-          icon={Award}
-          accent={accentColor}
-          theme={theme}
-        />
-      </View>
-
-      {/* Primary trend: daily pace leads, monthly context supports it */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <FeaturedTrendCard
-          title={`Daily ${label}${activeMonthLabel ? ` · ${activeMonthLabel}` : ''}`}
-          subtitle="Swipe left/right to view all days in the month"
-          data={monthDays}
-          theme={theme}
-          color={accentColor}
-          totalValue={formatMoney(monthTotal, true)}
-          deltaPct={periodChange}
-          deltaLabel={periodChange === null ? 'Month total' : 'vs prior month'}
-        />
-        <BarChartCard
-          title={`Monthly ${label}${activeYearLabel ? ` · ${activeYearLabel}` : ''}`}
-          subtitle="Swipe left/right to view all 12 months"
-          data={yearMonths}
-          theme={theme}
-          color={accentColor}
-          scrollable={true}
-          itemMinWidth={52}
-          cardStyle={{ flexBasis: 260, flexGrow: 1, minWidth: 220 }}
-        />
-      </View>
-
-      {/* Supporting breakdowns only when they add information:
-          multiple sources, or itemized receipt lines. */}
-      {(activeSources.length > 1 || topProducts.length > 0) && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {activeSources.length > 1 && (
-            <DonutCard
-              title={`${label} by Source`}
-              subtitle="Share of recorded amount per establishment / supplier"
-              segments={activeSources}
-              centerValue={`${topSourcePercent}%`}
-              centerLabel={topSource.label}
-              theme={theme}
-              trackColor={theme.track}
-              cardStyle={{ flexBasis: 300, flexGrow: 1, minWidth: 220 }}
-            />
-          )}
-          {topProducts.length > 0 && (
-            <ProductListCard
-              title={`Top Selling Products · ${scopeLabel || 'All Establishments'}`}
-              subtitle="Aggregated from the itemized lines stored on each receipt"
-              products={topProducts}
-              theme={theme}
-              accentColor={accentColor}
-              cardStyle={{ flexBasis: 320, flexGrow: 1.6, minWidth: 220 }}
-            />
-          )}
-        </View>
-      )}
-    </View>
+    <AnalyticsDashboard
+      variant={isSales ? 'sales' : 'income'}
+      items={viewItems}
+      isLight={isLight}
+      isMobile={isMobile}
+      scopeLabel={scopeLabel}
+      onViewItem={onViewItem}
+      onDeleteItem={onDeleteItem}
+      isAdmin={isAdmin}
+      headerNote={hasProductLines ? 'Product ranking is aggregated from itemized receipt lines.' : undefined}
+      onRefresh={onRefresh}
+      isSyncing={isSyncing}
+      lastSyncedAt={lastSyncedAt}
+      breakdownLabel={`${label} by Source`}
+      getBreakdownKey={(it) => it.establishment || it.supplier || it.entity || 'Unspecified'}
+      rankedLabel={hasProductLines ? 'Top Selling Products' : (isSales ? 'Top Sales Entries' : 'Top Income Sources')}
+      rankedValueLabel={hasProductLines ? 'Aggregated from itemized receipt lines when available.' : undefined}
+      getRankedLabel={(it) => it.title || it.establishment || it.fileName || 'Entry'}
+      getRankedValue={(it) => Number(it.__amount ?? it.amount) || 0}
+      rankedItemsOverride={rankedItemsOverride}
+    />
   );
 });

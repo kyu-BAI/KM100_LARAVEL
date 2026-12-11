@@ -6,14 +6,30 @@ use App\Models\BaseReceipt;
 use App\Models\ConsumablesReceipt;
 use App\Models\IncomeReceipt;
 use App\Models\InventoryItem;
+use App\Models\KnoahMariConsumablesReceipt;
 use App\Models\KnoahMariExpenseReceipt;
 use App\Models\KnoahMariIncomeReceipt;
+use App\Models\KnoahMariInsuranceReceipt;
+use App\Models\KnoahMariSalesReceipt;
+use App\Models\KnoahMariVoucherReceipt;
+use App\Models\PetcConsumablesReceipt;
 use App\Models\PetcExpenseReceipt;
 use App\Models\PetcIncomeReceipt;
 use App\Models\PetcInsuranceReceipt;
 use App\Models\PetcSalesReceipt;
+use App\Models\PetcVoucherReceipt;
+use App\Models\RedGooseConsumablesReceipt;
 use App\Models\RedGooseExpenseReceipt;
 use App\Models\RedGooseIncomeReceipt;
+use App\Models\RedGooseInsuranceReceipt;
+use App\Models\RedGooseSalesReceipt;
+use App\Models\RedGooseVoucherReceipt;
+use App\Models\StcConsumablesReceipt;
+use App\Models\StcExpenseReceipt;
+use App\Models\StcIncomeReceipt;
+use App\Models\StcInsuranceReceipt;
+use App\Models\StcSalesReceipt;
+use App\Models\StcVoucherReceipt;
 use App\Models\User;
 use App\Models\VoucherReceipt;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +49,101 @@ class ReceiptService
         $this->fileStorageService = $fileStorageService;
     }
 
+    public const ALL_TABLES = [
+        'petc_sales_receipts',
+        'petc_income_receipts',
+        'petc_expense_receipts',
+        'petc_consumables_receipts',
+        'petc_voucher_receipts',
+        'petc_insurance_receipts',
+        'knoah_mari_sales_receipts',
+        'knoah_mari_income_receipts',
+        'knoah_mari_expense_receipts',
+        'knoah_mari_consumables_receipts',
+        'knoah_mari_voucher_receipts',
+        'knoah_mari_insurance_receipts',
+        'red_goose_sales_receipts',
+        'red_goose_income_receipts',
+        'red_goose_expense_receipts',
+        'red_goose_consumables_receipts',
+        'red_goose_voucher_receipts',
+        'red_goose_insurance_receipts',
+        'stc_sales_receipts',
+        'stc_income_receipts',
+        'stc_expense_receipts',
+        'stc_consumables_receipts',
+        'stc_voucher_receipts',
+        'stc_insurance_receipts',
+        'income_receipts',
+        'consumables_receipts',
+        'voucher_receipts',
+        'inventory_items',
+    ];
+
+    protected const DEDICATED_TABLES = [
+        'petc_sales_receipts',
+        'petc_income_receipts',
+        'petc_expense_receipts',
+        'petc_consumables_receipts',
+        'petc_voucher_receipts',
+        'petc_insurance_receipts',
+        'knoah_mari_sales_receipts',
+        'knoah_mari_income_receipts',
+        'knoah_mari_expense_receipts',
+        'knoah_mari_consumables_receipts',
+        'knoah_mari_voucher_receipts',
+        'knoah_mari_insurance_receipts',
+        'red_goose_sales_receipts',
+        'red_goose_income_receipts',
+        'red_goose_expense_receipts',
+        'red_goose_consumables_receipts',
+        'red_goose_voucher_receipts',
+        'red_goose_insurance_receipts',
+        'stc_sales_receipts',
+        'stc_income_receipts',
+        'stc_expense_receipts',
+        'stc_consumables_receipts',
+        'stc_voucher_receipts',
+        'stc_insurance_receipts',
+        'income_receipts',
+        'consumables_receipts',
+        'voucher_receipts',
+    ];
+
+    public static function getAllModelClasses(): array
+    {
+        return [
+            InventoryItem::class,
+            PetcSalesReceipt::class,
+            PetcIncomeReceipt::class,
+            PetcExpenseReceipt::class,
+            PetcConsumablesReceipt::class,
+            PetcVoucherReceipt::class,
+            PetcInsuranceReceipt::class,
+            KnoahMariSalesReceipt::class,
+            KnoahMariIncomeReceipt::class,
+            KnoahMariExpenseReceipt::class,
+            KnoahMariConsumablesReceipt::class,
+            KnoahMariVoucherReceipt::class,
+            KnoahMariInsuranceReceipt::class,
+            RedGooseSalesReceipt::class,
+            RedGooseIncomeReceipt::class,
+            RedGooseExpenseReceipt::class,
+            RedGooseConsumablesReceipt::class,
+            RedGooseVoucherReceipt::class,
+            RedGooseInsuranceReceipt::class,
+            StcSalesReceipt::class,
+            StcIncomeReceipt::class,
+            StcExpenseReceipt::class,
+            StcConsumablesReceipt::class,
+            StcVoucherReceipt::class,
+            StcInsuranceReceipt::class,
+            IncomeReceipt::class,
+            ConsumablesReceipt::class,
+            VoucherReceipt::class,
+        ];
+    }
+
     /**
      * Map table name to Eloquent model class.
      */
@@ -40,14 +151,30 @@ class ReceiptService
     {
         return match ($tableName) {
             'petc_sales_receipts' => PetcSalesReceipt::class,
-            'income_receipts' => IncomeReceipt::class,
             'petc_income_receipts' => PetcIncomeReceipt::class,
-            'red_goose_income_receipts' => RedGooseIncomeReceipt::class,
-            'knoah_mari_income_receipts' => KnoahMariIncomeReceipt::class,
-            'petc_insurance_receipts' => PetcInsuranceReceipt::class,
             'petc_expense_receipts' => PetcExpenseReceipt::class,
-            'red_goose_expense_receipts' => RedGooseExpenseReceipt::class,
+            'petc_consumables_receipts' => PetcConsumablesReceipt::class,
+            'petc_voucher_receipts' => PetcVoucherReceipt::class,
+            'petc_insurance_receipts' => PetcInsuranceReceipt::class,
+            'knoah_mari_sales_receipts' => KnoahMariSalesReceipt::class,
+            'knoah_mari_income_receipts' => KnoahMariIncomeReceipt::class,
             'knoah_mari_expense_receipts' => KnoahMariExpenseReceipt::class,
+            'knoah_mari_consumables_receipts' => KnoahMariConsumablesReceipt::class,
+            'knoah_mari_voucher_receipts' => KnoahMariVoucherReceipt::class,
+            'knoah_mari_insurance_receipts' => KnoahMariInsuranceReceipt::class,
+            'red_goose_sales_receipts' => RedGooseSalesReceipt::class,
+            'red_goose_income_receipts' => RedGooseIncomeReceipt::class,
+            'red_goose_expense_receipts' => RedGooseExpenseReceipt::class,
+            'red_goose_consumables_receipts' => RedGooseConsumablesReceipt::class,
+            'red_goose_voucher_receipts' => RedGooseVoucherReceipt::class,
+            'red_goose_insurance_receipts' => RedGooseInsuranceReceipt::class,
+            'stc_sales_receipts' => StcSalesReceipt::class,
+            'stc_income_receipts' => StcIncomeReceipt::class,
+            'stc_expense_receipts' => StcExpenseReceipt::class,
+            'stc_consumables_receipts' => StcConsumablesReceipt::class,
+            'stc_voucher_receipts' => StcVoucherReceipt::class,
+            'stc_insurance_receipts' => StcInsuranceReceipt::class,
+            'income_receipts' => IncomeReceipt::class,
             'consumables_receipts' => ConsumablesReceipt::class,
             'voucher_receipts' => VoucherReceipt::class,
             'inventory_items' => InventoryItem::class,
@@ -305,20 +432,7 @@ class ReceiptService
             InventoryItem::where('id', $id)->delete();
         } else {
             // Also clean up across any dedicated table
-            $dedicatedTables = [
-                'petc_sales_receipts',
-                'income_receipts',
-                'petc_income_receipts',
-                'red_goose_income_receipts',
-                'knoah_mari_income_receipts',
-                'petc_insurance_receipts',
-                'petc_expense_receipts',
-                'red_goose_expense_receipts',
-                'knoah_mari_expense_receipts',
-                'consumables_receipts',
-                'voucher_receipts',
-            ];
-            foreach ($dedicatedTables as $tbl) {
+            foreach (self::DEDICATED_TABLES as $tbl) {
                 $this->resolveModelClass($tbl)::where('id', $id)->delete();
             }
         }
@@ -344,20 +458,7 @@ class ReceiptService
             if ($tableName !== 'inventory_items') {
                 InventoryItem::whereIn('id', $ids)->delete();
             } else {
-                $dedicatedTables = [
-                    'petc_sales_receipts',
-                    'income_receipts',
-                    'petc_income_receipts',
-                    'red_goose_income_receipts',
-                    'knoah_mari_income_receipts',
-                    'petc_insurance_receipts',
-                    'petc_expense_receipts',
-                    'red_goose_expense_receipts',
-                    'knoah_mari_expense_receipts',
-                    'consumables_receipts',
-                    'voucher_receipts',
-                ];
-                foreach ($dedicatedTables as $tbl) {
+                foreach (self::DEDICATED_TABLES as $tbl) {
                     $this->resolveModelClass($tbl)::whereIn('id', $ids)->delete();
                 }
             }
@@ -397,6 +498,7 @@ class ReceiptService
                 'PETC' => ['count' => 0, 'amount' => 0.0],
                 'Red Goose' => ['count' => 0, 'amount' => 0.0],
                 'Knoah Mari' => ['count' => 0, 'amount' => 0.0],
+                'STC' => ['count' => 0, 'amount' => 0.0],
             ];
 
             foreach ($rows as $row) {

@@ -1,23 +1,25 @@
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue, lazy, Suspense } from 'react';
-import DocumentTableView from './components/documents/DocumentTableView';
-import DocumentCardsView from './components/documents/DocumentCardsView';
-import RenameDocumentModal from './components/documents/RenameDocumentModal';
-import ConfirmActionModal from './components/common/ConfirmActionModal';
 import TopHeader from './components/navigation/TopHeader';
 import SidebarDirectory from './components/navigation/SidebarDirectory';
 import AuthPortalView from './components/auth/AuthPortalView';
-import EmployeeSessionModal from './components/employee/EmployeeSessionModal';
 import { RECEIPT_TYPES } from './constants/receiptTypes';
 import { EMPLOYEE_ROLES, EMPLOYEE_DEPARTMENTS } from './constants/employeeConfig';
 import { SHORT_MONTHS as months } from './constants/calendar';
 import { createStyles } from './styles/themeStyles';
 import { getBrandForContext } from './constants/branding';
 
+const DocumentTableView = lazy(() => import('./components/documents/DocumentTableView'));
+const DocumentCardsView = lazy(() => import('./components/documents/DocumentCardsView'));
+const RenameDocumentModal = lazy(() => import('./components/documents/RenameDocumentModal'));
+const ConfirmActionModal = lazy(() => import('./components/common/ConfirmActionModal'));
+const EmployeeSessionModal = lazy(() => import('./components/employee/EmployeeSessionModal'));
 const AddDocumentModal = lazy(() => import('./components/documents/AddDocumentModal'));
 const ConsumablesTableView = lazy(() => import('./components/documents/ConsumablesTableView'));
 const SalesIncomeCalendarView = lazy(() => import('./components/documents/SalesIncomeCalendarView'));
+const ExpensesDashboardView = lazy(() => import('./components/documents/ExpensesDashboardView'));
 const DocumentViewerModal = lazy(() => import('./components/documents/DocumentViewerModal'));
 const AdminPortalPage = lazy(() => import('./components/admin/AdminPortalPage'));
+const TicketPortalModal = lazy(() => import('./components/tickets/TicketPortalModal'));
 import {
   View,
   Text,
@@ -432,8 +434,9 @@ export default function App() {
           email: result.user.email,
           fullName: result.user.name || (result.user.role === 'admin' ? 'Administrator' : 'Staff Member'),
           role: result.user.role,
+          position: result.user.position || (result.user.role === 'admin' ? 'Administrator' : 'Staff'),
           isAdmin: result.user.role === 'admin',
-          employeeRole: result.user.role === 'admin' ? 'Administrator' : 'Staff',
+          employeeRole: result.user.role === 'admin' ? 'Administrator' : (result.user.position || 'Staff'),
           department: result.user.department || (result.user.role === 'admin' ? 'Administration' : 'Operations'),
           assignedBranch: result.user.branch || 'All',
         };
@@ -531,6 +534,11 @@ export default function App() {
     () => getBrandForContext(currentUser, activeNav, currentPage, adminCompany),
     [currentUser, activeNav, currentPage, adminCompany]
   );
+  useEffect(() => {
+    if (typeof document !== 'undefined' && brand?.palette?.primary) {
+      document.documentElement.style.setProperty('--brand-primary', brand.palette.primary);
+    }
+  }, [brand?.palette?.primary]);
   const styles = useMemo(() => createStyles(true, brand.palette), [brand]);
 
   // Route & Portal state: 'admin' | 'employee'
@@ -592,7 +600,8 @@ export default function App() {
             id: u.id,
             fullName: u.name,
             email: u.email,
-            role: u.role === 'employee' ? (u.department || 'Staff') : u.role,
+            role: u.role === 'employee' ? (u.position || u.department || 'Staff') : u.role,
+            position: u.position || 'Staff',
             department: u.department || u.branch || 'PETC',
             assignedBranch: u.branch || u.department || 'PETC',
             isAdmin: u.role === 'admin',
@@ -682,6 +691,7 @@ export default function App() {
           password: empPassword,
           branch: branch,
           department: empDepartment,
+          position: empRole || 'Staff',
           is_active: true
         });
         if (res.error) {
@@ -764,6 +774,8 @@ export default function App() {
         email: updates.email ?? e.email,
         department: updates.department ?? e.department,
         assignedBranch: updates.branch ?? e.assignedBranch,
+        position: updates.position ?? e.position,
+        role: updates.position ?? e.role,
         status: updates.is_active === false ? 'Inactive' : 'Active',
       };
     });
@@ -792,15 +804,31 @@ export default function App() {
 
   const ALL_RECEIPT_TABLES = [
     'inventory_items',
-    'knoah_mari_expense_receipts',
-    'red_goose_expense_receipts',
     'petc_sales_receipts',
-    'income_receipts',
     'petc_income_receipts',
-    'red_goose_income_receipts',
-    'knoah_mari_income_receipts',
-    'petc_insurance_receipts',
     'petc_expense_receipts',
+    'petc_consumables_receipts',
+    'petc_voucher_receipts',
+    'petc_insurance_receipts',
+    'knoah_mari_sales_receipts',
+    'knoah_mari_income_receipts',
+    'knoah_mari_expense_receipts',
+    'knoah_mari_consumables_receipts',
+    'knoah_mari_voucher_receipts',
+    'knoah_mari_insurance_receipts',
+    'red_goose_sales_receipts',
+    'red_goose_income_receipts',
+    'red_goose_expense_receipts',
+    'red_goose_consumables_receipts',
+    'red_goose_voucher_receipts',
+    'red_goose_insurance_receipts',
+    'stc_sales_receipts',
+    'stc_income_receipts',
+    'stc_expense_receipts',
+    'stc_consumables_receipts',
+    'stc_voucher_receipts',
+    'stc_insurance_receipts',
+    'income_receipts',
     'consumables_receipts',
     'voucher_receipts'
   ];
@@ -808,6 +836,8 @@ export default function App() {
   // Ref flag to ensure queries never run concurrently + cooldown tracking for maximum API efficiency
   const isFetchingRef = useRef(false);
   const lastSyncAtRef = useRef(0);
+  const [ticketExpenseMode, setTicketExpenseMode] = useState(false);
+  const ticketExpenseModeRef = useRef(false);
   const pendingRefetchRef = useRef(false);
   const lastLocalWriteAtRef = useRef(0);
   const localWritesInFlightRef = useRef(0);
@@ -895,11 +925,10 @@ export default function App() {
         setBackendUnreachable(false);
         wasReachableRef.current = true;
         setBackendCheck({ state: 'online', checkedAt: Date.now(), detail: '' });
-        const mergedItems = Array.from(itemMap.values()).sort((a, b) => {
-          const dateA = new Date(a.createdAt || 0).getTime();
-          const dateB = new Date(b.createdAt || 0).getTime();
-          return dateB - dateA;
-        });
+        const mergedItems = Array.from(itemMap.values())
+          .map(item => [item, item.createdAt ? (Date.parse(item.createdAt) || 0) : 0])
+          .sort((a, b) => b[1] - a[1])
+          .map(([item]) => item);
 
         // If a local write (daily sales entry, delete, etc.) landed while this
         // request was in flight, the payload predates it. Keep the optimistic
@@ -930,7 +959,7 @@ export default function App() {
         // Only alert on the transition so background refreshes do not spam the toast.
         if (wasReachableRef.current) {
           wasReachableRef.current = false;
-          showNotice('Backend offline — start it with start-all.bat. This page reconnects on its own.', 'error');
+          showNotice('Backend offline \u2014 start it with start-all.bat. This page reconnects on its own.', 'error');
         }
       }
       isFetchingRef.current = false;
@@ -957,7 +986,7 @@ export default function App() {
         checkedAt: Date.now(),
         detail: probe.status ? `HTTP ${probe.status}` : ''
       });
-      showNotice('Still offline — run start-all.bat on the PC, then try again.', 'error');
+      showNotice('Still offline \u2014 run start-all.bat on the PC, then try again.', 'error');
       return;
     }
     setBackendCheck({ state: 'online', checkedAt: Date.now(), detail: '' });
@@ -1054,6 +1083,111 @@ export default function App() {
   // Absolute Admin vs Employee Role & Store Access Control
   const isAdmin = currentUser?.role === 'admin' || currentUser?.isAdmin === true;
   const isEmployee = !isAdmin && !!currentUser;
+  const isManager = isEmployee && (
+    (currentUser?.position || '').toLowerCase() === 'manager' ||
+    (currentUser?.employeeRole || '').toLowerCase() === 'manager'
+  );
+
+  // Manager-to-Admin Approval Tickets
+  const [tickets, setTickets] = useState([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [showTicketsModal, setShowTicketsModal] = useState(false);
+
+  const loadTickets = async () => {
+    if (!currentUser || (!isAdmin && !isManager)) return;
+    setTicketsLoading(true);
+    try {
+      const res = await backend.getTickets();
+      if (!res.error && Array.isArray(res.data)) {
+        setTickets(res.data);
+      }
+    } finally {
+      setTicketsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (currentUser && (isAdmin || isManager)) {
+      loadTickets();
+    } else {
+      setTickets([]);
+    }
+  }, [currentUser?.id, isAdmin, isManager]);
+
+  const ticketBadgeCount = useMemo(() => {
+    if (isAdmin) return tickets.filter(t => t.status === 'pending').length;
+    if (isManager) return tickets.filter(t => t.status === 'closed' && t.confirmation_message && !t.confirmation_read_at).length;
+    return 0;
+  }, [tickets, isAdmin, isManager]);
+
+  const handleCreateTicket = async (payload) => {
+    const res = await backend.createTicket(payload);
+    if (res.error) {
+      showNotice(res.error?.data?.message || res.error?.message || 'Failed to submit ticket.', 'error');
+      return false;
+    }
+    if (res.data) {
+      setTickets(prev => [res.data, ...prev]);
+    }
+    showNotice('Ticket submitted for Admin approval! Data is not stored until approved.');
+    return true;
+  };
+
+  const handleApproveTicket = async (ticketId, adminNotes, closeTicket) => {
+    const res = await backend.approveTicket(ticketId, {
+      admin_notes: adminNotes || null,
+      close_ticket: Boolean(closeTicket)
+    });
+    if (res.error) {
+      showNotice(res.error?.data?.message || res.error?.message || 'Failed to approve ticket.', 'error');
+      return;
+    }
+    if (res.data) {
+      setTickets(prev => prev.map(t => (t.id === ticketId ? res.data : t)));
+    }
+    showNotice(closeTicket ? 'Ticket approved, data stored, and confirmation sent!' : 'Ticket approved and data stored in database!');
+    fetchData(true);
+  };
+
+  const handleRejectTicket = async (ticketId, adminNotes, closeTicket) => {
+    const res = await backend.rejectTicket(ticketId, {
+      admin_notes: adminNotes || null,
+      close_ticket: Boolean(closeTicket)
+    });
+    if (res.error) {
+      showNotice(res.error?.data?.message || res.error?.message || 'Failed to decline ticket.', 'error');
+      return;
+    }
+    if (res.data) {
+      setTickets(prev => prev.map(t => (t.id === ticketId ? res.data : t)));
+    }
+    showNotice('Ticket declined. No data was stored.');
+  };
+
+  const handleCloseTicket = async (ticketId, confirmationMessage) => {
+    const res = await backend.closeTicket(ticketId, {
+      confirmation_message: confirmationMessage || null
+    });
+    if (res.error) {
+      showNotice(res.error?.data?.message || res.error?.message || 'Failed to close ticket.', 'error');
+      return;
+    }
+    if (res.data) {
+      setTickets(prev => prev.map(t => (t.id === ticketId ? res.data : t)));
+    }
+    showNotice('Ticket closed and confirmation sent to the manager.');
+  };
+
+  const handleAcknowledgeTicket = async (ticketId) => {
+    const res = await backend.acknowledgeTicket(ticketId);
+    if (res.error) {
+      showNotice(res.error?.data?.message || res.error?.message || 'Failed to acknowledge confirmation.', 'error');
+      return;
+    }
+    if (res.data) {
+      setTickets(prev => prev.map(t => (t.id === ticketId ? res.data : t)));
+    }
+  };
   const userDept = (currentUser?.department || currentUser?.assignedBranch || '').toLowerCase();
 
   const isKnoahEmployee = isEmployee && (userDept.includes('knoah') || userDept === 'knoah mari');
@@ -1072,12 +1206,13 @@ export default function App() {
     navSub.includes('petc') || navSub.includes('office') || (!activeNav?.subCategory && isPetcUser)
   );
   const isStoreConsumables = activeNav?.type === 'consumables' && (
-    (activeNav?.subCategory && (navSub.includes('knoah') || navSub.includes('red'))) ||
-    (!activeNav?.subCategory && (isKnoahUser || isRedGooseUser))
+    (activeNav?.subCategory && (navSub.includes('knoah') || navSub.includes('red') || navSub.includes('stc'))) ||
+    (!activeNav?.subCategory && (isKnoahUser || isRedGooseUser || isStcEmployee))
   );
   const isAnyConsumables = activeNav?.type === 'consumables';
   const isSalesView = activeNav?.type === 'sales' || activeNav?.type === 'petc-sales';
   const isIncomeView = activeNav?.type === 'income' || activeNav?.type === 'petc-income';
+  const isExpensesView = activeNav?.type === 'expenses';
   const isSalesOrIncomeView = isSalesView || isIncomeView;
 
   // Drill down from the Store Summary cards into that subfolder's records.
@@ -1173,7 +1308,7 @@ export default function App() {
           (activeType === 'expenses' && itemCat.includes('expense')) ||
           ((activeType === 'sales' || activeType === 'petc-sales') && (itemCat.includes('sale') || itemCat.includes('emission'))) ||
           ((activeType === 'income' || activeType === 'petc-income') && (itemCat.includes('income') || itemCat.includes('revenue') || itemCat.includes('collection'))) ||
-          (activeType === 'petc-insurance' && (itemCat.includes('insurance') || itemCat.includes('ctpl'))) ||
+          ((activeType === 'petc-insurance' || activeType === 'insurance') && (itemCat.includes('insurance') || itemCat.includes('ctpl'))) ||
           (activeType === 'consumables' && itemCat.includes('consumable')) ||
           (activeType === 'vouchers' && itemCat.includes('voucher'));
 
@@ -1307,7 +1442,7 @@ export default function App() {
 
   // Auto-computed income ledger: the sales and expense rows that feed the
   // Income view, scoped to the branch folder that is open. Income itself is
-  // never stored — it is derived as `sales - expenses` on read (see
+  // never stored â€” it is derived as `sales - expenses` on read (see
   // utils/incomeAnalytics.js and components/documents/ComputedIncomeView.jsx).
   const incomeLedgerItems = useMemo(() => {
     if (!isIncomeView) return [];
@@ -1339,7 +1474,7 @@ export default function App() {
       const haystack = `${item.subCategory || ''} ${item.title || ''}`.toLowerCase();
       return haystack.includes(branchKey);
     });
-  }, [items, isIncomeView, navSub, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee]);
+  }, [items, isIncomeView, navSub, isPetcEmployee, isKnoahEmployee, isRedGooseEmployee, isStcEmployee]);
 
   const displayedRecordCount = isIncomeView ? incomeLedgerItems.length : filteredItems.length;
 
@@ -1363,7 +1498,7 @@ export default function App() {
           (activeType === 'expenses' && itemCat.includes('expense')) ||
           ((activeType === 'sales' || activeType === 'petc-sales') && (itemCat.includes('sale') || itemCat.includes('emission'))) ||
           ((activeType === 'income' || activeType === 'petc-income') && (itemCat.includes('income') || itemCat.includes('revenue') || itemCat.includes('collection'))) ||
-          (activeType === 'petc-insurance' && (itemCat.includes('insurance') || itemCat.includes('ctpl'))) ||
+          ((activeType === 'petc-insurance' || activeType === 'insurance') && (itemCat.includes('insurance') || itemCat.includes('ctpl'))) ||
           (activeType === 'consumables' && itemCat.includes('consumable')) ||
           (activeType === 'vouchers' && itemCat.includes('voucher'));
 
@@ -1545,6 +1680,15 @@ export default function App() {
         (i.category === 'Consumables' || i.categoryId === 'consumables') &&
         (i.entity || '').toLowerCase() === targetEntity.toLowerCase()
       );
+      const cnsReceiptId = targetEntity === 'Red Goose'
+        ? 'consumables-red-goose-store'
+        : targetEntity === 'Knoah Mari'
+          ? 'consumables-knoah-mari-store'
+          : targetEntity === 'STC'
+            ? 'consumables-stc-store'
+            : 'consumables-petc-office';
+      const cnsMatch = RECEIPT_TYPES.find(r => r.id === cnsReceiptId);
+      if (cnsMatch) setSelectedReceiptType(cnsMatch);
       setConsumableEntity(targetEntity);
       setConsumableItemNo(String(entityConsumables.length + 1));
       setConsumableDate(new Date().toISOString().split('T')[0]);
@@ -1563,69 +1707,51 @@ export default function App() {
 
     setAddMode('options');
 
-    // Auto-select receipt classification based on current active navigation context
-    if (isKnoahEmployee) {
-      if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
-        const match = RECEIPT_TYPES.find(r => r.id === 'knoah-mari-sales');
-        if (match) setSelectedReceiptType(match);
-      } else if (activeNav.type === 'income' || activeNav.type === 'petc-income') {
-        const match = RECEIPT_TYPES.find(r => r.id === 'knoah-mari-income');
-        if (match) setSelectedReceiptType(match);
-      } else {
-        const match = RECEIPT_TYPES.find(r => r.id === 'expenses-knoah-mari');
-        if (match) setSelectedReceiptType(match);
-      }
-    } else if (isRedGooseEmployee) {
-      if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
-        const match = RECEIPT_TYPES.find(r => r.id === 'red-goose-sales');
-        if (match) setSelectedReceiptType(match);
-      } else if (activeNav.type === 'income' || activeNav.type === 'petc-income') {
-        const match = RECEIPT_TYPES.find(r => r.id === 'red-goose-income');
-        if (match) setSelectedReceiptType(match);
-      } else {
-        const match = RECEIPT_TYPES.find(r => r.id === 'expenses-red-goose');
-        if (match) setSelectedReceiptType(match);
-      }
-    } else if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
+    // Auto-select receipt classification based on current active navigation context, then employee branch fallback
+    const activeBranchFallback = isKnoahEmployee ? 'knoah' : isRedGooseEmployee ? 'red' : isStcEmployee ? 'stc' : 'petc';
+    const sub = (activeNav.subCategory || activeBranchFallback).toLowerCase();
+
+    if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
       let salesId = 'petc-sales';
-      const sub = (activeNav.subCategory || '').toLowerCase();
       if (sub.includes('red')) salesId = 'red-goose-sales';
       else if (sub.includes('knoah')) salesId = 'knoah-mari-sales';
+      else if (sub.includes('stc')) salesId = 'stc-sales';
       const match = RECEIPT_TYPES.find(r => r.id === salesId) || RECEIPT_TYPES.find(r => r.id === 'petc-sales');
       if (match) setSelectedReceiptType(match);
     } else if (activeNav.type === 'income' || activeNav.type === 'petc-income') {
       let incomeId = 'petc-income';
-      const sub = (activeNav.subCategory || '').toLowerCase();
       if (sub.includes('red')) incomeId = 'red-goose-income';
       else if (sub.includes('knoah')) incomeId = 'knoah-mari-income';
+      else if (sub.includes('stc')) incomeId = 'stc-income';
       const match = RECEIPT_TYPES.find(r => r.id === incomeId) || RECEIPT_TYPES.find(r => r.id === 'petc-income');
       if (match) setSelectedReceiptType(match);
-    } else if (activeNav.type === 'petc-insurance') {
-      const match = RECEIPT_TYPES.find(r => r.id === 'petc-insurance');
-      if (match) setSelectedReceiptType(match);
-    } else if (activeNav.type === 'expenses') {
-      let expenseId = 'expenses-petc';
-      if (activeNav.subCategory?.includes('Red Goose') || activeNav.subCategory?.toLowerCase().includes('red')) {
-        expenseId = 'expenses-red-goose';
-      } else if (activeNav.subCategory?.includes('Knoah Mari') || activeNav.subCategory?.toLowerCase().includes('knoah')) {
-        expenseId = 'expenses-knoah-mari';
-      } else if (activeNav.subCategory?.toLowerCase().includes('stc')) {
-        expenseId = 'expenses-stc';
-      }
-      const match = RECEIPT_TYPES.find(r => r.id === expenseId);
+    } else if (activeNav.type === 'petc-insurance' || activeNav.type === 'insurance') {
+      let insuranceId = 'petc-insurance';
+      if (sub.includes('knoah')) insuranceId = 'knoah-mari-insurance';
+      else if (sub.includes('red')) insuranceId = 'red-goose-insurance';
+      else if (sub.includes('stc')) insuranceId = 'stc-insurance';
+      const match = RECEIPT_TYPES.find(r => r.id === insuranceId) || RECEIPT_TYPES.find(r => r.id === 'petc-insurance');
       if (match) setSelectedReceiptType(match);
     } else if (activeNav.type === 'consumables') {
       let receiptId = 'consumables-petc-office';
-      const sub = (activeNav.subCategory || '').toLowerCase();
-      if (sub.includes('knoah')) {
-        receiptId = 'consumables-knoah-mari-store';
-      } else if (sub.includes('red')) {
-        receiptId = 'consumables-red-goose-store';
-      }
+      if (sub.includes('knoah')) receiptId = 'consumables-knoah-mari-store';
+      else if (sub.includes('red')) receiptId = 'consumables-red-goose-store';
+      else if (sub.includes('stc')) receiptId = 'consumables-stc-store';
       const match = RECEIPT_TYPES.find(r => r.id === receiptId) || RECEIPT_TYPES.find(r => r.category === 'Consumables');
       if (match) setSelectedReceiptType(match);
     } else if (activeNav.type === 'vouchers') {
-      const match = RECEIPT_TYPES.find(r => r.id === 'voucher-disbursement');
+      let voucherId = 'voucher-disbursement';
+      if (sub.includes('knoah')) voucherId = 'voucher-knoah-mari';
+      else if (sub.includes('red')) voucherId = 'voucher-red-goose';
+      else if (sub.includes('stc')) voucherId = 'voucher-stc';
+      const match = RECEIPT_TYPES.find(r => r.id === voucherId) || RECEIPT_TYPES.find(r => r.id === 'voucher-disbursement');
+      if (match) setSelectedReceiptType(match);
+    } else {
+      let expenseId = 'expenses-petc';
+      if (sub.includes('red')) expenseId = 'expenses-red-goose';
+      else if (sub.includes('knoah')) expenseId = 'expenses-knoah-mari';
+      else if (sub.includes('stc')) expenseId = 'expenses-stc';
+      const match = RECEIPT_TYPES.find(r => r.id === expenseId);
       if (match) setSelectedReceiptType(match);
     }
 
@@ -1634,7 +1760,28 @@ export default function App() {
 
   const closeAddModal = () => {
     stopCamera();
+    ticketExpenseModeRef.current = false;
+    setTicketExpenseMode(false);
     setShowAddModal(false);
+  };
+
+  const openExpenseTicketScanner = () => {
+    setShowTicketsModal(false);
+    setEditingConsumableId(null);
+    ticketExpenseModeRef.current = true;
+    setTicketExpenseMode(true);
+    const branchKey = isKnoahEmployee ? 'knoah' : isRedGooseEmployee ? 'red' : isStcEmployee ? 'stc' : 'petc';
+    const expenseId = branchKey === 'red'
+      ? 'expenses-red-goose'
+      : branchKey === 'knoah'
+        ? 'expenses-knoah-mari'
+        : branchKey === 'stc'
+          ? 'expenses-stc'
+          : 'expenses-petc';
+    const match = RECEIPT_TYPES.find(r => r.id === expenseId);
+    if (match) setSelectedReceiptType(match);
+    setAddMode('options');
+    setShowAddModal(true);
   };
 
   // --- Consumables Handler (PETC, Knoah Mari & Red Goose) ---
@@ -1684,9 +1831,17 @@ export default function App() {
         status: consumableStatus || 'In Stock'
       };
 
+      const consumableTable = recordEntity === 'PETC'
+        ? 'petc_consumables_receipts'
+        : recordEntity.toLowerCase().includes('knoah')
+          ? 'knoah_mari_consumables_receipts'
+          : recordEntity.toLowerCase().includes('red')
+            ? 'red_goose_consumables_receipts'
+            : 'stc_consumables_receipts';
+
       const record = {
         id,
-        table: 'consumables_receipts',
+        table: consumableTable,
         file_name: `${itemName}.item`,
         title: itemName,
         establishment: consumableSupplier.trim() || recordEntity,
@@ -1704,12 +1859,12 @@ export default function App() {
         status: consumableStatus || 'In Stock',
         file_format: 'ITEM',
         file_size: '1 KB',
-        description: `OR/SI: ${consumableOrSiNo.trim() || '-'} | Supplier: ${consumableSupplier.trim() || '-'} | ${itemName} (${numQty} ${consumableUnit || 'pcs'} @ ₱${numUnitCost})`,
+        description: `OR/SI: ${consumableOrSiNo.trim() || '-'} | Supplier: ${consumableSupplier.trim() || '-'} | ${itemName} (${numQty} ${consumableUnit || 'pcs'} @ â‚±${numUnitCost})`,
         notes: `Supplier: ${consumableSupplier.trim()} | OR/SI No: ${consumableOrSiNo.trim()}${consumableNotes.trim() ? ' | ' + consumableNotes.trim() : ''}`,
         preview_data: previewData
       };
 
-      const mappedItem = mapFromDb(record, 'consumables_receipts');
+      const mappedItem = mapFromDb(record, consumableTable);
       mappedItem.previewData = previewData;
       mappedItem.supplier = consumableSupplier.trim();
       mappedItem.orSiNo = consumableOrSiNo.trim();
@@ -1729,8 +1884,8 @@ export default function App() {
 
       if (isLaravelDriver()) {
         const savePromise = isEditing
-          ? backend.updateReceipt(id, 'consumables_receipts', record)
-          : backend.createReceipt(record, 'consumables_receipts');
+          ? backend.updateReceipt(id, consumableTable, record)
+          : backend.createReceipt(record, consumableTable);
         savePromise.then(res => {
           if (res?.error) {
             throw new Error(res.error?.data?.message || res.error?.message || 'Failed to save consumable to database');
@@ -1802,12 +1957,20 @@ export default function App() {
       }
 
       const targetTable = isSales
-        ? (ent === 'PETC' ? 'petc_sales_receipts' : 'inventory_items')
+        ? (entLower.includes('red')
+          ? 'red_goose_sales_receipts'
+          : entLower.includes('knoah')
+            ? 'knoah_mari_sales_receipts'
+            : entLower.includes('stc')
+              ? 'stc_sales_receipts'
+              : 'petc_sales_receipts')
         : entLower.includes('red')
           ? 'red_goose_income_receipts'
           : entLower.includes('knoah')
             ? 'knoah_mari_income_receipts'
-            : 'petc_income_receipts';
+            : entLower.includes('stc')
+              ? 'stc_income_receipts'
+              : 'petc_income_receipts';
       const labelType = isSales ? 'Daily Sales' : 'Daily Income';
       const titleText = `${ent} ${labelType} (${recordDate})`;
       const fileName = `${isSales ? 'SALES' : 'INC'}_${ent.replace(/\s+/g, '_').toUpperCase()}_${recordDate}.daily`;
@@ -1842,6 +2005,22 @@ export default function App() {
           entry_type: 'daily_calendar'
         }
       };
+
+      if (isManager && !isEditing) {
+        const ok = await handleCreateTicket({
+          ticket_type: isSales ? 'sales' : 'income',
+          title: titleText,
+          establishment: ent,
+          receipt_date: recordDate,
+          amount: parseFloat(amount) || 0,
+          description: notes || `${labelType} recorded for ${ent} on ${recordDate}`,
+          manager_notes: notes || ''
+        });
+        if (!ok) {
+          throw new Error('Failed to submit approval ticket.');
+        }
+        return;
+      }
 
       const mapped = mapFromDb(record, targetTable);
       const prevDailySnapshot = isEditing ? items.find(i => i.id === recordId) : null;
@@ -1916,12 +2095,17 @@ export default function App() {
       // Target category based on active sidebar selection
       let targetCategory = 'PETC Sales';
       let targetCategoryId = 'petc-sales';
-      let targetEntity = 'PETC';
+      let targetEntity = isKnoahEmployee ? 'Knoah Mari' : isRedGooseEmployee ? 'Red Goose' : isStcEmployee ? 'STC' : 'PETC';
       let targetSubCategory = '';
       let targetYear = activeNav.year;
       let targetMonth = activeNav.month;
 
-      if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
+      if (ticketExpenseModeRef.current) {
+        targetCategory = 'Expenses';
+        targetCategoryId = 'expenses';
+        targetEntity = isKnoahEmployee ? 'Knoah Mari' : isRedGooseEmployee ? 'Red Goose' : isStcEmployee ? 'STC' : 'PETC';
+        targetSubCategory = `${targetEntity} Expenses ${targetYear}`;
+      } else if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
         targetCategory = 'Sales';
         targetCategoryId = 'sales';
         targetSubCategory = activeNav.subCategory || 'Sales 2026 (PETC)';
@@ -1937,19 +2121,22 @@ export default function App() {
         targetSubCategory = activeNav.subCategory || 'Expenses 2026 (PETC)';
         targetEntity = activeNav.subCategory?.includes('Red Goose') ? 'Red Goose' : activeNav.subCategory?.includes('Knoah Mari') ? 'Knoah Mari' : (activeNav.subCategory?.toLowerCase().includes('stc') ? 'STC' : 'PETC');
       } else if (activeNav.type === 'consumables') {
+        const sub = (activeNav.subCategory || '').toLowerCase();
         targetCategory = 'Consumables';
         targetCategoryId = 'consumables';
         targetSubCategory = activeNav.subCategory || 'Office supply';
-        targetEntity = 'General';
+        targetEntity = sub.includes('knoah') ? 'Knoah Mari' : sub.includes('red') ? 'Red Goose' : sub.includes('stc') ? 'STC' : 'PETC';
       } else if (activeNav.type === 'vouchers') {
         targetCategory = 'Vouchers';
         targetCategoryId = 'vouchers';
         targetSubCategory = activeNav.subCategory;
-        targetEntity = activeNav.subCategory?.toLowerCase().includes('stc') ? 'STC' : activeNav.subCategory;
-      } else if (activeNav.type === 'petc-insurance') {
-        targetCategory = 'PETC Insurance';
-        targetCategoryId = 'petc-insurance';
-        targetEntity = 'PETC';
+        const sub = (activeNav.subCategory || '').toLowerCase();
+        targetEntity = sub.includes('knoah') ? 'Knoah Mari' : sub.includes('red') ? 'Red Goose' : sub.includes('stc') ? 'STC' : 'PETC';
+      } else if (activeNav.type === 'petc-insurance' || activeNav.type === 'insurance') {
+        const sub = (activeNav.subCategory || '').toLowerCase();
+        targetEntity = sub.includes('knoah') ? 'Knoah Mari' : sub.includes('red') ? 'Red Goose' : sub.includes('stc') ? 'STC' : 'PETC';
+        targetCategory = targetEntity === 'PETC' ? 'PETC Insurance' : 'Insurance';
+        targetCategoryId = targetEntity === 'PETC' ? 'petc-insurance' : 'insurance';
       }
 
       const fileExt = insertedFile.name.includes('.') ? insertedFile.name.split('.').pop().toUpperCase() : 'PDF';
@@ -1988,9 +2175,37 @@ export default function App() {
         tags: [targetCategory, targetEntity, fileExt]
       };
 
+      const normInsertCatId = (targetCategoryId || '').toLowerCase();
+      if (isManager && (normInsertCatId.includes('sale') || normInsertCatId.includes('income') || normInsertCatId === 'expenses')) {
+        const tType = normInsertCatId.includes('sale') ? 'sales' : normInsertCatId.includes('income') ? 'income' : 'expenses';
+        const ok = await handleCreateTicket({
+          ticket_type: tType,
+          title: newItemPayload.title,
+          establishment: targetEntity,
+          receipt_date: new Date().toISOString().split('T')[0],
+          amount: 0,
+          description: newItemPayload.notes,
+          file_name: insertedFile.name,
+          file_path: uploadedFilePath || null
+        });
+        if (ok) closeAddModal();
+        return;
+      }
+
       // Save document record to MySQL database via Laravel REST API
-      const dbRow = mapToDb(newItemPayload);
-      await backend.saveReceipt('inventory_items', dbRow);
+      const matchedInsertType = activeNav.type === 'all'
+        ? null
+        : RECEIPT_TYPES.find(rt => {
+            const rtCat = (rt.categoryId || '').toLowerCase();
+            const normTargetCat = targetCategoryId === 'petc-insurance' ? 'insurance' : targetCategoryId;
+            const normRtCat = rtCat === 'petc-insurance' ? 'insurance' : rtCat;
+            return normRtCat === normTargetCat && (rt.entity || '').toLowerCase() === targetEntity.toLowerCase();
+          });
+      const insertTable = activeNav.type === 'all'
+        ? 'inventory_items'
+        : (matchedInsertType?.tableName || 'inventory_items');
+      const dbRow = mapToDb({ ...newItemPayload, tableName: insertTable });
+      await backend.saveReceipt(insertTable, dbRow);
 
       // Optimistically update state & persist to system cache immediately
       setItems(prev => {
@@ -2142,7 +2357,7 @@ export default function App() {
 
       const hasReceiptData = Boolean((parsedEst.length >= 2) || (parsedAmt > 0) || (parsedOr.length >= 2));
       if (!hasReceiptData) {
-        showNotice('Receipt captured! Could not auto-read all fields — please verify or fill in the details below.');
+        showNotice('Receipt captured! Could not auto-read all fields â€” please verify or fill in the details below.');
       }
 
       // Valid receipt detected! Clear any validation error and proceed to review
@@ -2156,12 +2371,12 @@ export default function App() {
         defaultDesc = 'Vehicle Emission Testing Sales';
       } else if (selectedReceiptType?.id === 'petc-income') {
         defaultDesc = 'Daily Collection / Revenue';
-      } else if (selectedReceiptType?.id === 'petc-insurance') {
-        defaultDesc = 'PETC CTPL Insurance Payment';
-      } else if (selectedReceiptType?.id === 'consumables-delivery') {
-        defaultDesc = 'Office & Testing Supplies';
-      } else if (selectedReceiptType?.id === 'voucher-disbursement') {
-        defaultDesc = 'Petty Cash Payment Voucher';
+      } else if (selectedReceiptType?.categoryId === 'petc-insurance' || selectedReceiptType?.categoryId === 'insurance') {
+        defaultDesc = `${selectedReceiptType.entity || 'PETC'} Insurance Payment`;
+      } else if (selectedReceiptType?.categoryId === 'consumables') {
+        defaultDesc = `${selectedReceiptType.entity || 'PETC'} Supplies & Consumables`;
+      } else if (selectedReceiptType?.categoryId === 'vouchers') {
+        defaultDesc = `${selectedReceiptType.entity || 'PETC'} Petty Cash Payment Voucher`;
       } else if (selectedReceiptType?.categoryId === 'expenses') {
         defaultDesc = `${selectedReceiptType.entity || 'PETC'} Operational Expense`;
       }
@@ -2239,9 +2454,9 @@ export default function App() {
       let fallbackDesc = selectedReceiptType.name || 'Official Receipt';
       if (selectedReceiptType.id === 'petc-sales') fallbackDesc = 'Vehicle Emission Testing Sales';
       else if (selectedReceiptType.id === 'petc-income') fallbackDesc = 'Daily Collection / Revenue';
-      else if (selectedReceiptType.id === 'petc-insurance') fallbackDesc = 'PETC CTPL Insurance Payment';
-      else if (selectedReceiptType.id === 'consumables-delivery') fallbackDesc = 'Office & Testing Supplies';
-      else if (selectedReceiptType.id === 'voucher-disbursement') fallbackDesc = 'Petty Cash Payment Voucher';
+      else if (selectedReceiptType.categoryId === 'petc-insurance' || selectedReceiptType.categoryId === 'insurance') fallbackDesc = `${selectedReceiptType.entity || 'PETC'} Insurance Payment`;
+      else if (selectedReceiptType.categoryId === 'consumables') fallbackDesc = `${selectedReceiptType.entity || 'PETC'} Supplies & Consumables`;
+      else if (selectedReceiptType.categoryId === 'vouchers') fallbackDesc = `${selectedReceiptType.entity || 'PETC'} Petty Cash Payment Voucher`;
       else if (selectedReceiptType.categoryId === 'expenses') fallbackDesc = `${selectedReceiptType.entity || 'PETC'} Operational Expense`;
 
       const description = (ocrDescription || fallbackDesc).trim();
@@ -2347,7 +2562,16 @@ export default function App() {
           ? 'petc-office-supplies'
           : recordEntity.toLowerCase().includes('red')
             ? 'red-goose-store-consumables'
-            : 'knoah-mari-store-consumables';
+            : recordEntity.toLowerCase().includes('stc')
+              ? 'stc-store-consumables'
+              : 'knoah-mari-store-consumables';
+        const cnsTable = selectedReceiptType.tableName || (recordEntity === 'PETC'
+          ? 'petc_consumables_receipts'
+          : recordEntity.toLowerCase().includes('red')
+            ? 'red_goose_consumables_receipts'
+            : recordEntity.toLowerCase().includes('stc')
+              ? 'stc_consumables_receipts'
+              : 'knoah_mari_consumables_receipts');
 
         const lineItemsToSave = (Array.isArray(ocrLineItems) && ocrLineItems.length > 0)
           ? ocrLineItems.filter(li => (li?.name || '').trim())
@@ -2389,7 +2613,7 @@ export default function App() {
 
           const cnsRecord = {
             id: itemId,
-            table: 'consumables_receipts',
+            table: cnsTable,
             file_name: `${itemName}.item`,
             title: itemName,
             establishment,
@@ -2408,14 +2632,14 @@ export default function App() {
             file_format: 'ITEM',
             file_size: '1 KB',
             file_path: idx === 0 ? savedPhotoDataUrl : null,
-            description: `OR/SI: ${refCode} | Supplier: ${establishment} | ${itemName} (${numQty} ${unitMeasure} @ ₱${numUnitCost})`,
+            description: `OR/SI: ${refCode} | Supplier: ${establishment} | ${itemName} (${numQty} ${unitMeasure} @ â‚±${numUnitCost})`,
             notes: `Supplier: ${establishment} | OR/SI No: ${refCode}`,
             preview_data: previewData,
           };
 
           cnsRecords.push(cnsRecord);
 
-          const mapped = mapFromDb(cnsRecord, 'consumables_receipts');
+          const mapped = mapFromDb(cnsRecord, cnsTable);
           mapped.previewData = previewData;
           mapped.supplier = establishment;
           mapped.orSiNo = refCode;
@@ -2436,7 +2660,7 @@ export default function App() {
         setIsSavingScan(false);
         showNotice(`Scanned & saved ${createdMapped.length} ${createdMapped.length === 1 ? 'item' : 'items'} to ${subCategoryName}!`);
 
-        Promise.all(cnsRecords.map(rec => backend.createReceipt(rec, 'consumables_receipts')))
+        Promise.all(cnsRecords.map(rec => backend.createReceipt(rec, cnsTable)))
           .then(results => {
             const firstErr = results.find(r => r?.error)?.error;
             if (firstErr) {
@@ -2495,6 +2719,29 @@ export default function App() {
         }
       } else {
         savePayload = mapToDb(scannedItemPayload);
+      }
+
+      const scanCatId = (selectedReceiptType?.categoryId || '').toLowerCase();
+      if (isManager && (scanCatId.includes('sale') || scanCatId.includes('income') || scanCatId === 'expenses')) {
+        const tType = scanCatId.includes('sale') ? 'sales' : scanCatId.includes('income') ? 'income' : 'expenses';
+        const ok = await handleCreateTicket({
+          ticket_type: tType,
+          title: scannedItemPayload.title,
+          establishment,
+          receipt_date: receiptDate,
+          amount: amt,
+          description,
+          manager_notes: scannedItemPayload.notes,
+          file_name: receiptFileName,
+          file_path: savedPhotoDataUrl,
+          preview_data: scannedItemPayload.previewData
+        });
+        if (ok) {
+          stopCamera();
+          closeAddModal();
+        }
+        setIsSavingScan(false);
+        return;
       }
 
       const optimisticItem = { ...scannedItemPayload, sourceTable: saveTable };
@@ -2837,6 +3084,7 @@ export default function App() {
             activeNav={activeNav}
             fetchData={fetchData}
             isSyncing={isSyncing}
+            lastSyncedAt={lastSyncedAt}
             currentUser={currentUser}
             isAdmin={isAdmin}
             isEmployee={isEmployee}
@@ -2852,6 +3100,12 @@ export default function App() {
             brand={brand}
             adminCompany={adminCompany}
             onSelectAdminCompany={handleSelectAdminCompany}
+            isManager={isManager}
+            ticketBadgeCount={ticketBadgeCount}
+            onOpenTickets={() => {
+              loadTickets();
+              setShowTicketsModal(true);
+            }}
           />
 
           {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}
@@ -2918,7 +3172,7 @@ export default function App() {
                     </Text>
                     <Text style={{ fontSize: 12.5, color: '#92400e', marginTop: 3, lineHeight: 18 }}>
                       {API_IS_REMOTE_TUNNEL
-                        ? 'This app loads its data from the PC running KM100, through the tunnel below. Start the local servers to reconnect — no rebuild or redeploy needed.'
+                        ? 'This app loads its data from the PC running KM100, through the tunnel below. Start the local servers to reconnect \u2014 no rebuild or redeploy needed.'
                         : 'This app cannot reach its API server. Start the local backend to reconnect.'}
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
@@ -2955,7 +3209,7 @@ export default function App() {
                   {[
                     'Open Laragon and click Start All (MySQL must be running).',
                     'Double-click start-all.bat in the KM100 project folder.',
-                    'Wait about 10 seconds — this page reconnects by itself.'
+                    'Wait about 10 seconds \u2014 this page reconnects by itself.'
                   ].map((step, index) => (
                     <View key={step} style={{ flexDirection: 'row', gap: 8 }}>
                       <Text style={{ fontSize: 12, fontWeight: '700', color: '#b45309', minWidth: 12 }}>{index + 1}.</Text>
@@ -2971,8 +3225,8 @@ export default function App() {
                     ) : null}
                     <Text style={{ fontSize: 11.5, color: '#b45309' }}>
                       {backendCheck.state === 'checking'
-                        ? 'Checking connection…'
-                        : `Retries automatically every 10s${backendCheck.checkedAt ? ` · last checked ${Math.max(0, Math.round((Date.now() - backendCheck.checkedAt) / 1000))}s ago` : ''}${backendCheck.detail ? ` · ${backendCheck.detail}` : ''}`}
+                        ? 'Checking connection\u2026'
+                        : `Retries automatically every 10s${backendCheck.checkedAt ? ` \u00b7 last checked ${Math.max(0, Math.round((Date.now() - backendCheck.checkedAt) / 1000))}s ago` : ''}${backendCheck.detail ? ` \u00b7 ${backendCheck.detail}` : ''}`}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -2992,7 +3246,7 @@ export default function App() {
                   >
                     <RefreshCw size={13} color="#ffffff" />
                     <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>
-                      {backendCheck.state === 'checking' ? 'Checking…' : 'Check again'}
+                      {backendCheck.state === 'checking' ? 'Checking\u2026' : 'Check again'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -3065,7 +3319,30 @@ export default function App() {
                     <TouchableOpacity
                       style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight]}
                       onPress={() => exportFolderToExcel(activeNav)}
-                      title={`Export "${activeNav.label}" into formal Excel spreadsheet`}
+                      title={(() => {
+                        const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+                        const shortMonths = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+                        let monthName = "";
+                        if (activeNav.month !== undefined && activeNav.month !== null && activeNav.month !== "") {
+                          if (typeof activeNav.month === "number" || /^\d+$/.test(String(activeNav.month))) {
+                            const idx = Number(activeNav.month) - 1;
+                            monthName = monthNames[idx] || "";
+                          } else {
+                            const raw = String(activeNav.month).trim();
+                            const upper = raw.toUpperCase();
+                            const shortIdx = shortMonths.indexOf(upper);
+                            if (shortIdx >= 0) {
+                              monthName = monthNames[shortIdx];
+                            } else {
+                              const fullIdx = monthNames.findIndex((m) => m.toUpperCase() === upper);
+                              monthName = fullIdx >= 0 ? monthNames[fullIdx] : raw;
+                            }
+                          }
+                        }
+                        const periodLabel = monthName ? (monthName + " " + (activeNav.year || "")).trim() : (activeNav.year ? String(activeNav.year) : "All Dates");
+                        const scopeLabel = activeNav.label || "Records";
+                        return "Export " + scopeLabel + " (" + periodLabel + ") to Excel";
+                      })()}
                     >
                       <FileSpreadsheet size={13} color={isLight ? '#059669' : '#34d399'} />
                       <Text style={[styles.exportExcelBtnText, isLight && styles.exportExcelBtnTextLight]}>
@@ -3079,32 +3356,64 @@ export default function App() {
 
             {/* ITEM DISPLAY */}
             {loading ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={brand.palette.primary} />
-                <Text style={styles.loadingText}>Loading inventory records</Text>
+              <View style={{ padding: isMobile ? 16 : 24, gap: 14 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <View style={{ gap: 8 }}>
+                    <div className="km-skel" style={{ width: 260, maxWidth: '70vw', height: 18 }} />
+                    <div className="km-skel" style={{ width: 200, maxWidth: '60vw', height: 12 }} />
+                  </View>
+                  <div className="km-skel" style={{ width: 180, maxWidth: '50vw', height: 34, borderRadius: 9 }} />
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {[0,1,2,3].map((i) => (
+                    <View key={`sk-kpi-${i}`} style={{ flexBasis: 0, flexGrow: 1, minWidth: isMobile ? '100%' : 180, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: isLight ? '#e5e2dc' : '#334155', backgroundColor: isLight ? '#ffffff' : '#1e293b', gap: 10 }}>
+                      <div className="km-skel" style={{ width: '45%', height: 10 }} />
+                      <div className="km-skel" style={{ width: '70%', height: 26 }} />
+                      <div className="km-skel" style={{ width: '55%', height: 10 }} />
+                    </View>
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' }}>
+                  <View style={{ flexBasis: 0, flexGrow: 6, minWidth: isMobile ? '100%' : 320, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: isLight ? '#e5e2dc' : '#334155', backgroundColor: isLight ? '#ffffff' : '#1e293b', gap: 12 }}>
+                    <div className="km-skel" style={{ width: 180, height: 14 }} />
+                    <div className="km-skel" style={{ width: '100%', height: 260, borderRadius: 10 }} />
+                  </View>
+                  <View style={{ flexBasis: 0, flexGrow: 4, minWidth: isMobile ? '100%' : 260, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: isLight ? '#e5e2dc' : '#334155', backgroundColor: isLight ? '#ffffff' : '#1e293b', gap: 12 }}>
+                    <div className="km-skel" style={{ width: 140, height: 14 }} />
+                    {[0,1,2,3].map((i) => (<div key={`sk-bar-${i}`} className="km-skel" style={{ width: '100%', height: 28, borderRadius: 8 }} />))}
+                  </View>
+                </View>
+                <View style={{ padding: 16, borderRadius: 14, borderWidth: 1, borderColor: isLight ? '#e5e2dc' : '#334155', backgroundColor: isLight ? '#ffffff' : '#1e293b', gap: 10 }}>
+                  <div className="km-skel" style={{ width: 200, height: 14 }} />
+                  {[0,1,2,3,4].map((i) => (<div key={`sk-row-${i}`} className="km-skel" style={{ width: '100%', height: 16, borderRadius: 6 }} />))}
+                </View>
+                <Text style={{ fontSize: 11, color: isLight ? '#64748b' : '#94a3b8', textAlign: 'center', marginTop: 4, fontVariant: ['tabular-nums'] }}>Loading inventory records…</Text>
               </View>
             ) : isSalesOrIncomeView ? (
-              <SalesIncomeCalendarView
-                mode={isSalesView ? 'sales' : 'income'}
-                filteredItems={filteredItems}
-                ledgerItems={incomeLedgerItems}
-                onSaveDailyEntry={handleSaveDailySalesIncome}
-                onDeleteItem={handleDeleteItem}
-                onExportExcel={() => exportFolderToExcel(activeNav)}
-                isAdmin={isAdmin}
-                isPetcEmployee={isPetcEmployee}
-                isKnoahEmployee={isKnoahEmployee}
-                isRedGooseEmployee={isRedGooseEmployee}
-                isStcEmployee={isStcEmployee}
-                isLight={isLight}
-                isMobile={isMobile}
-                activeNav={activeNav}
-                lastSyncedAt={lastSyncedAt}
-                isSyncing={isSyncing}
-                onRefresh={() => fetchData(true)}
-                styles={styles}
-                palette={brand.palette}
-              />
+              <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color={brand.palette.primary} /></View>}>
+                <SalesIncomeCalendarView
+                  mode={isSalesView ? 'sales' : 'income'}
+                  filteredItems={filteredItems}
+                  ledgerItems={incomeLedgerItems}
+                  onSaveDailyEntry={handleSaveDailySalesIncome}
+                  onDeleteItem={handleDeleteItem}
+                  onViewItem={(item) => setViewItem(item)}
+                  onExportExcel={() => exportFolderToExcel(activeNav)}
+                  isAdmin={isAdmin}
+                  isPetcEmployee={isPetcEmployee}
+                  isKnoahEmployee={isKnoahEmployee}
+                  isRedGooseEmployee={isRedGooseEmployee}
+                  isStcEmployee={isStcEmployee}
+                  isLight={isLight}
+                  isMobile={isMobile}
+                  activeNav={activeNav}
+                  lastSyncedAt={lastSyncedAt}
+                  isSyncing={isSyncing}
+                  onRefresh={() => fetchData(true)}
+                  styles={styles}
+                  palette={brand.palette}
+                />
+              </Suspense>
             ) : filteredItems.length === 0 ? (
                 <View style={styles.emptyContainer}>
                   {isAnyConsumables ? (
@@ -3128,15 +3437,7 @@ export default function App() {
                   <Text style={[styles.emptySubtitle, isLight && styles.emptySubtitleLight]}>
                     {searchQuery
                       ? 'Try searching with a different item name or keyword.'
-                      : isPetcOfficeSupplies
-                        ? 'There are currently no office supplies recorded for PETC. Tap "Add Office Supplies" to record your first item.'
-                        : isStoreConsumables
-                          ? 'There are currently no store consumables recorded for this establishment. Tap "Add Consumable" to record your first consumable item.'
-                          : isAnyConsumables
-                            ? 'There are currently no supplies recorded. Tap "Add Supplies" to record your first item.'
-                            : items.length === 0
-                              ? 'Your inventory database is currently empty. Tap "Scan Receipt" to add your first record.'
-                              : 'You can tap "Scan Receipt" to add a new document, or choose another category from the tabs above.'}
+                      : 'No records found in this folder. Data can only be added through the Ticket System and approved by Admin.'}
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
                     {searchQuery ? (
@@ -3148,85 +3449,85 @@ export default function App() {
                         <Text style={[styles.heroExportBtnText, isLight && styles.heroExportBtnTextLight]}>Clear Search</Text>
                       </TouchableOpacity>
                     ) : null}
-                    <TouchableOpacity
-                      style={styles.heroScanBtn}
-                      onPress={openAddModal}
-                    >
-                      {isAnyConsumables ? (
-                        <Package size={15} color="#ffffff" />
-                      ) : (
-                        <Camera size={15} color="#ffffff" />
-                      )}
-                      <Text style={styles.heroScanBtnText}>
-                        {isPetcOfficeSupplies
-                          ? 'Add Office Supplies'
-                          : isStoreConsumables
-                            ? 'Add Store Consumable'
-                            : isAnyConsumables
-                              ? 'Add Supplies'
-                              : 'Scan New Receipt'}
-                      </Text>
-                    </TouchableOpacity>
                   </View>
                 </View>
+            ) : isExpensesView ? (
+              <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color={brand.palette.primary} /></View>}>
+                <ExpensesDashboardView
+                  filteredItems={filteredItems}
+                  isLight={isLight}
+                  isMobile={isMobile}
+                  activeNav={activeNav}
+                  onViewItem={(item) => setViewItem(item)}
+                  onDeleteItem={handleDeleteItem}
+                  isAdmin={isAdmin}
+                />
+              </Suspense>
             ) : isAnyConsumables ? (
-              <ConsumablesTableView
-                filteredItems={filteredItems}
-                onViewItem={(item) => setViewItem(item)}
-                onEditItem={(item) => openAddModal(item)}
-                onDeleteItem={handleDeleteItem}
-                onAddConsumable={() => openAddModal()}
-                onExportExcel={() => exportFolderToExcel(activeNav)}
-                isAdmin={isAdmin}
-                isLight={isLight}
-                activeNav={activeNav}
-                styles={styles}
-                palette={brand.palette}
-              />
+              <Suspense fallback={<View style={styles.loadingContainer}><ActivityIndicator size="large" color={brand.palette.primary} /></View>}>
+                <ConsumablesTableView
+                  filteredItems={filteredItems}
+                  onViewItem={(item) => setViewItem(item)}
+                  onEditItem={(item) => openAddModal(item)}
+                  onDeleteItem={handleDeleteItem}
+                  onAddConsumable={() => openAddModal()}
+                  onExportExcel={() => exportFolderToExcel(activeNav)}
+                  isAdmin={isAdmin}
+                  isLight={isLight}
+                  isMobile={isMobile}
+                  activeNav={activeNav}
+                  styles={styles}
+                  palette={brand.palette}
+                />
+              </Suspense>
             ) : useCardsView ? (
-              <DocumentCardsView
-                filteredItems={filteredItems}
-                onViewItem={(item) => setViewItem(item)}
-                onRenameItem={(item) => {
-                  setRenameItem(item);
-                  setRenameNewName(item?.fileName || '');
-                }}
-                onDeleteItem={handleDeleteItem}
-                isAdmin={isAdmin}
-                isLight={isLight}
-                activeNav={activeNav}
-                styles={styles}
-                palette={brand.palette}
-                showStoreSummary={activeNav.type === 'all'}
-                summaryItems={items}
-                summaryScopeLabel={isEmployee
-                  ? (currentUser?.assignedBranch || currentUser?.department || '')
-                  : 'All branches'}
-                onOpenSummaryFolder={openStoreSummaryFolder}
-                onSelectCompany={isAdmin ? handleSelectAdminCompany : undefined}
-              />
+              <Suspense fallback={null}>
+                <DocumentCardsView
+                  filteredItems={filteredItems}
+                  onViewItem={(item) => setViewItem(item)}
+                  onRenameItem={(item) => {
+                    setRenameItem(item);
+                    setRenameNewName(item?.fileName || '');
+                  }}
+                  onDeleteItem={handleDeleteItem}
+                  isAdmin={isAdmin}
+                  isLight={isLight}
+                  activeNav={activeNav}
+                  styles={styles}
+                  palette={brand.palette}
+                  showStoreSummary={activeNav.type === 'all'}
+                  summaryItems={items}
+                  summaryScopeLabel={isEmployee
+                    ? (currentUser?.assignedBranch || currentUser?.department || '')
+                    : 'All branches'}
+                  onOpenSummaryFolder={openStoreSummaryFolder}
+                  onSelectCompany={isAdmin ? handleSelectAdminCompany : undefined}
+                />
+              </Suspense>
             ) : (
-              <DocumentTableView
-                filteredItems={filteredItems}
-                onViewItem={(item) => setViewItem(item)}
-                onRenameItem={(item) => {
-                  setRenameItem(item);
-                  setRenameNewName(item?.fileName || '');
-                }}
-                onDeleteItem={handleDeleteItem}
-                isAdmin={isAdmin}
-                isLight={isLight}
-                activeNav={activeNav}
-                styles={styles}
-                palette={brand.palette}
-                showStoreSummary={activeNav.type === 'all'}
-                summaryItems={items}
-                summaryScopeLabel={isEmployee
-                  ? (currentUser?.assignedBranch || currentUser?.department || '')
-                  : 'All branches'}
-                onOpenSummaryFolder={openStoreSummaryFolder}
-                onSelectCompany={isAdmin ? handleSelectAdminCompany : undefined}
-              />
+              <Suspense fallback={null}>
+                <DocumentTableView
+                  filteredItems={filteredItems}
+                  onViewItem={(item) => setViewItem(item)}
+                  onRenameItem={(item) => {
+                    setRenameItem(item);
+                    setRenameNewName(item?.fileName || '');
+                  }}
+                  onDeleteItem={handleDeleteItem}
+                  isAdmin={isAdmin}
+                  isLight={isLight}
+                  activeNav={activeNav}
+                  styles={styles}
+                  palette={brand.palette}
+                  showStoreSummary={activeNav.type === 'all'}
+                  summaryItems={items}
+                  summaryScopeLabel={isEmployee
+                    ? (currentUser?.assignedBranch || currentUser?.department || '')
+                    : 'All branches'}
+                  onOpenSummaryFolder={openStoreSummaryFolder}
+                  onSelectCompany={isAdmin ? handleSelectAdminCompany : undefined}
+                />
+              </Suspense>
             )}
           </View>
         </View>
@@ -3234,16 +3535,18 @@ export default function App() {
       )}
 
       {/* EMPLOYEE STAFF PROFILE & LOGOUT MODAL */}
-      <EmployeeSessionModal
-        visible={showEmployeeModal}
-        onClose={() => setShowEmployeeModal(false)}
-        currentUser={currentUser}
-        onLogout={handleLogout}
-        isLight={isLight}
-        styles={styles}
-        isMobile={isMobile}
-        brand={brand}
-      />
+      <Suspense fallback={null}>
+        <EmployeeSessionModal
+          visible={showEmployeeModal}
+          onClose={() => setShowEmployeeModal(false)}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          isLight={isLight}
+          styles={styles}
+          isMobile={isMobile}
+          brand={brand}
+        />
+      </Suspense>
 
       {/* ======================================================== */}
       {/* 1. DOCUMENT VIEWER MODAL                                 */}
@@ -3319,7 +3622,7 @@ export default function App() {
         isConsumablesEmployee={isConsumablesEmployee}
         isSalesIncomeEmployee={isSalesIncomeEmployee}
         currentUser={currentUser}
-        activeNav={activeNav}
+        activeNav={ticketExpenseMode ? { type: 'expenses', label: 'Expense Ticket' } : activeNav}
         handleProcessReceiptPhoto={handleProcessReceiptPhoto}
         consumableEntity={consumableEntity}
         setConsumableEntity={setConsumableEntity}
@@ -3359,75 +3662,66 @@ export default function App() {
       {/* ======================================================== */}
       {/* 3. RENAME DOCUMENT MODAL                                  */}
       {/* ======================================================== */}
-      <RenameDocumentModal
-        renameItem={renameItem}
-        renameNewName={renameNewName}
-        setRenameNewName={setRenameNewName}
-        isRenaming={isRenaming}
-        palette={brand.palette}
-        onSave={handleRenameItem}
-        onClose={() => {
-          setRenameItem(null);
-          setRenameNewName('');
-        }}
-        isLight={isLight}
-        isMobile={isMobile}
-        styles={styles}
-      />
+      <Suspense fallback={null}>
+        <RenameDocumentModal
+          renameItem={renameItem}
+          renameNewName={renameNewName}
+          setRenameNewName={setRenameNewName}
+          isRenaming={isRenaming}
+          palette={brand.palette}
+          onSave={handleRenameItem}
+          onClose={() => {
+            setRenameItem(null);
+            setRenameNewName('');
+          }}
+          isLight={isLight}
+          isMobile={isMobile}
+          styles={styles}
+        />
+      </Suspense>
 
       {/* ======================================================== */}
       {/* 4. CONFIRM DELETE MODAL                                  */}
       {/* ======================================================== */}
-      <ConfirmActionModal
-        visible={!!confirmDeleteTarget}
-        title="Delete Record"
-        message="Are you sure you want to permanently remove this record from the database?"
-        itemName={confirmDeleteTarget?.name}
-        confirmLabel="Delete Record"
-        isProcessing={isDeleting}
-        onConfirm={executeDeleteItem}
-        onCancel={() => {
-          if (!isDeleting) setConfirmDeleteTarget(null);
-        }}
-        isLight={isLight}
-        isMobile={isMobile}
-        styles={styles}
-      />
+      <Suspense fallback={null}>
+        <ConfirmActionModal
+          visible={!!confirmDeleteTarget}
+          title="Delete Record"
+          message="Are you sure you want to permanently remove this record from the database?"
+          itemName={confirmDeleteTarget?.name}
+          confirmLabel="Delete Record"
+          isProcessing={isDeleting}
+          onConfirm={executeDeleteItem}
+          onCancel={() => {
+            if (!isDeleting) setConfirmDeleteTarget(null);
+          }}
+          isLight={isLight}
+          isMobile={isMobile}
+          styles={styles}
+        />
+      </Suspense>
 
-      {/* MOBILE FLOATING ACTION BUTTON */}
-      {isMobile && (
-        <View style={styles.mobileFloatingBar}>
-          <TouchableOpacity
-            style={styles.mobileFloatingBtn}
-            onPress={() => openAddModal()}
-            activeOpacity={0.85}
-            title={
-              isPetcOfficeSupplies
-                ? "Add office supplies"
-                : isStoreConsumables
-                  ? "Add store consumable"
-                  : isAnyConsumables
-                    ? "Add supplies"
-                    : "Scan receipt with camera"
-            }
-          >
-            {isAnyConsumables ? (
-              <Package size={20} color="#ffffff" />
-            ) : (
-              <Camera size={20} color="#ffffff" />
-            )}
-            <Text style={styles.mobileFloatingBtnText}>
-              {isPetcOfficeSupplies
-                ? 'Add Office Supplies'
-                : isStoreConsumables
-                  ? 'Add Consumables'
-                  : isAnyConsumables
-                    ? 'Add Supplies'
-                    : 'Scan Receipt'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      <Suspense fallback={null}>
+        <TicketPortalModal
+          visible={showTicketsModal}
+          onClose={() => setShowTicketsModal(false)}
+          isLight={isLight}
+          isAdmin={isAdmin}
+          isManager={isManager}
+          currentUser={currentUser}
+          tickets={tickets}
+          isLoading={ticketsLoading}
+          onRefresh={loadTickets}
+          onCreateTicket={handleCreateTicket}
+          onApproveTicket={handleApproveTicket}
+          onRejectTicket={handleRejectTicket}
+          onCloseTicket={handleCloseTicket}
+          onAcknowledgeTicket={handleAcknowledgeTicket}
+          onOpenExpenseScanner={openExpenseTicketScanner}
+          palette={brand.palette}
+        />
+      </Suspense>
+
     </View>
   );
 }

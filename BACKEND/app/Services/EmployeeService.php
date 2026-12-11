@@ -18,7 +18,7 @@ class EmployeeService
         $version = Cache::get('employees:version', 1);
         return Cache::remember("employees:v{$version}:list", 300, function () {
             return User::query()
-                ->select(['id', 'name', 'email', 'role', 'branch', 'department', 'is_active', 'email_verified_at', 'created_at', 'updated_at'])
+                ->select(['id', 'name', 'email', 'role', 'position', 'branch', 'department', 'is_active', 'email_verified_at', 'created_at', 'updated_at'])
                 ->where('role', 'employee')
                 ->orderBy('name', 'asc')
                 ->get();
@@ -47,6 +47,7 @@ class EmployeeService
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => 'employee',
+            'position' => $data['position'] ?? 'Staff',
             'branch' => $data['branch'] ?? 'PETC',
             'department' => $data['department'] ?? 'Operations',
             'is_active' => $data['is_active'] ?? true,

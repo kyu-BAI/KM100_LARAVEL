@@ -32,6 +32,7 @@ export default React.memo(function SalesIncomeCalendarView({
   ledgerItems = [],
   onSaveDailyEntry,
   onDeleteItem,
+  onViewItem,
   onExportExcel,
   isAdmin,
   isPetcEmployee,
@@ -237,56 +238,6 @@ export default React.memo(function SalesIncomeCalendarView({
     <>
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={true}>
         <View style={{ padding: 16, gap: 16 }}>
-          {/* Top Summary & Export Row */}
-          <View style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: 16,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: isLight ? '#d6d2c9' : '#334155',
-            backgroundColor: isLight ? '#ffffff' : '#1e293b'
-          }}>
-            <View style={{ flex: 1, minWidth: 200 }}>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: isLight ? '#252525' : '#f8fafc' }}>
-                {isSales ? 'Daily Sales' : 'INCOME'}
-              </Text>
-              {isSales && (
-                <Text style={{ fontSize: 12.5, color: isLight ? '#57534e' : '#94a3b8', marginTop: 2 }}>
-                  {`${filteredItems.length} recorded ${filteredItems.length === 1 ? 'day' : 'days'} · ₱${totalRecorded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} total`}
-                </Text>
-              )}
-            </View>
-
-            {isSales && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <TouchableOpacity
-                  onPress={openEntryModal}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add daily sales entry"
-                  title="Add a daily sales entry"
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    paddingVertical: 9,
-                    borderRadius: 8,
-                    backgroundColor: palette?.primary || accentColor
-                  }}
-                >
-                  <Plus size={15} color="#ffffff" />
-                  <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>
-                    Add Daily Sales
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-
           {isSales ? (
             /* Live sales analytics dashboard */
             <SalesCharts
@@ -294,9 +245,13 @@ export default React.memo(function SalesIncomeCalendarView({
               mode={mode}
               scopeLabel={scopeLabel}
               isLight={isLight}
+              isMobile={isMobile}
               lastSyncedAt={lastSyncedAt}
               isSyncing={isSyncing}
               onRefresh={onRefresh}
+              onViewItem={onViewItem}
+              onDeleteItem={onDeleteItem}
+              isAdmin={isAdmin}
             />
           ) : (
             /* Income is derived: sales − expenses, per selected period */

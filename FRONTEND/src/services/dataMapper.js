@@ -10,28 +10,35 @@ export function mapFromDb(row, tableName = '') {
   // Determine category accurately based on category field, source table, or filename
   let rawCat = row.category;
   const fileName = row.file_name || '';
+  const tbl = (tableName || '').toLowerCase();
+
+  const isSalesTbl = tbl.endsWith('_sales_receipts');
+  const isIncomeTbl = tbl.endsWith('_income_receipts') || tbl === 'income_receipts';
+  const isInsuranceTbl = tbl.endsWith('_insurance_receipts');
+  const isConsumablesTbl = tbl.endsWith('_consumables_receipts') || tbl === 'consumables_receipts';
+  const isVoucherTbl = tbl.endsWith('_voucher_receipts') || tbl === 'voucher_receipts';
 
   if (!rawCat || (rawCat === 'Expenses' && (
-    tableName === 'petc_sales_receipts' || 
-    tableName === 'petc_income_receipts' || 
-    tableName === 'petc_insurance_receipts' || 
-    tableName === 'consumables_receipts' || 
-    tableName === 'voucher_receipts' || 
-    fileName.includes('SALES') || 
-    fileName.includes('INC') || 
-    fileName.includes('INS') || 
-    fileName.includes('CNS') || 
+    isSalesTbl ||
+    isIncomeTbl ||
+    isInsuranceTbl ||
+    isConsumablesTbl ||
+    isVoucherTbl ||
+    fileName.includes('SALES') ||
+    fileName.includes('INC') ||
+    fileName.includes('INS') ||
+    fileName.includes('CNS') ||
     fileName.includes('VCH')
   ))) {
-    if (tableName === 'petc_sales_receipts' || fileName.includes('SALES')) {
-      rawCat = 'PETC Sales';
-    } else if (tableName === 'petc_insurance_receipts' || fileName.includes('INS')) {
-      rawCat = 'PETC Insurance';
-    } else if (fileName.includes('INC')) {
-      rawCat = 'PETC Income';
-    } else if (tableName === 'consumables_receipts' || fileName.includes('CNS')) {
+    if (isSalesTbl || fileName.includes('SALES')) {
+      rawCat = tbl === 'petc_sales_receipts' ? 'PETC Sales' : 'Sales';
+    } else if (isInsuranceTbl || fileName.includes('INS')) {
+      rawCat = tbl === 'petc_insurance_receipts' ? 'PETC Insurance' : 'Insurance';
+    } else if (isIncomeTbl || fileName.includes('INC')) {
+      rawCat = tbl === 'petc_income_receipts' ? 'PETC Income' : 'Income';
+    } else if (isConsumablesTbl || fileName.includes('CNS')) {
       rawCat = 'Consumables';
-    } else if (tableName === 'voucher_receipts' || fileName.includes('VCH')) {
+    } else if (isVoucherTbl || fileName.includes('VCH')) {
       rawCat = 'Vouchers';
     } else if (!rawCat) {
       rawCat = 'Expenses';
@@ -42,8 +49,11 @@ export function mapFromDb(row, tableName = '') {
   let rawCatId = row.category_id;
   if (!rawCatId || (rawCatId === 'expenses' && rawCat !== 'Expenses')) {
     if (rawCat === 'PETC Sales') rawCatId = 'petc-sales';
+    else if (rawCat === 'Sales') rawCatId = 'sales';
     else if (rawCat === 'PETC Income') rawCatId = 'petc-income';
+    else if (rawCat === 'Income') rawCatId = 'income';
     else if (rawCat === 'PETC Insurance') rawCatId = 'petc-insurance';
+    else if (rawCat === 'Insurance') rawCatId = 'insurance';
     else if (rawCat === 'Consumables') rawCatId = 'consumables';
     else if (rawCat === 'Vouchers') rawCatId = 'vouchers';
     else rawCatId = rawCat.toLowerCase().replace(/\s+/g, '-');
@@ -52,10 +62,12 @@ export function mapFromDb(row, tableName = '') {
   // Derive entity accurately
   let rawEntity = row.entity;
   if (!rawEntity) {
-    if (tableName === 'knoah_mari_expense_receipts' || fileName.includes('EXP-KM')) {
+    if (tbl.startsWith('knoah_mari_') || fileName.includes('-KM')) {
       rawEntity = 'Knoah Mari';
-    } else if (tableName === 'red_goose_expense_receipts' || fileName.includes('EXP-RG')) {
+    } else if (tbl.startsWith('red_goose_') || fileName.includes('-RG')) {
       rawEntity = 'Red Goose';
+    } else if (tbl.startsWith('stc_') || fileName.includes('-STC')) {
+      rawEntity = 'STC';
     } else {
       rawEntity = 'PETC';
     }

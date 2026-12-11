@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import BrandLogo from '../brand/BrandLogo';
 import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
@@ -8,11 +8,10 @@ import {
   ChevronRight,
   Search,
   X,
-  Camera,
-  Package,
   RefreshCw,
   ChevronDown,
-  Check
+  Check,
+  Ticket
 } from 'lucide-react';
 
 const COMPANY_SWITCHER_OPTIONS = [
@@ -22,6 +21,22 @@ const COMPANY_SWITCHER_OPTIONS = [
   { key: 'knoahMari', label: BRANDS.knoahMari.name, brand: BRANDS.knoahMari },
   { key: 'redGoose', label: BRANDS.redGoose.name, brand: BRANDS.redGoose }
 ];
+
+function formatSyncTime(ts) {
+  if (!ts) return 'Not yet synced';
+  try {
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return 'Not yet synced';
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) {
+      return `Today ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    }
+    return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  } catch {
+    return 'Not yet synced';
+  }
+}
 
 export default React.memo(function TopHeader({
   sidebarOpen,
@@ -33,6 +48,7 @@ export default React.memo(function TopHeader({
   activeNav,
   fetchData,
   isSyncing,
+  lastSyncedAt,
   currentUser,
   isAdmin,
   isEmployee,
@@ -47,29 +63,40 @@ export default React.memo(function TopHeader({
   styles,
   brand,
   adminCompany = 'all',
-  onSelectAdminCompany
+  onSelectAdminCompany,
+  isManager = false,
+  ticketBadgeCount = 0,
+  onOpenTickets
 }) {
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
+  const searchInputRef = useRef(null);
   const canSwitchCompany = Boolean(isAdmin && onSelectAdminCompany);
-  // Establishment palette drives every accent in this header.
   const p = (brand && brand.palette) || DEFAULT_BRAND.palette;
-  // GLOBAL PROFESSIONAL TOP HEADER BAR
-  const userBranch = (currentUser?.assignedBranch || currentUser?.branch || '').toLowerCase();
-  const isKnoahUser = isEmployee && userBranch.includes('knoah');
-  const isRedGooseUser = isEmployee && userBranch.includes('red');
-  const isPetcUser = isEmployee && (userBranch.includes('petc') || userBranch.includes('office') || userBranch.includes('emission') || userBranch.includes('insurance'));
 
-  const sub = (activeNav?.subCategory || '').toLowerCase();
-  const isPetcOfficeSupplies = activeNav?.type === 'consumables' && (
-    sub.includes('petc') || sub.includes('office') || (!activeNav?.subCategory && isPetcUser)
-  );
+  // Keyboard shortcut: Ctrl/Cmd+K or "/" focuses the search (when not typing in an input)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handler = (e) => {
+      const key = (e.key || '').toLowerCase();
+      const target = e.target;
+      const tag = (target?.tagName || '').toUpperCase();
+      const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable;
+      const isShortcut = (key === 'k' && (e.ctrlKey || e.metaKey)) || (key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey);
+      if (!isShortcut) return;
+      if (key === '/' && isEditable) return;
+      const node = searchInputRef.current;
+      if (!node || typeof node.focus !== 'function') return;
+      e.preventDefault();
+      node.focus();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
-  const isStoreConsumables = activeNav?.type === 'consumables' && (
-    (activeNav?.subCategory && (sub.includes('knoah') || sub.includes('red'))) ||
-    (!activeNav?.subCategory && (isKnoahUser || isRedGooseUser))
-  );
-
-  const isAnyConsumables = activeNav?.type === 'consumables';
+  const syncLabel = formatSyncTime(lastSyncedAt);
+  const refreshTitle = isSyncing
+    ? 'Syncing with database…'
+    : `Last synced: ${syncLabel} · Click to refresh`;
 
   return (
     <View
@@ -82,7 +109,8 @@ export default React.memo(function TopHeader({
       ]}>
       <View style={[styles.topHeaderLeft, isSmallMobile && { gap: 8 }]}>
         <TouchableOpacity
-          style={{ padding: 4, alignItems: 'center', justifyContent: 'center' }}
+          style={{ minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           onPress={() => setSidebarOpen(prev => !prev)}
           title={sidebarOpen ? "Hide directory tree" : "Browse all folders & branches"}
           accessibilityRole="button"
@@ -96,7 +124,6 @@ export default React.memo(function TopHeader({
         </TouchableOpacity>
 
         <View style={{ position: 'relative', zIndex: 60, flexDirection: 'row', alignItems: 'center', gap: isSmallMobile ? 6 : 10, minWidth: 0 }}>
-          {/* Home / Active Brand Logo */}
           <TouchableOpacity
             disabled={!canSwitchCompany}
             activeOpacity={canSwitchCompany ? 0.75 : 1}
@@ -133,7 +160,6 @@ export default React.memo(function TopHeader({
             )}
           </TouchableOpacity>
 
-          {/* Dedicated Switcher Pill for Admins */}
           {canSwitchCompany && (
             <>
               <TouchableOpacity
@@ -232,11 +258,11 @@ export default React.memo(function TopHeader({
         </View>
       </View>
 
-      {/* Center Search Bar on Desktop & Large Tablet */}
       {width >= 960 && (
         <View style={[styles.headerSearchBox, isLight && styles.headerSearchBoxLight]}>
           <Search size={15} color={isLight ? '#888888' : '#94a3b8'} />
           <TextInput
+            ref={searchInputRef}
             style={[styles.headerSearchInput, isLight && styles.headerSearchInputLight]}
             placeholder="Search store, receipt #, or amount..."
             placeholderTextColor={isLight ? '#888888' : '#64748b'}
@@ -247,7 +273,7 @@ export default React.memo(function TopHeader({
             autoCorrect={false}
             spellCheck={false}
           />
-          {searchQuery.length > 0 && (
+          {searchQuery.length > 0 ? (
             <TouchableOpacity
               onPress={() => setSearchQuery('')}
               accessibilityRole="button"
@@ -256,55 +282,66 @@ export default React.memo(function TopHeader({
             >
               <X size={14} color={isLight ? '#888888' : '#94a3b8'} />
             </TouchableOpacity>
+          ) : (
+            <View style={{
+              paddingHorizontal: 6,
+              paddingVertical: 2,
+              borderRadius: 5,
+              borderWidth: 1,
+              borderColor: isLight ? '#d8d4cb' : '#475569',
+              backgroundColor: isLight ? '#faf9f7' : '#1e293b'
+            }}>
+              <Text style={{ fontSize: 9.5, fontWeight: '700', color: isLight ? '#888888' : '#94a3b8', letterSpacing: 0.2 }}>Ctrl K</Text>
+            </View>
           )}
         </View>
       )}
 
-      {/* Right Header Action Cluster */}
       <View style={[styles.topHeaderRight, isSmallMobile && { gap: 5 }]}>
-        {/* PRIMARY HERO BUTTON: SCAN RECEIPT OR ADD SUPPLIES (Desktop/Tablet only; mobile uses bottom FAB) */}
-        {!isMobile && !(activeNav?.type === 'sales' || activeNav?.type === 'petc-sales' || activeNav?.type === 'income' || activeNav?.type === 'petc-income') && (
-        <TouchableOpacity
-          style={[styles.heroScanBtn, isSmallMobile && { paddingHorizontal: 9, paddingVertical: 7, gap: 5 }]}
-          onPress={() => openAddModal()}
-          title={
-            isPetcOfficeSupplies
-              ? "Add office supplies item"
-              : isStoreConsumables
-                ? "Add store consumable item"
-                : isAnyConsumables
-                  ? "Add supplies item"
-                  : "Scan physical receipt or upload document"
-          }
-          accessibilityRole="button"
-          accessibilityLabel={
-            isPetcOfficeSupplies
-              ? "Add office supplies item"
-              : isStoreConsumables
-                ? "Add store consumable item"
-                : isAnyConsumables
-                  ? "Add supplies item"
-                  : "Scan receipt or upload document"
-          }
-        >
-          {isAnyConsumables ? (
-            <Package size={isSmallMobile ? 14 : 16} color={p.onPrimary || '#ffffff'} />
-          ) : (
-            <Camera size={isSmallMobile ? 14 : 16} color={p.onPrimary || '#ffffff'} />
-          )}
-          <Text style={[styles.heroScanBtnText, isSmallMobile && { fontSize: 11 }]}>
-            {isPetcOfficeSupplies
-              ? (width < 440 ? 'Add' : 'Add Office Supplies')
-              : isStoreConsumables
-                ? (width < 440 ? 'Add' : 'Add Consumable')
-                : isAnyConsumables
-                  ? (width < 440 ? 'Add' : 'Add Supplies')
-                  : (width < 440 ? 'Scan' : 'Scan Receipt')}
-          </Text>
-        </TouchableOpacity>
+        {(isAdmin || isManager) && onOpenTickets && (
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: isSmallMobile ? 8 : 11,
+              height: 34,
+              borderRadius: RADIUS.sm,
+              borderWidth: 1,
+              borderColor: ticketBadgeCount > 0 ? p.primary : (isLight ? SURFACES.border : '#334155'),
+              backgroundColor: ticketBadgeCount > 0
+                ? (isLight ? p.soft : `rgba(${p.rgb}, 0.16)`)
+                : (isLight ? SURFACES.card : '#0f172a')
+            }}
+            onPress={onOpenTickets}
+            title={isAdmin ? 'Review manager approval tickets' : 'Open or view manager tickets'}
+            accessibilityRole="button"
+            accessibilityLabel="Open tickets"
+          >
+            <Ticket size={15} color={ticketBadgeCount > 0 ? p.primary : (isLight ? SURFACES.textSecondary : '#94a3b8')} />
+            {!isSmallMobile && (
+              <Text style={{ fontSize: 12, fontWeight: '700', color: ticketBadgeCount > 0 ? p.primary : (isLight ? '#252525' : '#f8fafc') }}>
+                Tickets
+              </Text>
+            )}
+            {ticketBadgeCount > 0 && (
+              <View style={{
+                minWidth: 18,
+                height: 18,
+                paddingHorizontal: 5,
+                borderRadius: 999,
+                backgroundColor: p.primary,
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ffffff' }}>
+                  {ticketBadgeCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
         )}
 
-        {/* Quiet Refresh / Sync Icon Button */}
         {width >= 960 && (
           <TouchableOpacity
             style={{
@@ -316,19 +353,22 @@ export default React.memo(function TopHeader({
               borderWidth: 1,
               borderColor: isLight ? SURFACES.border : '#334155',
               backgroundColor: isLight ? SURFACES.card : '#0f172a',
-              opacity: isSyncing ? 0.6 : 1
+              opacity: isSyncing ? 0.85 : 1
             }}
             onPress={() => fetchData(false)}
             disabled={isSyncing}
-            title={isSyncing ? 'Syncing with database…' : 'Refresh data from database'}
+            title={refreshTitle}
             accessibilityRole="button"
-            accessibilityLabel={isSyncing ? 'Syncing data with database' : 'Refresh data from database'}
+            accessibilityLabel={refreshTitle}
           >
-            <RefreshCw size={15} color={isSyncing ? p.primary : (isLight ? SURFACES.textSecondary : '#94a3b8')} />
+            <RefreshCw
+              size={15}
+              color={isSyncing ? p.primary : (isLight ? SURFACES.textSecondary : '#94a3b8')}
+              style={isSyncing ? { animation: 'kmSpin 0.9s linear infinite' } : undefined}
+            />
           </TouchableOpacity>
         )}
 
-        {/* User Profile / Admin & Employee Session Management */}
         {currentUser && (
           <TouchableOpacity
             style={[
@@ -364,7 +404,7 @@ export default React.memo(function TopHeader({
                   isEmployee && { color: p.primary, fontWeight: '800' },
                   isLight && !isEmployee && styles.headerUserRoleLight
                 ]}>
-                  {isEmployee ? (currentUser.department ? `${currentUser.department.toUpperCase()} • STAFF` : 'STAFF') : (currentUser.role ? currentUser.role.toUpperCase() : 'ADMIN')}
+                  {isEmployee ? (currentUser.department ? `${currentUser.department.toUpperCase()} · STAFF` : 'STAFF') : (currentUser.role ? currentUser.role.toUpperCase() : 'ADMIN')}
                 </Text>
               )}
             </View>

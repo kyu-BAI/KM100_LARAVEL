@@ -19,6 +19,7 @@ class StoreEmployeeRequest extends FormRequest
             'password' => ['required', 'string', 'min:6'],
             'branch' => ['required', 'string', 'in:PETC,Red Goose,Knoah Mari,STC,All'],
             'department' => ['nullable', 'string', 'max:100'],
+            'position' => ['nullable', 'string', 'max:50'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

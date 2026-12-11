@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\GeminiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -146,6 +147,53 @@ class GeminiTest extends TestCase
                     'or_number' => 'OR-99124',
                 ],
             ]);
+    }
+
+    public function test_gemini_health_falls_back_when_primary_models_report_high_demand(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'gemini-3.5-flash:')) {
+                return Http::response([
+                    'candidates' => [
+                        [
+                            'content' => [
+                                'parts' => [['text' => 'OK']],
+                            ],
+                        ],
+                    ],
+                ], 200);
+            }
+
+            return Http::response([
+                'error' => [
+                    'code' => 503,
+                    'message' => 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.',
+                ],
+            ], 503);
+        });
+
+        $response = $this->actingAs($this->admin, 'sanctum')->getJson('/api/v1/gemini/health');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'ok' => true,
+                    'status' => 'connected',
+                    'model' => 'gemini-3.5-flash',
+                ],
+            ]);
+    }
+
+    public function test_gemini_available_models_keep_primary_first_then_legacy_flash_fallbacks(): void
+    {
+        $models = app(GeminiService::class)->getAvailableModels();
+
+        $this->assertSame([
+            'gemini-3.5-flash-lite',
+            'gemini-3.5-flash',
+            'gemini-3.8-flash',
+        ], $models);
     }
 
     public function test_gemini_handles_api_errors_gracefully(): void

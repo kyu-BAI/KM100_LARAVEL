@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\V1;
 
+use App\Services\ReceiptService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class BulkDeleteReceiptRequest extends FormRequest
 {
@@ -17,7 +19,7 @@ class BulkDeleteReceiptRequest extends FormRequest
             'table' => [
                 'required',
                 'string',
-                'in:petc_sales_receipts,income_receipts,petc_income_receipts,red_goose_income_receipts,knoah_mari_income_receipts,petc_insurance_receipts,petc_expense_receipts,red_goose_expense_receipts,knoah_mari_expense_receipts,consumables_receipts,voucher_receipts,inventory_items',
+                Rule::in(ReceiptService::ALL_TABLES),
             ],
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['required', 'string'],

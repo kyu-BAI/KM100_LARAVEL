@@ -14,6 +14,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'position' => $this->position,
             'branch' => $this->branch,
             'department' => $this->department,
             'is_active' => (bool) $this->is_active,

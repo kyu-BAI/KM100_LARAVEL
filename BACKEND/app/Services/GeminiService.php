@@ -13,14 +13,14 @@ use Throwable;
  * Handles:
  * - High-accuracy multimodal receipt extraction & image analysis
  * - Conversational text generation & chatbot assistants
- * - Multi-model fallback sequence (gemini-2.5-flash -> gemini-2.0-flash -> gemini-1.5-flash)
+ * - Multi-model fallback sequence (gemini-3.5-flash-lite -> gemini-3.5-flash -> gemini-3.8-flash)
  * - Safe error handling and timeout resilience
  */
 class GeminiService
 {
     protected ?string $apiKey;
     protected string $primaryModel = 'gemini-3.5-flash-lite';
-    protected array $fallbackModels = ['gemini-3.8-flash'];
+    protected array $fallbackModels = ['gemini-3.5-flash', 'gemini-3.8-flash'];
     protected string $apiBase = 'https://generativelanguage.googleapis.com/v1beta';
 
     public function __construct(?string $apiKey = null)
@@ -70,7 +70,7 @@ class GeminiService
             $endpoint = "{$this->apiBase}/models/{$model}:generateContent?key={$this->apiKey}";
 
             try {
-                $response = Http::timeout(15)
+                $response = Http::timeout(8)
                     ->post($endpoint, [
                     'contents' => [
                         [
@@ -195,7 +195,7 @@ Important:
 - Convert any date format (e.g. MM/DD/YYYY, MMM DD, YYYY) to YYYY-MM-DD.
 - Do NOT hallucinate data. Return ONLY the raw JSON object without markdown fences.";
 
-        $modelsToTry = array_merge([$this->primaryModel], $this->fallbackModels);
+        $modelsToTry = $this->getAvailableModels();
 
         foreach ($modelsToTry as $model) {
             try {

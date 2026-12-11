@@ -9,7 +9,7 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   background-color: #f5f3ef;
-  font-family: 'Inter', 'Poppins', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color: #252525;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -23,11 +23,11 @@ html, body, #root {
 html {
   scroll-behavior: smooth;
 }
-button, a, input, [role="button"] {
+button, a, input, select, textarea, [role="button"] {
   touch-action: manipulation;
 }
-button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible {
-  outline: 2px solid #f47721;
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--brand-primary, #f47721);
   outline-offset: 2px;
 }
 [role="button"], button {
@@ -141,4 +141,53 @@ html.light-theme, body.light-theme, #root.light-theme {
 }
 .light-theme ::-webkit-scrollbar-thumb:hover {
   background: #b5b0a4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  [role="button"], button {
+    transition: none;
+  }
+  [role="button"]:active, button:active {
+    transform: none !important;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+/* Skeleton loading (Company Overview + dashboards) */
+@keyframes kmShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.km-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #eceae6 25%, #f7f6f3 37%, #eceae6 63%);
+  background-size: 400% 100%;
+  animation: kmShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes kmSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .km-skel {
+    animation: none;
+    background: #eceae6;
+  }
 }

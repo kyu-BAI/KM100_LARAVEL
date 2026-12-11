@@ -14,7 +14,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'red-goose-sales',
     name: 'Red Goose Sales Receipt',
-    tableName: 'inventory_items',
+    tableName: 'red_goose_sales_receipts',
     description: 'Red Goose branch sales and customer invoices',
     category: 'Sales',
     categoryId: 'sales',
@@ -25,7 +25,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'knoah-mari-sales',
     name: 'Knoah Mari Sales Receipt',
-    tableName: 'inventory_items',
+    tableName: 'knoah_mari_sales_receipts',
     description: 'Knoah Mari branch sales and customer invoices',
     category: 'Sales',
     categoryId: 'sales',
@@ -36,7 +36,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'stc-sales',
     name: 'STC Sales Receipt',
-    tableName: 'inventory_items',
+    tableName: 'stc_sales_receipts',
     description: 'STC branch sales and customer invoices',
     category: 'Sales',
     categoryId: 'sales',
@@ -47,7 +47,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'petc-income',
     name: 'PETC Income Receipt',
-    tableName: 'inventory_items',
+    tableName: 'petc_income_receipts',
     description: 'PETC daily collections, revenue vouchers & operational income',
     category: 'Income',
     categoryId: 'income',
@@ -58,7 +58,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'red-goose-income',
     name: 'Red Goose Income Receipt',
-    tableName: 'inventory_items',
+    tableName: 'red_goose_income_receipts',
     description: 'Red Goose branch daily collections and operational income',
     category: 'Income',
     categoryId: 'income',
@@ -69,7 +69,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'knoah-mari-income',
     name: 'Knoah Mari Income Receipt',
-    tableName: 'inventory_items',
+    tableName: 'knoah_mari_income_receipts',
     description: 'Knoah Mari branch daily collections & revenue vouchers',
     category: 'Income',
     categoryId: 'income',
@@ -80,7 +80,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'stc-income',
     name: 'STC Income Receipt',
-    tableName: 'inventory_items',
+    tableName: 'stc_income_receipts',
     description: 'STC branch daily collections & revenue vouchers',
     category: 'Income',
     categoryId: 'income',
@@ -98,6 +98,39 @@ export const RECEIPT_TYPES = [
     subCategory: 'CTPL Insurance',
     entity: 'PETC',
     prefix: 'INS'
+  },
+  {
+    id: 'knoah-mari-insurance',
+    name: 'Knoah Mari Insurance Receipt',
+    tableName: 'knoah_mari_insurance_receipts',
+    description: 'Knoah Mari branch insurance policy and coverage receipts',
+    category: 'Insurance',
+    categoryId: 'insurance',
+    subCategory: 'Knoah Mari Insurance',
+    entity: 'Knoah Mari',
+    prefix: 'INS-KM'
+  },
+  {
+    id: 'red-goose-insurance',
+    name: 'Red Goose Insurance Receipt',
+    tableName: 'red_goose_insurance_receipts',
+    description: 'Red Goose branch insurance policy and coverage receipts',
+    category: 'Insurance',
+    categoryId: 'insurance',
+    subCategory: 'Red Goose Insurance',
+    entity: 'Red Goose',
+    prefix: 'INS-RG'
+  },
+  {
+    id: 'stc-insurance',
+    name: 'STC Insurance Receipt',
+    tableName: 'stc_insurance_receipts',
+    description: 'STC branch insurance policy and coverage receipts',
+    category: 'Insurance',
+    categoryId: 'insurance',
+    subCategory: 'STC Insurance',
+    entity: 'STC',
+    prefix: 'INS-STC'
   },
   {
     id: 'expenses-petc',
@@ -146,7 +179,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'consumables-petc-office',
     name: 'PETC Office Supplies Receipt',
-    tableName: 'consumables_receipts',
+    tableName: 'petc_consumables_receipts',
     description: 'PETC office supplies, printer paper, thermal rolls & ink',
     category: 'Consumables',
     categoryId: 'consumables',
@@ -157,7 +190,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'consumables-knoah-mari-store',
     name: 'Knoah Mari Store Consumables',
-    tableName: 'consumables_receipts',
+    tableName: 'knoah_mari_consumables_receipts',
     description: 'Knoah Mari store consumables, supplies, and kitchen materials',
     category: 'Consumables',
     categoryId: 'consumables',
@@ -168,7 +201,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'consumables-red-goose-store',
     name: 'Red Goose Store Consumables',
-    tableName: 'consumables_receipts',
+    tableName: 'red_goose_consumables_receipts',
     description: 'Red Goose store consumables, retail packaging, and supplies',
     category: 'Consumables',
     categoryId: 'consumables',
@@ -179,7 +212,7 @@ export const RECEIPT_TYPES = [
   {
     id: 'consumables-stc-store',
     name: 'STC Store Consumables',
-    tableName: 'consumables_receipts',
+    tableName: 'stc_consumables_receipts',
     description: 'STC branch consumables and supplies',
     category: 'Consumables',
     categoryId: 'consumables',
@@ -189,13 +222,46 @@ export const RECEIPT_TYPES = [
   },
   {
     id: 'voucher-disbursement',
-    name: 'Payment Voucher Receipt',
-    tableName: 'voucher_receipts',
+    name: 'PETC Payment Voucher Receipt',
+    tableName: 'petc_voucher_receipts',
     description: 'Official liquidation slip and petty cash payment voucher',
     category: 'Vouchers',
     categoryId: 'vouchers',
     subCategory: 'PETC',
     entity: 'PETC',
     prefix: 'VCH'
+  },
+  {
+    id: 'voucher-knoah-mari',
+    name: 'Knoah Mari Payment Voucher Receipt',
+    tableName: 'knoah_mari_voucher_receipts',
+    description: 'Knoah Mari official liquidation slip and payment voucher',
+    category: 'Vouchers',
+    categoryId: 'vouchers',
+    subCategory: 'Knoah Mari',
+    entity: 'Knoah Mari',
+    prefix: 'VCH-KM'
+  },
+  {
+    id: 'voucher-red-goose',
+    name: 'Red Goose Payment Voucher Receipt',
+    tableName: 'red_goose_voucher_receipts',
+    description: 'Red Goose official liquidation slip and payment voucher',
+    category: 'Vouchers',
+    categoryId: 'vouchers',
+    subCategory: 'Red Goose',
+    entity: 'Red Goose',
+    prefix: 'VCH-RG'
+  },
+  {
+    id: 'voucher-stc',
+    name: 'STC Payment Voucher Receipt',
+    tableName: 'stc_voucher_receipts',
+    description: 'STC official liquidation slip and payment voucher',
+    category: 'Vouchers',
+    categoryId: 'vouchers',
+    subCategory: 'STC',
+    entity: 'STC',
+    prefix: 'VCH-STC'
   }
 ];

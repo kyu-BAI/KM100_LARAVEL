@@ -204,7 +204,7 @@ export default React.memo(function SidebarDirectory({
                       icon: Package,
                     },
                     {
-                      show: isAdmin,
+                      show: isAdmin || hasAllBranchesScope || isPetcEmployee,
                       type: 'vouchers',
                       subCategory: 'vouchers-petc',
                       title: 'Vouchers',
@@ -257,13 +257,22 @@ export default React.memo(function SidebarDirectory({
                       icon: Package,
                     },
                     {
-                      show: isAdmin,
+                      show: isAdmin || hasAllBranchesScope || isKnoahEmployee,
                       type: 'vouchers',
                       subCategory: 'vouchers-knoah-mari',
                       title: 'Vouchers',
                       label: 'Knoah Mari > Vouchers',
                       color: '#78716c',
                       icon: FileCheck,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isKnoahEmployee,
+                      type: 'insurance',
+                      subCategory: 'insurance-knoah-mari',
+                      title: 'Insurance',
+                      label: 'Knoah Mari > Insurance',
+                      color: '#78716c',
+                      icon: ShieldCheck,
                     },
                   ],
                 },
@@ -309,13 +318,22 @@ export default React.memo(function SidebarDirectory({
                       icon: Package,
                     },
                     {
-                      show: isAdmin,
+                      show: isAdmin || hasAllBranchesScope || isRedGooseEmployee,
                       type: 'vouchers',
                       subCategory: 'vouchers-red-goose',
                       title: 'Vouchers',
                       label: 'Red Goose > Vouchers',
                       color: '#78716c',
                       icon: FileCheck,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isRedGooseEmployee,
+                      type: 'insurance',
+                      subCategory: 'insurance-red-goose',
+                      title: 'Insurance',
+                      label: 'Red Goose > Insurance',
+                      color: '#78716c',
+                      icon: ShieldCheck,
                     },
                   ],
                 },
@@ -361,13 +379,22 @@ export default React.memo(function SidebarDirectory({
                       icon: Package,
                     },
                     {
-                      show: isAdmin || isStcEmployee,
+                      show: isAdmin || hasAllBranchesScope || isStcEmployee,
                       type: 'vouchers',
                       subCategory: 'vouchers-stc',
                       title: 'Vouchers',
                       label: 'STC > Vouchers',
                       color: '#78716c',
                       icon: FileCheck,
+                    },
+                    {
+                      show: isAdmin || hasAllBranchesScope || isStcEmployee,
+                      type: 'insurance',
+                      subCategory: 'insurance-stc',
+                      title: 'Insurance',
+                      label: 'STC > Insurance',
+                      color: '#78716c',
+                      icon: ShieldCheck,
                     },
                   ],
                 },
@@ -454,12 +481,18 @@ export default React.memo(function SidebarDirectory({
                                     type: 'petc-insurance',
                                     year: null,
                                     month: null,
-                                    subCategory: null,
+                                    subCategory: 'insurance-petc',
                                     label: 'PETC > Insurance'
                                   });
                                 }}
                               >
-                                <TouchableOpacity onPress={() => toggleNode('petc-insurance')} style={styles.iconToggle}>
+                                <TouchableOpacity
+                                  onPress={() => toggleNode('petc-insurance')}
+                                  style={[styles.iconToggle, { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }]}
+                                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Toggle PETC Insurance years"
+                                >
                                   {expandedNodes['petc-insurance']
                                     ? <ChevronDown size={13} color="#94a3b8" />
                                     : <ChevronRight size={13} color="#94a3b8" />}
@@ -487,12 +520,18 @@ export default React.memo(function SidebarDirectory({
                                             type: 'petc-insurance',
                                             year: yr,
                                             month: null,
-                                            subCategory: null,
+                                            subCategory: 'insurance-petc',
                                             label: `PETC > Insurance > ${yr}`
                                           });
                                         }}
                                       >
-                                        <TouchableOpacity onPress={() => toggleNode(yrKey)} style={styles.iconToggle}>
+                                        <TouchableOpacity
+                                          onPress={() => toggleNode(yrKey)}
+                                          style={[styles.iconToggle, { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }]}
+                                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                          accessibilityRole="button"
+                                          accessibilityLabel={`Toggle PETC Insurance ${yr} months`}
+                                        >
                                           {expandedNodes[yrKey]
                                             ? <ChevronDown size={13} color="#78716c" />
                                             : <ChevronRight size={13} color="#78716c" />}
@@ -516,7 +555,7 @@ export default React.memo(function SidebarDirectory({
                                                   type: 'petc-insurance',
                                                   year: yr,
                                                   month: m,
-                                                  subCategory: null,
+                                                  subCategory: 'insurance-petc',
                                                   label: `PETC > Insurance > ${yr} > ${m}`
                                                 });
                                               }}

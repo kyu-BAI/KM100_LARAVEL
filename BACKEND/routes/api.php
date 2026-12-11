@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\GeminiController;
 use App\Http\Controllers\Api\V1\OcrController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\SystemStatsController;
+use App\Http\Controllers\Api\V1\TicketController;
 use Illuminate\Support\Facades\Route;
 
 // Public API root redirect
@@ -92,5 +93,13 @@ Route::prefix('v1')->group(function () {
 
         // Employee account management (Admin only)
         Route::apiResource('employees', EmployeeController::class);
+
+        // Manager-to-Admin Approval Tickets
+        Route::get('/tickets', [TicketController::class, 'index']);
+        Route::post('/tickets', [TicketController::class, 'store']);
+        Route::post('/tickets/{id}/approve', [TicketController::class, 'approve']);
+        Route::post('/tickets/{id}/reject', [TicketController::class, 'reject']);
+        Route::post('/tickets/{id}/close', [TicketController::class, 'close']);
+        Route::post('/tickets/{id}/acknowledge', [TicketController::class, 'acknowledge']);
     });
 });

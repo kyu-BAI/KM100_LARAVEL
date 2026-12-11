@@ -228,6 +228,50 @@ export const api = {
       method: 'GET',
     });
   },
+
+  /**
+   * Manager-to-Admin Approval Tickets
+   */
+  getTickets(filters = {}) {
+    const query = new URLSearchParams(
+      Object.entries(filters).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/tickets${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+
+  createTicket(payload) {
+    return request('/tickets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  approveTicket(id, payload = {}) {
+    return request(`/tickets/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  rejectTicket(id, payload = {}) {
+    return request(`/tickets/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  closeTicket(id, payload = {}) {
+    return request(`/tickets/${id}/close`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  acknowledgeTicket(id) {
+    return request(`/tickets/${id}/acknowledge`, {
+      method: 'POST',
+    });
+  },
 };
 
 export default api;

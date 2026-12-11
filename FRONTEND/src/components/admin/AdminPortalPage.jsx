@@ -94,6 +94,7 @@ export default function AdminPortalPage({
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
   const [editDept, setEditDept] = useState('PETC');
+  const [editPosition, setEditPosition] = useState('Staff');
   const [editPassword, setEditPassword] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
@@ -173,6 +174,7 @@ export default function AdminPortalPage({
     setEditingId(emp.id);
     setEditName(emp.fullName || '');
     setEditDept(emp.department || emp.assignedBranch || 'PETC');
+    setEditPosition(emp.position || (['Staff', 'Cashier', 'Manager'].includes(emp.role) ? emp.role : 'Staff'));
     setEditPassword('');
     setEditError('');
     setConfirmDeleteId(null);
@@ -199,6 +201,7 @@ export default function AdminPortalPage({
       name: editName.trim(),
       branch: isAdm ? 'All' : mapDeptToBranchParam(editDept),
       department: isAdm ? 'Administration' : editDept,
+      ...(isAdm ? {} : { position: editPosition }),
     };
     if (editPassword) payload.password = editPassword;
 
@@ -933,8 +936,37 @@ export default function AdminPortalPage({
                           </View>
 
                           {!isAdm && (
-                            <View style={{ gap: 6 }}>
-                              <Text style={[styles.formFieldLabel, isLight && styles.formFieldLabelLight]}>BRANCH</Text>
+                            <View style={{ gap: 10 }}>
+                              <View style={{ gap: 6 }}>
+                                <Text style={[styles.formFieldLabel, isLight && styles.formFieldLabelLight]}>ROLE / POSITION</Text>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                                  {EMPLOYEE_ROLES.filter(r => r !== 'Admin').map(pos => {
+                                    const selected = editPosition === pos;
+                                    return (
+                                      <TouchableOpacity
+                                        key={pos}
+                                        onPress={() => setEditPosition(pos)}
+                                        style={[
+                                          styles.empRoleChip,
+                                          isLight && styles.empRoleChipLight,
+                                          selected && styles.empRoleChipActive
+                                        ]}
+                                      >
+                                        <Text style={[
+                                          styles.empRoleChipText,
+                                          isLight && styles.empRoleChipTextLight,
+                                          selected && styles.empRoleChipTextActive
+                                        ]}>
+                                          {pos}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    );
+                                  })}
+                                </View>
+                              </View>
+
+                              <View style={{ gap: 6 }}>
+                                <Text style={[styles.formFieldLabel, isLight && styles.formFieldLabelLight]}>BRANCH</Text>
                               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                 {EMPLOYEE_DEPARTMENTS.map(dept => {
                                   const visual = getBranchVisual(dept);
@@ -969,6 +1001,7 @@ export default function AdminPortalPage({
                                     </TouchableOpacity>
                                   );
                                 })}
+                              </View>
                               </View>
                             </View>
                           )}

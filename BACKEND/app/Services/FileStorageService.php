@@ -109,20 +109,7 @@ class FileStorageService
         if ($user && $user->isEmployee() && !empty($user->branch) && strtolower(trim($user->branch)) !== 'all') {
             $url = Storage::disk($this->disk)->url($cleanPath);
             $userBranchLower = strtolower(trim($user->branch));
-            $receiptModels = [
-                \App\Models\InventoryItem::class,
-                \App\Models\PetcExpenseReceipt::class,
-                \App\Models\RedGooseExpenseReceipt::class,
-                \App\Models\KnoahMariExpenseReceipt::class,
-                \App\Models\PetcSalesReceipt::class,
-                \App\Models\IncomeReceipt::class,
-                \App\Models\PetcIncomeReceipt::class,
-                \App\Models\RedGooseIncomeReceipt::class,
-                \App\Models\KnoahMariIncomeReceipt::class,
-                \App\Models\PetcInsuranceReceipt::class,
-                \App\Models\ConsumablesReceipt::class,
-                \App\Models\VoucherReceipt::class,
-            ];
+            $receiptModels = ReceiptService::getAllModelClasses();
 
             foreach ($receiptModels as $model) {
                 $foreignRecord = $model::where(function ($q) use ($cleanPath, $url) {

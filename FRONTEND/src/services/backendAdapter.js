@@ -330,6 +330,60 @@ export const backend = {
       return { data: null, error: err };
     }
   },
+
+  async getTickets(filters = {}) {
+    try {
+      const res = await api.getTickets(filters);
+      return { data: res.data || [], error: null };
+    } catch (err) {
+      return { data: [], error: err };
+    }
+  },
+
+  async createTicket(payload) {
+    try {
+      const res = await api.createTicket(payload);
+      return { data: res.data, message: res.message, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async approveTicket(id, payload = {}) {
+    try {
+      const res = await api.approveTicket(id, payload);
+      return { data: res.data, message: res.message, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async rejectTicket(id, payload = {}) {
+    try {
+      const res = await api.rejectTicket(id, payload);
+      return { data: res.data, message: res.message, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async closeTicket(id, payload = {}) {
+    try {
+      const res = await api.closeTicket(id, payload);
+      return { data: res.data, message: res.message, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async acknowledgeTicket(id) {
+    try {
+      const res = await api.acknowledgeTicket(id);
+      return { data: res.data, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
 };
 
 export default backend;

@@ -30,6 +30,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'position',
         'branch',
         'department',
         'is_active',
@@ -73,6 +74,14 @@ class User extends Authenticatable
     public function isEmployee(): bool
     {
         return $this->role === 'employee';
+    }
+
+    /**
+     * Helper to check if user is a branch manager.
+     */
+    public function isManager(): bool
+    {
+        return $this->isEmployee() && strtolower(trim((string) ($this->position ?? ''))) === 'manager';
     }
 
     /**

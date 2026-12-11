@@ -136,13 +136,15 @@ export default function AddDocumentModal({
   const isRedGooseUser = isRedGooseEmployee || userDept.includes('red');
   const isPetcUser = isPetcEmployee || (userDept.includes('petc') || userDept.includes('office'));
 
+  const isStcUser = isStcEmployee || userDept === 'stc';
+
   const navSub = (activeNav?.subCategory || '').toLowerCase();
   const isPetcOfficeSupplies = activeNav?.type === 'consumables' && (
     navSub.includes('petc') || navSub.includes('office') || (!activeNav?.subCategory && isPetcUser)
   );
   const isStoreConsumables = activeNav?.type === 'consumables' && (
-    (activeNav?.subCategory && (navSub.includes('knoah') || navSub.includes('red'))) ||
-    (!activeNav?.subCategory && (isKnoahUser || isRedGooseUser))
+    (activeNav?.subCategory && (navSub.includes('knoah') || navSub.includes('red') || navSub.includes('stc'))) ||
+    (!activeNav?.subCategory && (isKnoahUser || isRedGooseUser || isStcUser))
   );
   const isAnyConsumables = activeNav?.type === 'consumables';
   const [previewZoomed, setPreviewZoomed] = useState(false);
@@ -502,13 +504,14 @@ export default function AddDocumentModal({
                 <Text style={[styles.inputLabel, { marginBottom: 6 }, isLight && styles.inputLabelLight]}>
                   ESTABLISHMENT / BRANCH *
                 </Text>
-                <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
-                  {['PETC', 'Knoah Mari', 'Red Goose'].map(store => {
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+                  {['PETC', 'Knoah Mari', 'Red Goose', 'STC'].map(store => {
                     const isSelected = consumableEntity === store;
                     const isDisabled =
                       (isPetcEmployee && store !== 'PETC') ||
                       (isKnoahEmployee && store !== 'Knoah Mari') ||
-                      (isRedGooseEmployee && store !== 'Red Goose');
+                      (isRedGooseEmployee && store !== 'Red Goose') ||
+                      (isStcEmployee && store !== 'STC');
                     return (
                       <TouchableOpacity
                         key={store}
@@ -605,7 +608,9 @@ export default function AddDocumentModal({
                             ? 'consumables-petc-office'
                             : consumableEntity?.toLowerCase().includes('red')
                               ? 'consumables-red-goose-store'
-                              : 'consumables-knoah-mari-store';
+                              : consumableEntity?.toLowerCase().includes('stc')
+                                ? 'consumables-stc-store'
+                                : 'consumables-knoah-mari-store';
                           const match = RECEIPT_TYPES.find(r => r.id === targetId);
                           if (match && setSelectedReceiptType) setSelectedReceiptType(match);
                           setAddMode('scan');
@@ -634,7 +639,9 @@ export default function AddDocumentModal({
                             ? 'consumables-petc-office'
                             : consumableEntity?.toLowerCase().includes('red')
                               ? 'consumables-red-goose-store'
-                              : 'consumables-knoah-mari-store';
+                              : consumableEntity?.toLowerCase().includes('stc')
+                                ? 'consumables-stc-store'
+                                : 'consumables-knoah-mari-store';
                           const match = RECEIPT_TYPES.find(r => r.id === targetId);
                           if (match && setSelectedReceiptType) setSelectedReceiptType(match);
                           setAddMode('scan');
@@ -984,6 +991,10 @@ export default function AddDocumentModal({
                   {RECEIPT_TYPES.filter(rt => {
                     if (isAnyConsumables) {
                       if (rt.category !== 'Consumables') return false;
+                    } else if (activeNav?.type === 'vouchers') {
+                      if (rt.category !== 'Vouchers') return false;
+                    } else if (activeNav?.type === 'insurance' || activeNav?.type === 'petc-insurance') {
+                      if (rt.category !== 'Insurance' && rt.category !== 'PETC Insurance') return false;
                     } else {
                       if (rt.category !== 'Expenses') return false;
                     }

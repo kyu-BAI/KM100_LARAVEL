@@ -21,6 +21,7 @@ class UpdateEmployeeRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:6'],
             'branch' => ['sometimes', 'string', 'in:PETC,Red Goose,Knoah Mari,STC,All'],
             'department' => ['nullable', 'string', 'max:100'],
+            'position' => ['nullable', 'string', 'max:50'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

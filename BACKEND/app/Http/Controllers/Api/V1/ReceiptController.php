@@ -20,25 +20,10 @@ class ReceiptController extends Controller
         $this->receiptService = $receiptService;
     }
 
-    protected const ALLOWED_TABLES = [
-        'petc_sales_receipts',
-        'income_receipts',
-        'petc_income_receipts',
-        'red_goose_income_receipts',
-        'knoah_mari_income_receipts',
-        'petc_insurance_receipts',
-        'petc_expense_receipts',
-        'red_goose_expense_receipts',
-        'knoah_mari_expense_receipts',
-        'consumables_receipts',
-        'voucher_receipts',
-        'inventory_items',
-    ];
-
     protected function validateTableName(Request $request): string
     {
         $table = $request->query('table') ?: $request->input('table', 'inventory_items');
-        if (!in_array($table, self::ALLOWED_TABLES, true)) {
+        if (!in_array($table, ReceiptService::ALL_TABLES, true)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'table' => ['The selected table is invalid.'],
             ]);
