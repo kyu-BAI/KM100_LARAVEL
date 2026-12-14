@@ -79,7 +79,6 @@ export default React.memo(function SalesCharts({
       onViewItem={onViewItem}
       onDeleteItem={onDeleteItem}
       isAdmin={isAdmin}
-      headerNote={hasProductLines ? 'Product ranking is aggregated from itemized receipt lines.' : undefined}
       onRefresh={onRefresh}
       isSyncing={isSyncing}
       lastSyncedAt={lastSyncedAt}
@@ -87,6 +86,7 @@ export default React.memo(function SalesCharts({
       getBreakdownKey={(it) => it.establishment || it.supplier || it.entity || 'Unspecified'}
       rankedLabel={hasProductLines ? 'Top Selling Products' : (isSales ? 'Top Sales Entries' : 'Top Income Sources')}
       rankedValueLabel={hasProductLines ? 'Aggregated from itemized receipt lines when available.' : undefined}
+      rankedUnits={hasProductLines}
       getRankedLabel={(it) => it.title || it.establishment || it.fileName || 'Entry'}
       getRankedValue={(it) => Number(it.__amount ?? it.amount) || 0}
       rankedItemsOverride={rankedItemsOverride}

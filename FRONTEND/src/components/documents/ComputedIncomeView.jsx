@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { View, Text } from 'react-native';
 import { AnalyticsDashboard, formatMoney } from './AnalyticsDashboard';
 import { classifyLedgerItem } from '../../utils/incomeAnalytics';
@@ -19,6 +19,11 @@ export default React.memo(function ComputedIncomeView({
   palette = null
 }) {
   // Preserve the sales-vs-expenses classification and expose net income rows.
+  const [activePeriod, setActivePeriod] = useState(null);
+  const handlePeriodChange = useCallback((period) => {
+    setActivePeriod(period);
+  }, []);
+
   const { netItems, totals } = useMemo(() => {
     const salesByDate = new Map();
     const expenseByDate = new Map();
@@ -73,8 +78,28 @@ export default React.memo(function ComputedIncomeView({
     };
   }, [items, scopeLabel]);
 
+  const scopedTotals = useMemo(() => {
+    if (!activePeriod) return totals;
+    const { year, drill } = activePeriod;
+    let sales = 0;
+    let expenses = 0;
+    for (const it of netItems) {
+      const d = it.receiptDate || '';
+      if (drill?.type === 'day' && drill.key) {
+        if (d !== drill.key) continue;
+      } else if (drill?.type === 'month' && drill.key) {
+        if (!d.startsWith(drill.key)) continue;
+      } else if (year) {
+        if (!d.startsWith(`${year}-`)) continue;
+      }
+      sales += Number(it.sales) || 0;
+      expenses += Number(it.expenses) || 0;
+    }
+    return { sales, expenses, net: sales - expenses };
+  }, [netItems, totals, activePeriod]);
+
   const hasData = netItems.length > 0;
-  const netColor = totals.net < 0 ? '#dc2626' : '#059669';
+  const netColor = scopedTotals.net < 0 ? '#dc2626' : '#059669';
 
   // Row 3 breakdown for derived rows: gross money in vs money out for the selected month.
   const breakdownOverride = useMemo(() => (monthItems) => {
@@ -97,9 +122,9 @@ export default React.memo(function ComputedIncomeView({
     <View style={{ gap: 12 }}>
       {/* Summary strip (keeps sales/expenses/net visible; no redundant banner) */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <SummaryPill label="Money In (Sales)" value={formatMoney(totals.sales)} color="#059669" bg={isLight ? '#ecfdf5' : 'rgba(16,185,129,0.12)'} border={isLight ? '#a7f3d0' : 'rgba(16,185,129,0.3)'} isLight={isLight} />
-        <SummaryPill label="Money Out (Expenses)" value={formatMoney(totals.expenses)} color="#dc2626" bg={isLight ? '#fef2f2' : 'rgba(239,68,68,0.12)'} border={isLight ? '#fecaca' : 'rgba(239,68,68,0.3)'} isLight={isLight} />
-        <SummaryPill label={totals.net < 0 ? 'Net Loss' : 'Net Income'} value={formatMoney(totals.net)} color={netColor} bg={isLight ? '#f8fafc' : '#0f172a'} border={isLight ? '#e2e8f0' : '#334155'} isLight={isLight} />
+        <SummaryPill label="Money In (Sales)" value={formatMoney(scopedTotals.sales)} color="#059669" bg={isLight ? '#ecfdf5' : 'rgba(16,185,129,0.12)'} border={isLight ? '#a7f3d0' : 'rgba(16,185,129,0.3)'} isLight={isLight} />
+        <SummaryPill label="Money Out (Expenses)" value={formatMoney(scopedTotals.expenses)} color="#dc2626" bg={isLight ? '#fef2f2' : 'rgba(239,68,68,0.12)'} border={isLight ? '#fecaca' : 'rgba(239,68,68,0.3)'} isLight={isLight} />
+        <SummaryPill label={scopedTotals.net < 0 ? 'Net Loss' : 'Net Income'} value={formatMoney(scopedTotals.net)} color={netColor} bg={isLight ? '#f8fafc' : '#0f172a'} border={isLight ? '#e2e8f0' : '#334155'} isLight={isLight} />
       </View>
 
       {!hasData ? (
@@ -115,8 +140,8 @@ export default React.memo(function ComputedIncomeView({
           isLight={isLight}
           isMobile={isMobile}
           scopeLabel={scopeLabel}
-          headerNote="Derived as sales minus expenses."
           onRefresh={onRefresh}
+          onPeriodChange={handlePeriodChange}
           isSyncing={isSyncing}
           lastSyncedAt={lastSyncedAt}
           breakdownLabel="Money In vs Money Out"

@@ -328,18 +328,18 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
   const effectiveKey = selectedMonthKey || hoveredKey || latestWithData?.key;
   const activePoint = monthly.find(p => p.key === effectiveKey) || latestWithData;
 
-  // Chart geometry
-  const W = 800;
-  const H = 280;
-  const padLeft = 52;
-  const padRight = 16;
+  // Chart geometry — proportional to 60% desktop card & aligned with 260px hero chart height
+  const W = 660;
+  const H = 260;
+  const padLeft = 50;
+  const padRight = 14;
   const padTop = 18;
-  const padBottom = 34;
+  const padBottom = 32;
   const midY = padTop + (H - padTop - padBottom) / 2;
   const halfH = (H - padTop - padBottom) / 2 - 6;
   const plotW = W - padLeft - padRight;
   const groupW = plotW / 12;
-  const barW = Math.min(14, groupW * 0.22);
+  const barW = Math.min(13, groupW * 0.24);
   const barGap = 2;
 
   const maxVal = Math.max(1, ...monthly.map(p => Math.max(p.moneyIn, p.moneyOut)));
@@ -408,7 +408,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
       </View>
 
       <View style={{ width: '100%', position: 'relative' }}>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="280" style={{ display: 'block', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', maxHeight: 260, display: 'block', fontFamily: 'Inter, system-ui, sans-serif' }}>
           <defs>
             <linearGradient id="km-net-line" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={COLORS.indigo} stopOpacity="1" />
@@ -556,7 +556,7 @@ function CompanyComparisonCard({ companies, theme, onSelectCompany, cardBasis = 
         <Text style={{ fontSize: 13, fontWeight: '800', color: theme.textPrimary, letterSpacing: 0.1 }}>Profit by Company</Text>
       </View>
       <Text style={{ fontSize: 10.5, color: theme.textMuted, marginBottom: 14 }}>
-        {onSelectCompany ? 'Ranked by net profit · click a row to open workspace' : 'Ranked by net profit'}
+        Ranked by net profit
       </Text>
 
       <View style={{ gap: 12 }}>
@@ -713,12 +713,11 @@ function BranchPerformanceTable({ companies, theme, onSelectCompany }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
         <View>
           <Text style={{ fontSize: 13, fontWeight: '800', color: theme.textPrimary, letterSpacing: 0.1 }}>Branch Performance Summary</Text>
-          <Text style={{ fontSize: 10.5, color: theme.textMuted, marginTop: 2 }}>Click a row to open branch workspace · click headers to sort</Text>
         </View>
       </View>
 
-      <ScrollView horizontal={true} showsHorizontalScrollIndicator={true} contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ minWidth: 640 }}>
+      <ScrollView horizontal={true} showsHorizontalScrollIndicator={true} contentContainerStyle={{ flexGrow: 1, minWidth: '100%' }}>
+        <View style={{ width: '100%', minWidth: 640 }}>
           {/* Header */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: theme.cardBorder, backgroundColor: theme.softBg, borderTopLeftRadius: 8, borderTopRightRadius: 8 }}>
             {columns.map(headerCell)}
@@ -951,7 +950,7 @@ export default React.memo(function StoreFolderSummary({
             {isAllBranches ? 'Company Overview · All Branches' : `Store Summary · ${scopeLabel}`}
           </Text>
           <Text numberOfLines={2} style={{ fontSize: 11, color: theme.textMuted, marginTop: 3 }}>
-            {`${activeMonthOption.label} · ${comparisonLabel.replace('vs. ', 'Compared to ')} · Click a card to open its folder`}
+            {`${activeMonthOption.label} · ${comparisonLabel.replace('vs. ', 'Compared to ')}`}
           </Text>
         </View>
 
