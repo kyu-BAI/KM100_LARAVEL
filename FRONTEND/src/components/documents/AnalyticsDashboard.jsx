@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput } from 'react-native';
-import { Filter, X, Eye, Trash2, RefreshCw, PieChart, PackageSearch, Search, ChevronDown, ChevronUp, ArrowUp, ArrowDown, ArrowUpDown, SearchX, Check } from 'lucide-react';
+import { Filter, X, Eye, Trash2, RefreshCw, PieChart, PackageSearch, Search, ChevronDown, ChevronUp, ArrowUp, ArrowDown, ArrowUpDown, SearchX, Check, Info } from 'lucide-react';
 
 export const ANALYTICS_VARIANTS = {
   sales: {
@@ -328,7 +328,15 @@ export function KpiCard({ label, value, hint, theme, valueColor }) {
   );
 }
 
-function ChartCard({ title, subtitle, right, children, theme, style }) {
+function toTitleCase(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\b([a-z0-9])/g, (_, ch) => ch.toUpperCase());
+}
+
+function ChartCard({ title, infoTooltip, subtitle, right, children, theme, style }) {
+  const [infoOpen, setInfoOpen] = useState(false);
   return (
     <View style={{
       backgroundColor: theme.cardBg,
@@ -336,16 +344,57 @@ function ChartCard({ title, subtitle, right, children, theme, style }) {
       borderColor: theme.cardBorder,
       borderRadius: 12,
       padding: 16,
-      gap: 12,
+      gap: 10,
       shadowColor: '#000',
       shadowOpacity: 0.03,
       shadowRadius: 6,
       shadowOffset: { width: 0, height: 1 },
       ...(style || {})
     }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', position: 'relative', zIndex: 10 }}>
         <View style={{ flex: 1, minWidth: 160, gap: 2 }}>
-          <Text style={{ fontSize: 14, fontWeight: '800', color: theme.pageText, letterSpacing: 0.1 }}>{title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: theme.pageText, letterSpacing: 0.1 }}>{title}</Text>
+            {infoTooltip ? (
+              <View
+                style={{ position: 'relative' }}
+                // @ts-ignore web hover
+                onMouseEnter={() => setInfoOpen(true)}
+                onMouseLeave={() => setInfoOpen(false)}
+              >
+                <TouchableOpacity
+                  onPress={() => setInfoOpen(v => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={infoTooltip}
+                  title={infoTooltip}
+                  style={{ padding: 2, borderRadius: 9999 }}
+                >
+                  <Info size={13} color={theme.subtle} />
+                </TouchableOpacity>
+                {infoOpen ? (
+                  <View style={{
+                    position: 'absolute',
+                    top: 22,
+                    left: 0,
+                    width: 220,
+                    backgroundColor: theme.tooltipBg,
+                    borderRadius: 8,
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
+                    borderWidth: 1,
+                    borderColor: theme.isLight ? '#0f172a' : '#475569',
+                    shadowColor: '#000',
+                    shadowOpacity: 0.16,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 4 },
+                    zIndex: 50
+                  }}>
+                    <Text style={{ fontSize: 11, color: theme.tooltipText, lineHeight: 15 }}>{infoTooltip}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
           {subtitle ? <Text style={{ fontSize: 11, color: theme.muted }}>{subtitle}</Text> : null}
         </View>
         {right ? <View style={{ flexShrink: 0 }}>{right}</View> : null}
@@ -704,21 +753,21 @@ function BarChart({ points, theme, accent, selectedKey, onSelect, formatValue, l
 // High-contrast source colours: the leader is always the branch accent, the
 // runner-up is deliberately a different hue, never a second green.
 export const SOURCE_PALETTES = {
-  sales: ['#10b981', '#6366f1', '#f59e0b', '#0ea5e9', '#8b5cf6'],
-  income: ['#10b981', '#6366f1', '#f59e0b', '#0ea5e9', '#8b5cf6'],
-  expenses: ['#ef4444', '#f97316', '#6366f1', '#0ea5e9', '#8b5cf6'],
-  consumables: ['#3b82f6', '#6366f1', '#f59e0b', '#0ea5e9', '#8b5cf6'],
+  sales: ['#10b981', '#64748b', '#14b8a6', '#94a3b8', '#0ea5e9'],
+  income: ['#10b981', '#64748b', '#14b8a6', '#94a3b8', '#0ea5e9'],
+  expenses: ['#ef4444', '#64748b', '#f97316', '#94a3b8', '#e11d48'],
+  consumables: ['#3b82f6', '#64748b', '#14b8a6', '#94a3b8', '#6366f1'],
 };
 const OTHER_SLICE_COLOR = '#94a3b8';
 // Small sources still get a readable wedge, and every slice keeps a visible gap.
 const MIN_SLICE_DEG = 7;
 const SLICE_GAP_DEG = 2.4;
 
-const BAR_TONES = {
-  sales: { lead: '#10b981', rest: '#6ee7b7' },
-  income: { lead: '#10b981', rest: '#6ee7b7' },
-  expenses: { lead: '#ef4444', rest: '#fca5a5' },
-  consumables: { lead: '#3b82f6', rest: '#93c5fd' },
+const BAR_FILLS = {
+  sales: { lead: 'rgba(16, 185, 129, 0.12)', rest: 'rgba(16, 185, 129, 0.07)' },
+  income: { lead: 'rgba(16, 185, 129, 0.12)', rest: 'rgba(16, 185, 129, 0.07)' },
+  expenses: { lead: 'rgba(239, 68, 68, 0.12)', rest: 'rgba(239, 68, 68, 0.07)' },
+  consumables: { lead: 'rgba(59, 130, 246, 0.12)', rest: 'rgba(59, 130, 246, 0.07)' },
 };
 
 function polarPoint(cx, cy, radius, deg) {
@@ -800,14 +849,14 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
     );
   }
 
-  const size = 190;
-  const strokeW = 24;
+  const size = 148;
+  const strokeW = 13;
   const center = size / 2;
   const radius = (size - strokeW) / 2;
   const active = hover != null ? slices[hover] : null;
 
   return (
-    <View style={{ flex: 1, minHeight: 200, flexDirection: isMobile ? 'column' : 'row', alignItems: 'center', gap: isMobile ? 16 : 22 }}>
+    <View style={{ flex: 1, flexDirection: isMobile ? 'column' : 'row', alignItems: 'center', gap: isMobile ? 14 : 20, paddingVertical: 4 }}>
       <View style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} style={{ display: 'block' }}>
           <circle cx={center} cy={center} r={radius} fill="none" stroke={theme.softBgAlt} strokeWidth={strokeW} />
@@ -824,7 +873,7 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
                   d={path}
                   fill="none"
                   stroke={slice.color}
-                  strokeWidth={isActive ? strokeW + 4 : strokeW}
+                  strokeWidth={isActive ? strokeW + 3 : strokeW}
                   strokeLinecap="butt"
                   opacity={hover == null || isActive ? 1 : 0.45}
                   style={{ transition: 'stroke-width 140ms ease, opacity 140ms ease' }}
@@ -833,7 +882,7 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
                   d={path}
                   fill="none"
                   stroke="transparent"
-                  strokeWidth={strokeW + 14}
+                  strokeWidth={strokeW + 12}
                   style={{ cursor: 'pointer' }}
                   onMouseEnter={() => setHover(slice.index)}
                   onMouseLeave={() => setHover(null)}
@@ -843,20 +892,33 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
             );
           })}
         </svg>
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 46 }}>
-          <Text numberOfLines={1} style={{ fontSize: 9.5, fontWeight: '700', color: theme.muted, letterSpacing: 0.5, textTransform: 'uppercase' }}>
-            {active ? active.label : 'Total'}
-          </Text>
-          <Text numberOfLines={1} style={{ fontSize: active ? 15 : 17, fontWeight: '800', color: active ? active.color : theme.pageText, fontVariant: ['tabular-nums'], letterSpacing: -0.3, marginTop: 1 }}>
-            {active ? formatValue(active.value) : formatCompactMoney(total)}
-          </Text>
-          <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '600', color: theme.subtle, fontVariant: ['tabular-nums'], marginTop: 1 }}>
-            {active ? `${active.pct.toFixed(1)}%` : monthLabelText}
-          </Text>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 }}>
+          {active ? (
+            <>
+              <Text numberOfLines={1} style={{ fontSize: 9.5, fontWeight: '700', color: theme.muted, letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                {active.label}
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '800', color: active.color, fontVariant: ['tabular-nums'], letterSpacing: -0.3, marginTop: 1 }}>
+                {formatValue(active.value)}
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '600', color: theme.subtle, fontVariant: ['tabular-nums'], marginTop: 1 }}>
+                {`${active.pct.toFixed(1)}%`}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: theme.pageText, fontVariant: ['tabular-nums'], letterSpacing: -0.4 }}>
+                {formatCompactMoney(total)}
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '600', color: theme.subtle, marginTop: 2 }}>
+                {`Total ${accent.label}`}
+              </Text>
+            </>
+          )}
         </View>
       </View>
 
-      <View style={{ flex: 1, minWidth: 0, width: isMobile ? '100%' : undefined, gap: 2 }}>
+      <View style={{ flex: 1, minWidth: 0, width: isMobile ? '100%' : undefined, gap: 4 }}>
         {slices.map((slice) => {
           const isActive = hover === slice.index;
           return (
@@ -872,21 +934,23 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
                 alignItems: 'center',
                 gap: 8,
                 paddingVertical: 6,
-                paddingHorizontal: 8,
+                paddingHorizontal: 10,
                 borderRadius: 8,
-                backgroundColor: isActive ? theme.softBg : 'transparent',
+                backgroundColor: isActive ? (theme.isLight ? '#f8fafc' : theme.softBg) : 'transparent',
                 transition: 'background-color 120ms ease'
               }}
               accessibilityRole="button"
               accessibilityLabel={`${slice.label}: ${formatValue(slice.value)} (${slice.pct.toFixed(1)} percent)`}
             >
-              <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: slice.color, flexShrink: 0 }} />
-              <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: isActive ? '800' : '600', color: isActive ? theme.pageText : theme.muted }}>
+              <View style={{ width: 8, height: 8, borderRadius: 9999, backgroundColor: slice.color, flexShrink: 0 }} />
+              <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: isActive ? '700' : '600', color: isActive ? theme.pageText : theme.muted }}>
                 {slice.label}
               </Text>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: theme.subtle, fontVariant: ['tabular-nums'], minWidth: 42, textAlign: 'right' }}>
-                {`${slice.pct.toFixed(1)}%`}
-              </Text>
+              <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 9999, backgroundColor: theme.softBgAlt }}>
+                <Text style={{ fontSize: 10.5, fontWeight: '700', color: theme.muted, fontVariant: ['tabular-nums'] }}>
+                  {`${slice.pct.toFixed(1)}%`}
+                </Text>
+              </View>
               <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '800', color: theme.pageText, fontVariant: ['tabular-nums'], minWidth: 84, textAlign: 'right' }}>
                 {formatValue(slice.value)}
               </Text>
@@ -898,9 +962,9 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
   );
 }
 
-function RankedBarChart({ items, theme, accent, formatValue, valueLabel, sortMode = 'revenue', showUnits = false, monthLabelText, isMobile, emptyNoun }) {
+function RankedBarChart({ items, theme, accent, formatValue, sortMode = 'revenue', showUnits = false, monthLabelText, emptyNoun }) {
   const [hover, setHover] = useState(null);
-  const tones = BAR_TONES[accent.key] || BAR_TONES.sales;
+  const fills = BAR_FILLS[accent.key] || BAR_FILLS.sales;
   const withUnits = showUnits && items.some(i => Number(i.count) > 0);
   const metricOf = (item) => (withUnits && sortMode === 'units' ? (Number(item.count) || 0) : (Number(item.value) || 0));
   const sorted = useMemo(
@@ -927,28 +991,13 @@ function RankedBarChart({ items, theme, accent, formatValue, valueLabel, sortMod
   const activeShare = active && totalValue > 0 ? (Math.max(0, Number(active.value) || 0) / totalValue) * 100 : 0;
 
   return (
-    <View style={{ flex: 1, minHeight: 200, gap: 9 }}>
-      {/* Reserved slot keeps the card from jumping when the hover tooltip appears. */}
-      <View style={{ minHeight: 46, justifyContent: 'center' }}>
-        {active ? (
-          <View style={{ backgroundColor: theme.tooltipBg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: theme.isLight ? '#0f172a' : '#475569', alignSelf: 'flex-start', maxWidth: '100%' }}>
-            <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '700', color: theme.tooltipText, marginBottom: 2 }}>{active.label}</Text>
-            <Text numberOfLines={1} style={{ fontSize: 10, color: theme.tooltipMuted, fontVariant: ['tabular-nums'] }}>
-              {`${formatValue(active.value)}${activeQty > 0 ? ` • ${activeQty}x • ${formatValue(active.value / activeQty)} avg` : ''} • ${activeShare.toFixed(1)}%`}
-            </Text>
-          </View>
-        ) : (
-          <Text style={{ fontSize: 10, color: theme.subtle }}>
-            {withUnits && sortMode === 'units' ? 'Ranked by units sold' : 'Ranked by revenue'}
-          </Text>
-        )}
-      </View>
-
+    <View style={{ flex: 1, gap: 6, paddingTop: 2, position: 'relative' }}>
       {sorted.map((item, idx) => {
         const metric = metricOf(item);
-        const pct = Math.max(0, Math.min(100, (metric / maxMetric) * 100));
+        const pct = Math.max(4, Math.min(100, (metric / maxMetric) * 100));
         const isActive = hover === idx;
         const qty = Number(item.count) || 0;
+        const fillBg = idx === 0 ? fills.lead : fills.rest;
         return (
           <View
             key={`${item.label}-${idx}`}
@@ -956,38 +1005,56 @@ function RankedBarChart({ items, theme, accent, formatValue, valueLabel, sortMod
             onMouseEnter={() => setHover(idx)}
             onMouseLeave={() => setHover(null)}
             style={{
-              gap: 6,
-              paddingVertical: 5,
-              paddingHorizontal: 6,
-              marginHorizontal: -6,
+              position: 'relative',
+              overflow: 'hidden',
               borderRadius: 8,
-              backgroundColor: isActive ? theme.softBg : 'transparent',
-              transition: 'background-color 120ms ease'
+              borderWidth: 1,
+              borderColor: isActive ? theme.cardBorder : 'transparent',
+              backgroundColor: theme.softBg,
+              paddingHorizontal: 10,
+              paddingVertical: 9,
+              transition: 'border-color 120ms ease'
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ minWidth: 22, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5, backgroundColor: idx === 0 ? accent.accentSoft : theme.softBgAlt, alignItems: 'center' }}>
-                <Text style={{ fontSize: 10, fontWeight: '800', color: idx === 0 ? accent.accentDark : theme.muted, fontVariant: ['tabular-nums'] }}>{`#${idx + 1}`}</Text>
-              </View>
-              <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: idx === 0 ? '800' : '600', color: theme.pageText }}>
-                {item.label}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                bottom: 0,
+                width: `${pct}%`,
+                backgroundColor: fillBg,
+                borderRadius: 8,
+                transition: 'width 260ms ease'
+              }}
+            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, position: 'relative', zIndex: 1 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: idx === 0 ? accent.accentDark : theme.subtle, fontVariant: ['tabular-nums'], minWidth: 20 }}>
+                {`#${idx + 1}`}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: theme.pageText, fontVariant: ['tabular-nums'] }}>{formatValue(item.value)}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: idx === 0 ? '700' : '600', color: theme.pageText }}>
+                {toTitleCase(item.label)}
+              </Text>
               {withUnits && qty > 0 ? (
-                <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 9999, backgroundColor: idx === 0 ? accent.accentSoftStrong : theme.softBgAlt }}>
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: idx === 0 ? accent.accentDark : theme.muted, fontVariant: ['tabular-nums'] }}>{`${qty}x`}</Text>
+                <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 9999, backgroundColor: theme.softBgAlt, borderWidth: 1, borderColor: theme.cardBorder }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: theme.muted, fontVariant: ['tabular-nums'] }}>{`${qty}x`}</Text>
                 </View>
               ) : null}
-            </View>
-            <View style={{ height: isMobile ? 8 : 9, borderRadius: 9999, backgroundColor: theme.softBgAlt, overflow: 'hidden' }}>
-              <View style={{ width: `${pct}%`, height: '100%', borderRadius: 9999, backgroundColor: idx === 0 ? tones.lead : tones.rest, transition: 'width 260ms ease' }} />
+              <Text style={{ fontSize: 12.5, fontWeight: '800', color: theme.pageText, fontVariant: ['tabular-nums'], minWidth: 78, textAlign: 'right' }}>
+                {formatValue(item.value)}
+              </Text>
             </View>
           </View>
         );
       })}
 
-      {valueLabel ? (
-        <Text style={{ fontSize: 10, color: theme.subtle, marginTop: 'auto', paddingTop: 6 }}>{valueLabel}</Text>
+      {active ? (
+        <View style={{ marginTop: 4, backgroundColor: theme.tooltipBg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: theme.isLight ? '#0f172a' : '#475569', alignSelf: 'flex-start', maxWidth: '100%' }}>
+          <Text numberOfLines={1} style={{ fontSize: 10.5, color: theme.tooltipText, fontVariant: ['tabular-nums'] }}>
+            {`${toTitleCase(active.label)} • ${formatValue(active.value)}${activeQty > 0 ? ` • ${activeQty}x (${formatValue(active.value / activeQty)} avg)` : ''} • ${activeShare.toFixed(1)}%`}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -1034,6 +1101,24 @@ export function AnalyticsDashboard({
   const [entrySearch, setEntrySearch] = useState('');
   const [entrySource, setEntrySource] = useState('all');
   const [entrySourceOpen, setEntrySourceOpen] = useState(false);
+  const sourceDropdownRef = useRef(null);
+  useEffect(() => {
+    if (!entrySourceOpen || typeof window === 'undefined') return undefined;
+    const onPointerDown = (e) => {
+      const el = sourceDropdownRef.current;
+      if (el && typeof el.contains === 'function' && el.contains(e.target)) return;
+      setEntrySourceOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setEntrySourceOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [entrySourceOpen]);
   const [entrySort, setEntrySort] = useState({ key: 'date', dir: 'desc' });
   // The ledger starts collapsed so the charts stay the focus; one click opens it.
   const [recordedOpen, setRecordedOpen] = useState(false);
@@ -1553,7 +1638,8 @@ export function AnalyticsDashboard({
           {!hideRanked ? (
             <ChartCard
               title={rankedLabel || (variant === 'expenses' ? 'Top Expenses' : variant === 'consumables' ? 'Most Used Consumables' : variant === 'income' ? 'Top Income Sources' : 'Top Selling Items')}
-              subtitle={`${monthLabel(selectedMonth.year, selectedMonth.month)} • ${rankedUnits && rankedSort === 'units' ? 'ranked by units' : 'ranked by amount'}`}
+              infoTooltip={rankedValueLabel}
+              subtitle={monthLabel(selectedMonth.year, selectedMonth.month)}
               right={rankedUnits ? (
                 <View style={{ flexDirection: 'row', backgroundColor: theme.softBgAlt, borderRadius: 8, padding: 2, borderWidth: 1, borderColor: theme.cardBorder }}>
                   {[{ key: 'revenue', label: 'Revenue' }, { key: 'units', label: 'Units' }].map((opt) => {
@@ -1590,11 +1676,9 @@ export function AnalyticsDashboard({
                 theme={theme}
                 accent={accent}
                 formatValue={formatMoney}
-                valueLabel={rankedValueLabel}
                 sortMode={rankedSort}
                 showUnits={rankedUnits}
                 monthLabelText={monthLabel(selectedMonth.year, selectedMonth.month)}
-                isMobile={isMobile}
                 emptyNoun={rankedUnits ? 'products' : 'entries'}
               />
             </ChartCard>
@@ -1617,7 +1701,7 @@ export function AnalyticsDashboard({
             shadowOffset: { width: 0, height: 1 }
           }}
         >
-          <View style={{ flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'stretch' : 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: recordedVisible ? 1 : 0, borderBottomColor: theme.cardBorder, flexWrap: 'wrap', borderRadius: 11 }}>
+          <View style={{ flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'stretch' : 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: recordedVisible ? 1 : 0, borderBottomColor: theme.cardBorder, flexWrap: 'wrap', borderRadius: 11, position: 'relative', zIndex: 50, overflow: 'visible' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
               <Text accessibilityRole="heading" style={{ fontSize: 14, fontWeight: '800', color: theme.pageText }}>Recorded Entries</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: accent.accentSoft, borderWidth: 1, borderColor: accent.accentSoftStrong, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9999 }}>
@@ -1654,7 +1738,7 @@ export function AnalyticsDashboard({
                 ) : null}
               </View>
 
-              <View style={{ position: 'relative', zIndex: 30 }}>
+              <View ref={sourceDropdownRef} style={{ position: 'relative', zIndex: 60 }}>
                 <TouchableOpacity
                   onPress={() => setEntrySourceOpen(open => !open)}
                   onKeyDown={(e) => { if (e?.key === 'Escape') setEntrySourceOpen(false); }}
@@ -1671,7 +1755,7 @@ export function AnalyticsDashboard({
                 </TouchableOpacity>
 
                 {entrySourceOpen ? (
-                  <View style={{ position: 'absolute', top: 36, right: 0, minWidth: 210, maxHeight: 264, backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 10, paddingVertical: 4, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, zIndex: 40 }}>
+                  <View style={{ position: 'absolute', top: 36, right: isMobile ? undefined : 0, left: isMobile ? 0 : undefined, minWidth: 210, maxHeight: 264, backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 10, paddingVertical: 4, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, zIndex: 100 }}>
                     <ScrollView style={{ maxHeight: 256 }} showsVerticalScrollIndicator={true}>
                       {['all', ...recordedSourceOptions].map((option) => {
                         const label = option === 'all' ? 'All Sources' : prettifyLabel(option);

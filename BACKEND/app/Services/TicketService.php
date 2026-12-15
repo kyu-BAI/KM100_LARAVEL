@@ -331,11 +331,11 @@ class TicketService
     {
         $typeLabel = ucfirst($ticket->ticket_type);
         $base = $approved
-            ? "Ticket {$ticket->ticket_number} ({$typeLabel} for {$ticket->branch}) has been verified, approved, and stored in the database."
-            : "Ticket {$ticket->ticket_number} ({$typeLabel} for {$ticket->branch}) was reviewed and declined. No data was stored.";
+            ? "{$typeLabel} for {$ticket->branch} approved and saved."
+            : "{$typeLabel} for {$ticket->branch} declined.";
 
         if (!empty(trim((string) $adminNotes))) {
-            $base .= ' Admin note: ' . trim((string) $adminNotes);
+            $base .= ' Note: ' . trim((string) $adminNotes);
         }
 
         return $base;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   View,
@@ -9,9 +9,280 @@ import {
   Platform,
   useWindowDimensions
 } from 'react-native';
-import { X, Search } from 'lucide-react';
+import { X, Search, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DEFAULT_BRAND } from '../../constants/branding';
 import { RADIUS } from '../../styles/themeStyles';
+
+function formatConfirmationMessage(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return '';
+  return text
+    .replace(/^Ticket\s+TKT-[A-Z0-9-]+\s*\(([^)]+)\)\s+has been verified, approved, and stored in the database\./i, '$1 approved and saved.')
+    .replace(/^Ticket\s+TKT-[A-Z0-9-]+\s*\(([^)]+)\)\s+was reviewed and declined\.\s*No data was stored\./i, '$1 declined.')
+    .replace(/\bAdmin note:\s*/gi, 'Note: ');
+}
+
+const CALENDAR_MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+const CALENDAR_WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+function DateCalendarDropdown({
+  value,
+  onChange,
+  ticketDatesSet,
+  selectStyle,
+  isLight,
+  isPhone,
+  bgCard,
+  borderCol,
+  textMain,
+  textMuted,
+  accentColor,
+  labelFormatter
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const now = new Date();
+  const initialParts = /^\d{4}-\d{2}-\d{2}$/.test(value || '')
+    ? value.split('-').map(Number)
+    : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+  const [viewYear, setViewYear] = useState(initialParts[0]);
+  const [viewMonth, setViewMonth] = useState(initialParts[1] - 1);
+
+  useEffect(() => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value || '')) {
+      const [y, m] = value.split('-').map(Number);
+      setViewYear(y);
+      setViewMonth(m - 1);
+    }
+  }, [value]);
+
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return undefined;
+    const onPointerDown = (e) => {
+      const el = wrapRef.current;
+      if (el && typeof el.contains === 'function' && el.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ymd = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cells.push({ day: d, ymd });
+  }
+
+  const shiftMonth = (delta) => {
+    let m = viewMonth + delta;
+    let y = viewYear;
+    if (m < 0) { m = 11; y -= 1; }
+    else if (m > 11) { m = 0; y += 1; }
+    setViewMonth(m);
+    setViewYear(y);
+  };
+
+  const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const displayLabel = value ? labelFormatter(value) : 'All Dates';
+
+  return (
+    <View ref={wrapRef} style={{ position: 'relative', zIndex: 80, flex: isPhone ? 1 : undefined }}>
+      <TouchableOpacity
+        onPress={() => setOpen(o => !o)}
+        accessibilityRole="button"
+        accessibilityLabel="Filter by date"
+        accessibilityState={{ expanded: open }}
+        style={{
+          height: selectStyle.height,
+          borderRadius: selectStyle.borderRadius,
+          borderWidth: 1,
+          borderColor: value ? accentColor : borderCol,
+          backgroundColor: bgCard,
+          paddingHorizontal: 10,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          minWidth: 122
+        }}
+      >
+        <Text numberOfLines={1} style={{ fontSize: 12.5, fontWeight: '600', color: value ? accentColor : textMain }}>
+          {displayLabel}
+        </Text>
+        <ChevronDown size={13} color={value ? accentColor : textMuted} />
+      </TouchableOpacity>
+
+      {open && (
+        <View style={{
+          position: 'absolute',
+          top: 42,
+          right: isPhone ? undefined : 0,
+          left: isPhone ? 0 : undefined,
+          width: 248,
+          backgroundColor: bgCard,
+          borderWidth: 1,
+          borderColor: borderCol,
+          borderRadius: 10,
+          padding: 10,
+          gap: 8,
+          shadowColor: '#000',
+          shadowOpacity: 0.16,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 6 },
+          zIndex: 120
+        }}>
+          {/* Month & Year Chooser Header */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+            <TouchableOpacity
+              onPress={() => shiftMonth(-1)}
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+              style={{ width: 26, height: 26, borderRadius: 6, borderWidth: 1, borderColor: borderCol, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <ChevronLeft size={14} color={textMain} />
+            </TouchableOpacity>
+
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <select
+                value={viewMonth}
+                onChange={e => setViewMonth(Number(e.target.value))}
+                aria-label="Choose month"
+                style={{
+                  border: `1px solid ${borderCol}`,
+                  borderRadius: 6,
+                  padding: '3px 6px',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  backgroundColor: bgCard,
+                  color: textMain,
+                  cursor: 'pointer',
+                  outline: 'none'
+                }}
+              >
+                {CALENDAR_MONTHS.map((mName, idx) => (
+                  <option key={mName} value={idx}>{mName.slice(0, 3)}</option>
+                ))}
+              </select>
+              <select
+                value={viewYear}
+                onChange={e => setViewYear(Number(e.target.value))}
+                aria-label="Choose year"
+                style={{
+                  border: `1px solid ${borderCol}`,
+                  borderRadius: 6,
+                  padding: '3px 6px',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  backgroundColor: bgCard,
+                  color: textMain,
+                  cursor: 'pointer',
+                  outline: 'none'
+                }}
+              >
+                {[viewYear - 2, viewYear - 1, viewYear, viewYear + 1].map(y => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => shiftMonth(1)}
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+              style={{ width: 26, height: 26, borderRadius: 6, borderWidth: 1, borderColor: borderCol, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <ChevronRight size={14} color={textMain} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Weekday Headers */}
+          <View style={{ flexDirection: 'row' }}>
+            {CALENDAR_WEEKDAYS.map(wd => (
+              <Text key={wd} style={{ flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '700', color: textMuted }}>
+                {wd}
+              </Text>
+            ))}
+          </View>
+
+          {/* All Dates of the Month */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {cells.map((cell, idx) => {
+              if (!cell) {
+                return <View key={`empty-${idx}`} style={{ width: '14.285%', height: 28 }} />;
+              }
+              const isSelected = value === cell.ymd;
+              const isToday = todayYmd === cell.ymd;
+              const hasTickets = ticketDatesSet.has(cell.ymd);
+              return (
+                <TouchableOpacity
+                  key={cell.ymd}
+                  onPress={() => { onChange(isSelected ? '' : cell.ymd); setOpen(false); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={labelFormatter(cell.ymd)}
+                  style={{
+                    width: '14.285%',
+                    height: 28,
+                    borderRadius: 6,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isSelected ? accentColor : (isToday ? (isLight ? '#f1f5f9' : '#334155') : 'transparent')
+                  }}
+                >
+                  <Text style={{
+                    fontSize: 11.5,
+                    fontWeight: isSelected || isToday ? '700' : '500',
+                    fontVariant: ['tabular-nums'],
+                    color: isSelected ? '#ffffff' : textMain
+                  }}>
+                    {cell.day}
+                  </Text>
+                  {hasTickets && (
+                    <View style={{
+                      width: 3.5,
+                      height: 3.5,
+                      borderRadius: 9999,
+                      backgroundColor: isSelected ? '#ffffff' : accentColor,
+                      marginTop: 1
+                    }} />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Quick Actions */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: borderCol, paddingTop: 6 }}>
+            <TouchableOpacity
+              onPress={() => { onChange(''); setOpen(false); }}
+              style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted }}>All Dates</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => { onChange(todayYmd); setOpen(false); }}
+              style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '700', color: accentColor }}>Today</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
 
 const TICKET_TYPES = [
   { key: 'sales', label: 'Sales' },
@@ -63,6 +334,7 @@ export default React.memo(function TicketPortalModal({
   const [outcomeTab, setOutcomeTab] = useState('pending');
   const [typeFilter, setTypeFilter] = useState('all');
   const [branchFilter, setBranchFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Manager new ticket form state
@@ -84,10 +356,28 @@ export default React.memo(function TicketPortalModal({
     setOutcomeTab('pending');
     setTypeFilter('all');
     setBranchFilter('all');
+    setDateFilter('');
     setSearchQuery('');
     setAdminNotesMap({});
   }, [currentUser?.id, isManager, isAdmin]);
 
+  const availableDates = useMemo(() => {
+    const set = new Set();
+    for (const t of tickets) {
+      const d = String(t?.payload?.receipt_date || '').trim();
+      if (d) set.add(d);
+    }
+    return [...set].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  }, [tickets]);
+
+  const formatDateOption = (ymd) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return ymd;
+    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const ticketDatesSet = useMemo(() => new Set(availableDates), [availableDates]);
   const unreadConfirmations = useMemo(
     () => tickets.filter(t => t.status === 'closed' && t.confirmation_message && !t.confirmation_read_at),
     [tickets]
@@ -98,6 +388,7 @@ export default React.memo(function TicketPortalModal({
     return tickets.filter(t => {
       if (typeFilter !== 'all' && String(t.ticket_type || '').toLowerCase() !== typeFilter) return false;
       if (isAdmin && branchFilter !== 'all' && t.branch !== branchFilter) return false;
+      if (dateFilter && String(t.payload?.receipt_date || '') !== dateFilter) return false;
       if (q) {
         const payload = t.payload || {};
         const haystack = [
@@ -120,7 +411,7 @@ export default React.memo(function TicketPortalModal({
       }
       return true;
     });
-  }, [tickets, typeFilter, branchFilter, searchQuery, isAdmin]);
+  }, [tickets, typeFilter, branchFilter, dateFilter, searchQuery, isAdmin]);
 
   const outcomeCounts = useMemo(() => {
     const counts = { pending: 0, approved: 0, declined: 0 };
@@ -328,7 +619,7 @@ export default React.memo(function TicketPortalModal({
                     }}
                   >
                     <Text style={{ flex: 1, fontSize: 12.5, color: textMain, lineHeight: 18 }}>
-                      {t.confirmation_message}
+                      {formatConfirmationMessage(t.confirmation_message)}
                     </Text>
                     <TouchableOpacity
                       onPress={() => runTicketAction(t.id, () => onAcknowledgeTicket(t.id))}
@@ -406,15 +697,33 @@ export default React.memo(function TicketPortalModal({
                       style={inputStyle}
                     />
                   </View>
-                  <View style={{ width: isPhone ? '100%' : 150, gap: 5 }}>
+                  <View style={{ width: isPhone ? '100%' : 165, gap: 5 }}>
                     <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>DATE</Text>
-                    <TextInput
-                      value={receiptDate}
-                      onChangeText={setReceiptDate}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={textMuted}
-                      style={[inputStyle, { fontVariant: ['tabular-nums'] }]}
-                    />
+                    {Platform.OS === 'web' ? (
+                      <input
+                        type="date"
+                        value={receiptDate}
+                        onChange={e => setReceiptDate(e.target.value)}
+                        aria-label="Ticket date"
+                        style={{
+                          ...inputStyle,
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          fontFamily: 'inherit',
+                          fontVariantNumeric: 'tabular-nums',
+                          colorScheme: isLight ? 'light' : 'dark',
+                          cursor: 'pointer'
+                        }}
+                      />
+                    ) : (
+                      <TextInput
+                        value={receiptDate}
+                        onChangeText={setReceiptDate}
+                        placeholder="YYYY-MM-DD"
+                        placeholderTextColor={textMuted}
+                        style={[inputStyle, { fontVariant: ['tabular-nums'] }]}
+                      />
+                    )}
                   </View>
                 </View>
 
@@ -536,7 +845,7 @@ export default React.memo(function TicketPortalModal({
                 </View>
 
                 {/* Search + Filter Bar */}
-                <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 8, alignItems: isPhone ? 'stretch' : 'center' }}>
+                <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 8, alignItems: isPhone ? 'stretch' : 'center', position: 'relative', zIndex: 40 }}>
                   <View style={{
                     flex: isPhone ? undefined : 1,
                     width: isPhone ? '100%' : undefined,
@@ -566,7 +875,7 @@ export default React.memo(function TicketPortalModal({
                   </View>
 
                   {Platform.OS === 'web' && (
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       <select
                         value={typeFilter}
                         onChange={e => setTypeFilter(e.target.value)}
@@ -593,6 +902,21 @@ export default React.memo(function TicketPortalModal({
                           <option value="STC">STC</option>
                         </select>
                       )}
+
+                      <DateCalendarDropdown
+                        value={dateFilter}
+                        onChange={setDateFilter}
+                        ticketDatesSet={ticketDatesSet}
+                        selectStyle={selectStyle}
+                        isLight={isLight}
+                        isPhone={isPhone}
+                        bgCard={bgCard}
+                        borderCol={borderCol}
+                        textMain={textMain}
+                        textMuted={textMuted}
+                        accentColor={p.primary}
+                        labelFormatter={formatDateOption}
+                      />
                     </View>
                   )}
                 </View>
@@ -659,7 +983,7 @@ export default React.memo(function TicketPortalModal({
                           </View>
 
                           <Text style={{ fontSize: 12, color: textMuted }}>
-                            {`${t.ticket_number} · ${typeLabel} · ${t.branch} · ${payload.receipt_date || '—'} · ${t.creator_name || 'Manager'}`}
+                            {`${typeLabel} · ${t.branch} · ${payload.receipt_date || '—'}`}
                           </Text>
 
                           {!!payload.description && (
