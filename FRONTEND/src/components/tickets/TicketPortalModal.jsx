@@ -99,7 +99,7 @@ function DateCalendarDropdown({
   const displayLabel = value ? labelFormatter(value) : 'All Dates';
 
   return (
-    <View ref={wrapRef} style={{ position: 'relative', zIndex: 80, flex: isPhone ? 1 : undefined }}>
+    <View ref={wrapRef} style={{ position: 'relative', zIndex: 80, width: isPhone ? '100%' : undefined }}>
       <TouchableOpacity
         onPress={() => setOpen(o => !o)}
         accessibilityRole="button"
@@ -131,7 +131,9 @@ function DateCalendarDropdown({
           top: 42,
           right: isPhone ? undefined : 0,
           left: isPhone ? 0 : undefined,
-          width: 248,
+          width: isPhone ? '100%' : 248,
+          maxWidth: 280,
+          minWidth: 232,
           backgroundColor: bgCard,
           borderWidth: 1,
           borderColor: borderCol,
@@ -608,17 +610,17 @@ export default React.memo(function TicketPortalModal({
                   <View
                     key={`conf-${t.id}`}
                     style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
+                      flexDirection: isPhone ? 'column' : 'row',
+                      alignItems: isPhone ? 'stretch' : 'center',
                       justifyContent: 'space-between',
-                      gap: 12,
+                      gap: isPhone ? 8 : 12,
                       paddingHorizontal: 12,
                       paddingVertical: 10,
                       borderTopWidth: idx > 0 ? 1 : 0,
                       borderTopColor: 'rgba(22, 163, 74, 0.16)'
                     }}
                   >
-                    <Text style={{ flex: 1, fontSize: 12.5, color: textMain, lineHeight: 18 }}>
+                    <Text style={{ flex: isPhone ? undefined : 1, fontSize: 12.5, color: textMain, lineHeight: 18 }}>
                       {formatConfirmationMessage(t.confirmation_message)}
                     </Text>
                     <TouchableOpacity
@@ -626,6 +628,7 @@ export default React.memo(function TicketPortalModal({
                       disabled={busyTicketId === t.id}
                       accessibilityRole="button"
                       style={{
+                        alignSelf: isPhone ? 'flex-start' : undefined,
                         paddingHorizontal: 10,
                         paddingVertical: 5,
                         borderRadius: 6,
@@ -879,7 +882,7 @@ export default React.memo(function TicketPortalModal({
                       <select
                         value={typeFilter}
                         onChange={e => setTypeFilter(e.target.value)}
-                        style={{ ...selectStyle, flex: isPhone ? 1 : undefined, minWidth: 0 }}
+                        style={{ ...selectStyle, flex: isPhone ? '1 1 46%' : undefined, minWidth: 0 }}
                         aria-label="Filter by category"
                       >
                         <option value="all">All Categories</option>
@@ -892,7 +895,7 @@ export default React.memo(function TicketPortalModal({
                         <select
                           value={branchFilter}
                           onChange={e => setBranchFilter(e.target.value)}
-                          style={{ ...selectStyle, flex: isPhone ? 1 : undefined, minWidth: 0 }}
+                          style={{ ...selectStyle, flex: isPhone ? '1 1 46%' : undefined, minWidth: 0 }}
                           aria-label="Filter by branch"
                         >
                           <option value="all">All Branches</option>

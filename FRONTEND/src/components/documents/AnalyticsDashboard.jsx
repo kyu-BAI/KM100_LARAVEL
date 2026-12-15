@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, TextInput, useWindowDimensions } from 'react-native';
 import { Filter, X, Eye, Trash2, RefreshCw, PieChart, PackageSearch, Search, ChevronDown, ChevronUp, ArrowUp, ArrowDown, ArrowUpDown, SearchX, Check, Info } from 'lucide-react';
 
 export const ANALYTICS_VARIANTS = {
@@ -299,26 +299,28 @@ function monthLabel(year, monthIndex) {
 }
 
 
-export function KpiCard({ label, value, hint, theme, valueColor }) {
+export function KpiCard({ label, value, hint, theme, valueColor, cardStyle, compact = false }) {
   return (
     <View style={{
-      flex: 1,
-      minWidth: 160,
+      flexGrow: 1,
+      flexBasis: 0,
+      minWidth: 0,
       backgroundColor: theme.cardBg,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       borderRadius: 12,
-      padding: 16,
-      gap: 8,
+      padding: compact ? 12 : 16,
+      gap: compact ? 6 : 8,
       shadowColor: '#000',
       shadowOpacity: 0.03,
       shadowRadius: 6,
-      shadowOffset: { width: 0, height: 1 }
+      shadowOffset: { width: 0, height: 1 },
+      ...(cardStyle || {})
     }}>
       <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '700', color: theme.muted, letterSpacing: 0.4, textTransform: 'uppercase' }}>
         {label}
       </Text>
-      <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: '800', color: valueColor || theme.pageText, fontVariant: ['tabular-nums'], letterSpacing: -0.3 }}>
+      <Text numberOfLines={1} style={{ fontSize: compact ? 18 : 22, fontWeight: '800', color: valueColor || theme.pageText, fontVariant: ['tabular-nums'], letterSpacing: -0.3 }}>
         {value}
       </Text>
       <Text numberOfLines={1} style={{ fontSize: 11, color: theme.subtle }}>
@@ -1095,6 +1097,15 @@ export function AnalyticsDashboard({
 }) {
   const accent = ANALYTICS_VARIANTS[variant] || ANALYTICS_VARIANTS.sales;
   const theme = useTheme(isLight);
+  const { width: winWidth } = useWindowDimensions();
+  const isPhone = winWidth < 600;
+  const isNarrowPhone = winWidth < 380;
+  const isTablet = winWidth >= 600 && winWidth < 960;
+  const kpiCardStyle = isNarrowPhone
+    ? { flexBasis: '100%', minWidth: '100%', flexGrow: 0 }
+    : (isPhone || isTablet)
+      ? { flexBasis: '47%', minWidth: 140, flexGrow: 1 }
+      : { flexBasis: 0, minWidth: 0, flexGrow: 1 };
   const [drill, setDrill] = useState(null); // { type: 'day'|'week'|'month', key, label }
   const [rankedSort, setRankedSort] = useState('revenue'); // 'revenue' | 'units'
   // Recorded entries table: search, source filter and column sort.
@@ -1470,6 +1481,8 @@ export function AnalyticsDashboard({
             hint={kpi.hint}
             theme={theme}
             valueColor={kpi.valueColor}
+            cardStyle={kpiCardStyle}
+            compact={isPhone}
           />
         ))}
       </View>
@@ -1713,9 +1726,9 @@ export function AnalyticsDashboard({
               </Text>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: isMobile ? 'flex-start' : 'flex-end', flex: isMobile ? 1 : 0 }}>
-              <View style={{ display: recordedVisible ? 'flex' : 'none', flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 8, paddingHorizontal: 8, backgroundColor: theme.softBg, minWidth: isMobile ? 0 : 180, flex: isMobile ? 1 : 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: isMobile ? 'flex-start' : 'flex-end', width: isMobile ? '100%' : undefined }}>
+              <View style={{ display: recordedVisible ? 'flex' : 'none', flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: isMobile ? 'flex-start' : 'flex-end', width: isMobile ? '100%' : undefined }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 8, paddingHorizontal: 8, backgroundColor: theme.softBg, minWidth: isMobile ? 0 : 180, width: isMobile ? '100%' : undefined }}>
                 <Search size={13} color={theme.muted} />
                 <TextInput
                   value={entrySearch}

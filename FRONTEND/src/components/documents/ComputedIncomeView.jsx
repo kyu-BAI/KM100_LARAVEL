@@ -121,10 +121,10 @@ export default React.memo(function ComputedIncomeView({
   return (
     <View style={{ gap: 12 }}>
       {/* Summary strip (keeps sales/expenses/net visible; no redundant banner) */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <SummaryPill label="Money In (Sales)" value={formatMoney(scopedTotals.sales)} color="#059669" bg={isLight ? '#ecfdf5' : 'rgba(16,185,129,0.12)'} border={isLight ? '#a7f3d0' : 'rgba(16,185,129,0.3)'} isLight={isLight} />
-        <SummaryPill label="Money Out (Expenses)" value={formatMoney(scopedTotals.expenses)} color="#dc2626" bg={isLight ? '#fef2f2' : 'rgba(239,68,68,0.12)'} border={isLight ? '#fecaca' : 'rgba(239,68,68,0.3)'} isLight={isLight} />
-        <SummaryPill label={scopedTotals.net < 0 ? 'Net Loss' : 'Net Income'} value={formatMoney(scopedTotals.net)} color={netColor} bg={isLight ? '#f8fafc' : '#0f172a'} border={isLight ? '#e2e8f0' : '#334155'} isLight={isLight} />
+      <View style={{ flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: 10 }}>
+        <SummaryPill label="Money In (Sales)" value={formatMoney(scopedTotals.sales)} color="#059669" bg={isLight ? '#ecfdf5' : 'rgba(16,185,129,0.12)'} border={isLight ? '#a7f3d0' : 'rgba(16,185,129,0.3)'} isLight={isLight} isMobile={isMobile} />
+        <SummaryPill label="Money Out (Expenses)" value={formatMoney(scopedTotals.expenses)} color="#dc2626" bg={isLight ? '#fef2f2' : 'rgba(239,68,68,0.12)'} border={isLight ? '#fecaca' : 'rgba(239,68,68,0.3)'} isLight={isLight} isMobile={isMobile} />
+        <SummaryPill label={scopedTotals.net < 0 ? 'Net Loss' : 'Net Income'} value={formatMoney(scopedTotals.net)} color={netColor} bg={isLight ? '#f8fafc' : '#0f172a'} border={isLight ? '#e2e8f0' : '#334155'} isLight={isLight} isMobile={isMobile} />
       </View>
 
       {!hasData ? (
@@ -170,9 +170,9 @@ export default React.memo(function ComputedIncomeView({
   );
 });
 
-function SummaryPill({ label, value, color, bg, border, isLight }) {
+function SummaryPill({ label, value, color, bg, border, isLight, isMobile = false }) {
   return (
-    <View style={{ flexGrow: 1, flexBasis: 180, minWidth: 160, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: bg, gap: 4 }}>
+    <View style={{ flexGrow: isMobile ? 0 : 1, flexBasis: isMobile ? 'auto' : 180, width: isMobile ? '100%' : undefined, minWidth: isMobile ? 0 : 160, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: bg, gap: 4 }}>
       <Text style={{ fontSize: 10, fontWeight: '800', color: isLight ? '#64748b' : '#94a3b8', letterSpacing: 0.4, textTransform: 'uppercase' }}>{label}</Text>
       <Text style={{ fontSize: 18, fontWeight: '800', color, fontVariant: ['tabular-nums'] }}>{value}</Text>
     </View>
