@@ -1137,20 +1137,17 @@ export function AnalyticsDashboard({
   const recordedVisible = !isCollapsibleRecorded || recordedOpen;
 
   const { list: normalized, undated } = useMemo(() => normalizeItems(items), [items]);
-  const latestKey = normalized.length ? normalized[normalized.length - 1].__dateKey : todayKey();
-  const latestParts = parseYMD(latestKey) || parseYMD(todayKey());
+  const todayK = todayKey();
+  const todayParts = parseYMD(todayK);
 
-  const [selectedMonth, setSelectedMonth] = useState({ year: latestParts.year, month: latestParts.month - 1 });
+  const [selectedMonth, setSelectedMonth] = useState(() => ({ year: todayParts.year, month: todayParts.month - 1 }));
 
   useEffect(() => {
-    const lp = parseYMD(latestKey) || parseYMD(todayKey());
-    setSelectedMonth((prev) => {
-      // keep user selection if it still has data context? anchor to latest on data source change
-      return { year: lp.year, month: lp.month - 1 };
-    });
+    const tp = parseYMD(todayKey());
+    setSelectedMonth({ year: tp.year, month: tp.month - 1 });
     // Clear any day/week/month drill so a branch or variant switch never shows stale entries.
     setDrill(null);
-  }, [latestKey, variant, scopeLabel]);
+  }, [variant, scopeLabel]);
 
   const selectedYearItems = useMemo(() => normalized.filter(it => {
     const p = parseYMD(it.__dateKey);
@@ -1163,8 +1160,6 @@ export function AnalyticsDashboard({
     return p && p.month === selectedMonth.month + 1;
   }), [selectedYearItems, selectedMonth.month]);
 
-  const todayK = todayKey();
-  const todayParts = parseYMD(todayK);
   const isViewingCurrentYear = Boolean(todayParts && selectedMonth.year === todayParts.year);
 
   // The three charts derive from this one dataset + one selected month:
@@ -1176,13 +1171,32 @@ export function AnalyticsDashboard({
   );
   const dailyWindows = useMemo(() => buildDailyWindows(dailyPoints, 7), [dailyPoints]);
   const dailyPageKeys = useMemo(() => dailyWindows.map((w) => w.key), [dailyWindows]);
-  const [dailyPage, setDailyPage] = useState(0);
+
+  const defaultDailyPage = useMemo(() => {
+    if (!dailyWindows.length) return 0;
+    const isCurrentMonth = todayParts && selectedMonth.year === todayParts.year && selectedMonth.month === todayParts.month - 1;
+    if (isCurrentMonth) {
+      const idx = dailyWindows.findIndex(w => w.points.some(p => p.key === todayK));
+      if (idx >= 0) return idx;
+    }
+    let latestInMonth = null;
+    for (const it of selectedMonthItems) {
+      if (!latestInMonth || it.__dateKey > latestInMonth) latestInMonth = it.__dateKey;
+    }
+    if (latestInMonth) {
+      const idx = dailyWindows.findIndex(w => w.points.some(p => p.key === latestInMonth));
+      if (idx >= 0) return idx;
+    }
+    return 0;
+  }, [dailyWindows, selectedMonth.year, selectedMonth.month, todayK, todayParts, selectedMonthItems]);
+
+  const [dailyPage, setDailyPage] = useState(defaultDailyPage);
   const panGuardRef = useRef(0);
 
-  // Selecting a different month always reopens the Daily Trend on the 1st.
+  // Default Daily Trend to the window containing today (or latest recorded day in other months).
   useEffect(() => {
-    setDailyPage(0);
-  }, [selectedMonth.year, selectedMonth.month]);
+    setDailyPage(defaultDailyPage);
+  }, [selectedMonth.year, selectedMonth.month, defaultDailyPage]);
 
   // A different month, branch or drill would leave a stale search/source filter.
   useEffect(() => {
