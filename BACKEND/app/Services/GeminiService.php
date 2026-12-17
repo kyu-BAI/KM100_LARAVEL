@@ -19,13 +19,16 @@ use Throwable;
 class GeminiService
 {
     protected ?string $apiKey;
-    protected string $primaryModel = 'gemini-3.5-flash-lite';
-    protected array $fallbackModels = ['gemini-3.5-flash', 'gemini-3.8-flash'];
+    protected string $primaryModel;
+    protected array $fallbackModels;
     protected string $apiBase = 'https://generativelanguage.googleapis.com/v1beta';
 
     public function __construct(?string $apiKey = null)
     {
         $this->apiKey = $apiKey ?: config('services.gemini.key', env('GEMINI_API_KEY'));
+        $this->primaryModel = (string) config('services.gemini.primary_model', 'gemini-3.5-flash-lite');
+        $fallback = config('services.gemini.fallback_models', ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash']);
+        $this->fallbackModels = is_array($fallback) ? array_values($fallback) : ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
     }
 
     /**
@@ -53,6 +56,16 @@ class GeminiService
     }
 
     /**
+     * Redact secrets (API keys) from error messages before returning or logging.
+     */
+    private function sanitizeErrorMessage(string $message): string
+    {
+        $sanitized = preg_replace('/([?&]key=)[^&\s]+/i', '$1REDACTED', $message);
+
+        return is_string($sanitized) ? $sanitized : $message;
+    }
+
+    /**
      * Ping test to check if the Gemini API key is valid and active across available models.
      */
     public function testConnection(): array
@@ -64,35 +77,44 @@ class GeminiService
             ];
         }
 
+        $cacheKey = 'gemini:health:' . hash('sha256', (string) $this->apiKey);
+        if (!app()->runningUnitTests()) {
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if (is_array($cached) && ($cached['ok'] ?? false) === true) {
+                return $cached;
+            }
+        }
+
         $lastError = 'Unknown error';
 
         foreach ($this->getAvailableModels() as $model) {
             $endpoint = "{$this->apiBase}/models/{$model}:generateContent?key={$this->apiKey}";
 
             try {
-                $response = Http::timeout(8)
+                $response = Http::timeout(6)
                     ->post($endpoint, [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => 'Ping test. Reply with OK'],
+                        'contents' => [
+                            [
+                                'parts' => [
+                                    ['text' => 'Ping test. Reply with OK'],
+                                ],
                             ],
                         ],
-                    ],
-                    'generationConfig' => [
-                        'thinkingConfig' => [
-                            'thinkingBudget' => 0,
-                        ],
-                    ],
-                ]);
+                    ]);
 
                 if ($response->successful()) {
-                    return [
+                    $result = [
                         'ok' => true,
                         'status' => 'connected',
                         'model' => $model,
                         'message' => 'Gemini AI service is online and verified.',
                     ];
+
+                    if (!app()->runningUnitTests()) {
+                        \Illuminate\Support\Facades\Cache::put($cacheKey, $result, 60);
+                    }
+
+                    return $result;
                 }
 
                 $errBody = $response->json();
@@ -103,28 +125,34 @@ class GeminiService
                     return [
                         'ok' => false,
                         'status' => 'error',
-                        'error' => $lastError,
+                        'error' => $this->sanitizeErrorMessage((string) $lastError),
                     ];
                 }
 
                 // If rate limited by Google AI Studio
                 if ($response->status() === 429) {
-                    return [
+                    $result = [
                         'ok' => true,
                         'status' => 'rate_limited',
                         'model' => $model,
                         'message' => 'Gemini API key is active. Rate limit reached; quota will reset shortly.',
                     ];
+
+                    if (!app()->runningUnitTests()) {
+                        \Illuminate\Support\Facades\Cache::put($cacheKey, $result, 60);
+                    }
+
+                    return $result;
                 }
             } catch (Throwable $e) {
-                $lastError = $e->getMessage();
+                $lastError = $this->sanitizeErrorMessage($e->getMessage());
             }
         }
 
         return [
             'ok' => false,
             'status' => 'error',
-            'error' => $lastError,
+            'error' => $this->sanitizeErrorMessage((string) $lastError),
         ];
     }
 
@@ -278,13 +306,14 @@ Important:
                 // If auth error (401/403), stop fallback and report error
                 if ($response->status() === 401 || $response->status() === 403) {
                     $errBody = $response->json();
+                    $msg = $errBody['error']['message'] ?? 'Invalid API key';
                     return [
                         'success' => false,
-                        'message' => 'Gemini API authentication failed: ' . ($errBody['error']['message'] ?? 'Invalid API key'),
+                        'message' => 'Gemini API authentication failed: ' . $this->sanitizeErrorMessage((string) $msg),
                     ];
                 }
             } catch (Throwable $e) {
-                Log::warning("Gemini model {$model} extraction attempt failed: " . $e->getMessage());
+                Log::warning("Gemini model {$model} extraction attempt failed: " . $this->sanitizeErrorMessage($e->getMessage()));
             }
         }
 
@@ -317,9 +346,6 @@ Important:
             ],
             'generationConfig' => [
                 'temperature' => 0.7,
-                'thinkingConfig' => [
-                    'thinkingBudget' => 0,
-                ],
             ],
         ];
 
@@ -357,18 +383,18 @@ Important:
                 if ($response->status() === 401 || $response->status() === 403) {
                     return [
                         'success' => false,
-                        'message' => 'Gemini API authentication failed: ' . $lastError,
+                        'message' => 'Gemini API authentication failed: ' . $this->sanitizeErrorMessage((string) $lastError),
                     ];
                 }
             } catch (Throwable $e) {
-                $lastError = $e->getMessage();
+                $lastError = $this->sanitizeErrorMessage($e->getMessage());
                 Log::warning("Gemini text generation on {$candidateModel} failed: " . $lastError);
             }
         }
 
         return [
             'success' => false,
-            'message' => 'Failed to connect to Gemini AI: ' . $lastError,
+            'message' => 'Failed to connect to Gemini AI: ' . $this->sanitizeErrorMessage((string) $lastError),
         ];
     }
 }

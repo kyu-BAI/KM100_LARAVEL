@@ -179,14 +179,12 @@ export const backend = {
   /**
    * Authenticate user credentials
    */
-  async login(email, password, portalType = 'admin') {
+  async login(email, password, portalType = null) {
     try {
       await initCsrf();
-      const response = await api.post('/auth/login', {
-        email,
-        password,
-        portal_type: portalType,
-      });
+      const payload = { email, password };
+      if (portalType) payload.portal_type = portalType;
+      const response = await api.post('/auth/login', payload);
 
       const user = response.data?.user;
       const token = response.data?.token;
@@ -313,6 +311,23 @@ export const backend = {
     try {
       const res = await api.get('/stats/summary');
       return { data: res.data || res, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  /**
+   * Mathematically unified dashboard analytics for a selected year + month
+   */
+  async fetchDashboardAnalytics({ year, month, entity, category } = {}) {
+    try {
+      const res = await api.get('/dashboard/analytics', {
+        year,
+        month,
+        entity,
+        category,
+      });
+      return { data: res?.data || res || null, error: null };
     } catch (err) {
       return { data: null, error: err };
     }

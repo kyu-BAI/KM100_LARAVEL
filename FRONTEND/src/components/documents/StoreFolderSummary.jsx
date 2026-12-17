@@ -445,7 +445,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
             return (
               <g key={p.key} onMouseEnter={() => setHoveredKey(p.key)} onMouseLeave={() => setHoveredKey(null)} onClick={() => handleSelect(p)} style={{ cursor: 'pointer' }}>
                 {/* hit area */}
-                <rect x={p.cx - groupW / 2 + 2} y={padTop} width={groupW - 4} height={H - padTop - padBottom} fill={isActive ? (isLight ? '#f1f5f9' : '#1e293b') : 'transparent'} rx="6" />
+                <rect x={p.cx - groupW / 2 + 2} y={padTop} width={groupW - 4} height={H - padTop - padBottom} fill="transparent" rx="6" />
                 {/* money in (up) */}
                 {inH > 0 ? (
                   <rect x={inX} y={midY - inH} width={barW} height={inH} rx="3" fill={COLORS.moneyIn} opacity={isActive || isHovered || !effectiveKey ? 0.95 : 0.55} />

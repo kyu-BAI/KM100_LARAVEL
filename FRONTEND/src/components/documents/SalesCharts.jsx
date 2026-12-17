@@ -86,8 +86,10 @@ export default React.memo(function SalesCharts({
       lastSyncedAt={lastSyncedAt}
       breakdownLabel={`${label} by Source`}
       getBreakdownKey={(it) => it.establishment || it.supplier || it.entity || 'Unspecified'}
-      rankedLabel={hasProductLines ? 'Top Selling Products' : (isSales ? 'Top Sales Entries' : 'Top Income Sources')}
-      rankedValueLabel={hasProductLines ? 'Aggregated from itemized receipt lines when available.' : undefined}
+      rankedLabel={hasProductLines ? 'Top Selling Products' : (isSales ? 'Top Selling Products' : 'Top Income Sources')}
+      rankedValueLabel={hasProductLines
+        ? 'Aggregated from itemized receipt lines saved on scanned receipts for the selected month.'
+        : (isSales ? 'Ranked from recorded sales receipts for the selected month. Itemized receipt lines show product units when available.' : undefined)}
       rankedUnits={hasProductLines}
       getRankedLabel={(it) => it.title || it.establishment || it.fileName || 'Entry'}
       getRankedValue={(it) => Number(it.__amount ?? it.amount) || 0}

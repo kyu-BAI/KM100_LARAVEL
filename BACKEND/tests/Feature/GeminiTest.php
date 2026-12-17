@@ -191,9 +191,66 @@ class GeminiTest extends TestCase
 
         $this->assertSame([
             'gemini-3.5-flash-lite',
+            'gemini-3.1-flash-lite',
             'gemini-3.5-flash',
             'gemini-3.8-flash',
         ], $models);
+    }
+
+    public function test_gemini_health_omits_thinking_config_and_falls_back_to_working_model(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'error' => [
+                        'code' => 503,
+                        'message' => 'This model is currently experiencing high demand.',
+                    ],
+                ], 503)
+                ->push([
+                    'candidates' => [
+                        [
+                            'content' => [
+                                'parts' => [['text' => 'OK']],
+                            ],
+                        ],
+                    ],
+                ], 200),
+        ]);
+
+        $response = $this->actingAs($this->admin, 'sanctum')->getJson('/api/v1/gemini/health');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'ok' => true,
+                    'status' => 'connected',
+                    'model' => 'gemini-3.1-flash-lite',
+                ],
+            ]);
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+            $generationConfig = $body['generationConfig'] ?? [];
+
+            return !array_key_exists('thinkingConfig', $generationConfig);
+        });
+    }
+
+    public function test_gemini_health_redacts_api_key_in_error_messages(): void
+    {
+        Http::fake(function () {
+            throw new \Illuminate\Http\Client\ConnectionException(
+                'cURL error 28 for https://generativelanguage.googleapis.com/v1beta/models/test:generateContent?key=secret-test-key-123'
+            );
+        });
+
+        $response = $this->actingAs($this->admin, 'sanctum')->getJson('/api/v1/gemini/health');
+
+        $response->assertStatus(503);
+        $this->assertStringNotContainsString('secret-test-key-123', $response->content());
+        $this->assertStringContainsString('key=REDACTED', $response->content());
     }
 
     public function test_gemini_handles_api_errors_gracefully(): void

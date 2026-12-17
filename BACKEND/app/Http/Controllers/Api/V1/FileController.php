@@ -118,6 +118,7 @@ class FileController extends Controller
 
         return response()->file($realPath, [
             'Cache-Control' => 'private, max-age=86400, immutable',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

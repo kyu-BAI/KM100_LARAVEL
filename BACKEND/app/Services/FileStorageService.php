@@ -15,6 +15,12 @@ class FileStorageService
 {
     protected string $disk = 'public';
 
+    protected function sanitizeFolder(string $folder, string $fallback = 'documents'): string
+    {
+        $clean = preg_replace('/[^a-zA-Z0-9_-]/', '', trim($folder));
+        return $clean !== '' ? $clean : $fallback;
+    }
+
     /**
      * Store an uploaded file safely on the configured disk.
      */
@@ -27,8 +33,9 @@ class FileStorageService
             throw new InvalidArgumentException("File extension [{$extension}] is not permitted.");
         }
 
+        $safeFolder = $this->sanitizeFolder($folder, 'documents');
         $safeName = (string) Str::uuid() . '.' . $extension;
-        $relativeDir = sprintf('%s/%s/%s', trim($folder, '/'), date('Y'), date('m'));
+        $relativeDir = sprintf('%s/%s/%s', $safeFolder, date('Y'), date('m'));
         $storedPath = $file->storeAs($relativeDir, $safeName, $this->disk);
 
         $url = Storage::disk($this->disk)->url($storedPath);
@@ -75,8 +82,9 @@ class FileStorageService
                 throw new InvalidArgumentException('Uploaded image exceeds the 20 MB maximum size limit.');
             }
 
+            $safeFolder = $this->sanitizeFolder($folder, 'receipts');
             $extension = ($imageType === 'jpeg' || $imageType === 'jpg') ? 'jpg' : $imageType;
-            $relativeDir = sprintf('%s/%s/%s', trim($folder, '/'), date('Y'), date('m'));
+            $relativeDir = sprintf('%s/%s/%s', $safeFolder, date('Y'), date('m'));
             $fileName = sprintf('%s/%s.%s', $relativeDir, (string) Str::uuid(), $extension);
 
             Storage::disk($this->disk)->put($fileName, $decodedBinary);
@@ -105,11 +113,12 @@ class FileStorageService
             throw new NotFoundHttpException("File not found at specified storage path: [{$cleanPath}].");
         }
 
-        // Branch-level access authorization for employee accounts
+        // Branch-level access authorization for employee accounts (fail-closed)
         if ($user && $user->isEmployee() && !empty($user->branch) && strtolower(trim($user->branch)) !== 'all') {
             $url = Storage::disk($this->disk)->url($cleanPath);
             $userBranchLower = strtolower(trim($user->branch));
             $receiptModels = ReceiptService::getAllModelClasses();
+            $matchedOwned = false;
 
             foreach ($receiptModels as $model) {
                 $foreignRecord = $model::where(function ($q) use ($cleanPath, $url) {
@@ -121,9 +130,13 @@ class FileStorageService
                     if (!empty($foreignRecord->entity) && strtolower(trim($foreignRecord->entity)) !== $userBranchLower) {
                         throw new AccessDeniedHttpException("Unauthorized access to file belonging to branch: [{$foreignRecord->entity}].");
                     }
-                    // Verified ownership via mirrored/primary record; skip scanning remaining tables
+                    $matchedOwned = true;
                     break;
                 }
+            }
+
+            if (!$matchedOwned) {
+                throw new AccessDeniedHttpException('Unauthorized access to unlinked or restricted file.');
             }
         }
 

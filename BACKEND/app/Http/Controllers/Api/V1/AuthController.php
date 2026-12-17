@@ -74,7 +74,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8',
             // This endpoint only provisions administrator accounts. Employee accounts
             // are created by an administrator through /api/v1/employees, which enforces
             // the role and branch allow-list.
@@ -97,13 +97,21 @@ class AuthController extends Controller
             $authorizingPassword = $request->input('auth_admin_password') ?? $request->input('authorizing_admin_password');
 
             if ($authorizingEmail && $authorizingPassword) {
+                $throttleKey = 'admin-reg:' . strtolower(trim((string) $authorizingEmail)) . '|' . $request->ip();
+                if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                    throw new AccessDeniedHttpException('Too many failed administrator authorization attempts. Please wait before retrying.');
+                }
+
                 $authorizingAdmin = \App\Models\User::where('email', $authorizingEmail)
                     ->where('role', 'admin')
                     ->where('is_active', true)
                     ->first();
 
                 if ($authorizingAdmin && \Illuminate\Support\Facades\Hash::check($authorizingPassword, $authorizingAdmin->password)) {
+                    \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
                     $authorizedByCredentials = true;
+                } else {
+                    \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
                 }
             }
 
@@ -152,7 +160,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => 'required|email',
             'token' => 'required|string',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => 'required|string|min:8|confirmed',
         ]);
 
         $result = $this->authService->resetPassword($validated, $request);
@@ -173,7 +181,7 @@ class AuthController extends Controller
             'branch' => 'nullable|string|in:PETC,Red Goose,Knoah Mari,STC,All',
             'department' => 'nullable|string|max:100',
             'current_password' => 'nullable|required_with:password|string',
-            'password' => 'nullable|string|min:6|confirmed',
+            'password' => 'nullable|string|min:8|confirmed',
         ]);
 
         // Branch assignment is an administrative decision and controls data scope.

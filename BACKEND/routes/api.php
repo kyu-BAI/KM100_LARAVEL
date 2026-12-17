@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\HealthCheckController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardAnalyticsController;
 use App\Http\Controllers\Api\V1\EmployeeController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GeminiController;
@@ -45,6 +46,7 @@ Route::prefix('v1')->group(function () {
                 ],
                 'employees' => 'GET, POST, PUT, DELETE /api/v1/employees',
                 'files' => 'POST /api/v1/files/upload',
+                'dashboard' => 'GET /api/v1/dashboard/analytics?year={YYYY}&month={1-12}&entity={branch}&category={sales|income|expenses|consumables|all}',
             ],
             'frontend_app' => 'http://localhost:3000',
         ], 200);
@@ -75,8 +77,9 @@ Route::prefix('v1')->group(function () {
         Route::delete('/receipts/{id}', [ReceiptController::class, 'destroy']);
         Route::post('/receipts/bulk-delete', [ReceiptController::class, 'bulkDestroy']);
 
-        // Global statistics
+        // Global statistics & mathematically unified dashboard analytics
         Route::get('/stats/summary', [SystemStatsController::class, 'summary']);
+        Route::get('/dashboard/analytics', [DashboardAnalyticsController::class, 'index']);
 
         // Gemini AI Integration (multimodal vision OCR, text generation, assistant)
         Route::get('/gemini/health', [GeminiController::class, 'health'])->middleware('throttle:60,1');

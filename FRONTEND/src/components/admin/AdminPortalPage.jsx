@@ -1180,6 +1180,19 @@ export default function AdminPortalPage({
                 <Text style={{ fontSize: 12, color: isLight ? '#57534e' : '#94a3b8' }}>
                   Server-side receipt extraction with Tesseract browser fallback.
                 </Text>
+                {diagData?.gemini && !diagData?.geminiError && diagData?.gemini?.data?.model ? (
+                  <Text style={{ fontSize: 11, color: isLight ? '#78716c' : '#94a3b8' }}>
+                    Active model: {diagData.gemini.data.model}
+                  </Text>
+                ) : null}
+                {diagData?.geminiError && !diagLoading ? (
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontSize: 11, color: isLight ? '#b45309' : '#fbbf24' }}
+                  >
+                    Reason: {diagData.geminiError}
+                  </Text>
+                ) : null}
               </View>
             </View>
           </View>

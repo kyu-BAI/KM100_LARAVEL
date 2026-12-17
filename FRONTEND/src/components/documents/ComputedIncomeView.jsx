@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { View, Text } from 'react-native';
-import { AnalyticsDashboard, formatMoney } from './AnalyticsDashboard';
+import { AnalyticsDashboard, dateKeyOf, formatMoney } from './AnalyticsDashboard';
 import { classifyLedgerItem } from '../../utils/incomeAnalytics';
 
 /**
@@ -20,12 +20,18 @@ export default React.memo(function ComputedIncomeView({
   palette = null
 }) {
   // Preserve the sales-vs-expenses classification and expose net income rows.
-  const [activePeriod, setActivePeriod] = useState(null);
+  const [activePeriod, setActivePeriod] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return { year: y, monthKey: `${y}-${m}`, drill: null };
+  });
   const handlePeriodChange = useCallback((period) => {
     setActivePeriod(period);
   }, []);
 
   const { netItems, totals } = useMemo(() => {
+    const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
     const salesByDate = new Map();
     const expenseByDate = new Map();
     let salesTotal = 0;
@@ -37,15 +43,15 @@ export default React.memo(function ComputedIncomeView({
       if (!kind) continue;
       const amount = Number(item?.amount);
       const safe = Number.isFinite(amount) && amount > 0 ? amount : 0;
-      const date = (item?.receiptDate || item?.scannedDate || '').slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { undated += 1; continue; }
+      const date = dateKeyOf(item);
+      if (!date) { undated += 1; continue; }
 
       if (kind === 'sales') {
-        salesTotal += safe;
-        salesByDate.set(date, (salesByDate.get(date) || 0) + safe);
+        salesTotal = round2(salesTotal + safe);
+        salesByDate.set(date, round2((salesByDate.get(date) || 0) + safe));
       } else if (kind === 'expenses') {
-        expenseTotal += safe;
-        expenseByDate.set(date, (expenseByDate.get(date) || 0) + safe);
+        expenseTotal = round2(expenseTotal + safe);
+        expenseByDate.set(date, round2((expenseByDate.get(date) || 0) + safe));
       }
     }
 
@@ -57,7 +63,7 @@ export default React.memo(function ComputedIncomeView({
         id: `income-${date}`,
         receiptDate: date,
         scannedDate: date,
-        amount: sales - expenses,
+        amount: round2(sales - expenses),
         sales,
         expenses,
         title: 'Net Income',
@@ -73,30 +79,35 @@ export default React.memo(function ComputedIncomeView({
       totals: {
         sales: salesTotal,
         expenses: expenseTotal,
-        net: salesTotal - expenseTotal,
+        net: round2(salesTotal - expenseTotal),
         undated
       }
     };
   }, [items, scopeLabel]);
 
   const scopedTotals = useMemo(() => {
+    const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
     if (!activePeriod) return totals;
-    const { year, drill } = activePeriod;
+    const { year, monthKey, drill } = activePeriod;
     let sales = 0;
     let expenses = 0;
     for (const it of netItems) {
       const d = it.receiptDate || '';
       if (drill?.type === 'day' && drill.key) {
         if (d !== drill.key) continue;
+      } else if (drill?.type === 'week' && drill.startKey && drill.endKey) {
+        if (d < drill.startKey || d > drill.endKey) continue;
       } else if (drill?.type === 'month' && drill.key) {
         if (!d.startsWith(drill.key)) continue;
+      } else if (monthKey) {
+        if (!d.startsWith(monthKey)) continue;
       } else if (year) {
         if (!d.startsWith(`${year}-`)) continue;
       }
-      sales += Number(it.sales) || 0;
-      expenses += Number(it.expenses) || 0;
+      sales = round2(sales + (Number(it.sales) || 0));
+      expenses = round2(expenses + (Number(it.expenses) || 0));
     }
-    return { sales, expenses, net: sales - expenses };
+    return { sales, expenses, net: round2(sales - expenses) };
   }, [netItems, totals, activePeriod]);
 
   const hasData = netItems.length > 0;

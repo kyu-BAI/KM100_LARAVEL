@@ -373,13 +373,11 @@ export default function App() {
   const handleAuthSubmit = async () => {
     setAuthError('');
     if (!authEmail.trim() || !authPassword) {
-      setAuthError(authPortal === 'employee'
-        ? 'Please enter both your employee email and password.'
-        : 'Please enter both your admin email and password.');
+      setAuthError('Please enter both your email and password.');
       return;
     }
 
-    const isAdminRegister = authPortal === 'admin' && authMode === 'register';
+    const isAdminRegister = authMode === 'register';
 
     if (isAdminRegister) {
       if (authPassword.length < 6) {
@@ -424,7 +422,7 @@ export default function App() {
         return;
       } else {
         // Laravel Sanctum Authentication Driver
-        const result = await backend.login(authEmail.trim(), authPassword, authPortal);
+        const result = await backend.login(authEmail.trim(), authPassword);
         if (result.error) {
           setAuthError(typeof result.error === 'string' ? result.error : (result.error.message || 'Login failed.'));
           return;
@@ -541,44 +539,7 @@ export default function App() {
   }, [brand?.palette?.primary]);
   const styles = useMemo(() => createStyles(true, brand.palette), [brand]);
 
-  // Route & Portal state: 'admin' | 'employee'
-  const [authPortal, setAuthPortal] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash.toLowerCase();
-      const search = window.location.search.toLowerCase();
-      const path = window.location.pathname.toLowerCase();
-      if (hash.includes('employee') || search.includes('employee') || path.includes('/employee')) {
-        return 'employee';
-      }
-    }
-    return 'admin';
-  });
 
-  const switchAuthPortal = (portal) => {
-    setAuthPortal(portal);
-    setAuthMode('login');
-    setAuthError('');
-    setAuthEmail('');
-    setAuthPassword('');
-    setAuthConfirmPassword('');
-    setAuthFullName('');
-    if (typeof window !== 'undefined') {
-      window.location.hash = portal === 'employee' ? 'employee' : 'admin';
-    }
-  };
-
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.toLowerCase();
-      if (hash.includes('employee')) {
-        setAuthPortal('employee');
-      } else if (hash.includes('admin')) {
-        setAuthPortal('admin');
-      }
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
 
   // Employee Profile Modal state for logged-in employees
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
@@ -796,7 +757,9 @@ export default function App() {
       health: healthRes.data,
       healthError: healthRes.error ? (healthRes.error.message || 'Unreachable') : null,
       gemini: geminiRes.data,
-      geminiError: geminiRes.error ? (geminiRes.error.message || 'Unreachable') : null,
+      geminiError: geminiRes.error
+        ? (geminiRes.error.data?.data?.error || geminiRes.error.message || 'Unreachable')
+        : null,
       stats: statsRes.data,
       statsError: statsRes.error ? (statsRes.error.message || 'Unavailable') : null,
     };
@@ -3008,8 +2971,6 @@ export default function App() {
   if (!currentUser) {
     return (
       <AuthPortalView
-        authPortal={authPortal}
-        switchAuthPortal={switchAuthPortal}
         authMode={authMode}
         setAuthMode={setAuthMode}
         authEmail={authEmail}
