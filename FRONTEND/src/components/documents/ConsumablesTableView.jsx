@@ -9,6 +9,7 @@ export default React.memo(function ConsumablesTableView({
   onViewItem,
   onEditItem,
   onDeleteItem,
+  onVisibleItemsChange,
   onAddConsumable,
   onExportExcel,
   isAdmin,
@@ -76,6 +77,7 @@ export default React.memo(function ConsumablesTableView({
           scopeLabel={scopeLabel}
           onViewItem={onViewItem}
           onDeleteItem={onDeleteItem}
+          onVisibleItemsChange={onVisibleItemsChange}
           isAdmin={isAdmin}
           breakdownLabel="Consumables by Supplier"
           getBreakdownKey={(it) => it.supplier || it.previewData?.supplier || (it.establishment && it.establishment !== it.entity ? it.establishment : null) || 'Unspecified'}

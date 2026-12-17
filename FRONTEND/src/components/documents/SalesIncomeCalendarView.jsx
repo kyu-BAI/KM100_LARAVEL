@@ -33,6 +33,7 @@ export default React.memo(function SalesIncomeCalendarView({
   onSaveDailyEntry,
   onDeleteItem,
   onViewItem,
+  onVisibleItemsChange,
   onExportExcel,
   isAdmin,
   isPetcEmployee,
@@ -50,7 +51,21 @@ export default React.memo(function SalesIncomeCalendarView({
 }) {
   const isSales = mode === 'sales';
   const accentColor = isSales ? '#10b981' : '#3b82f6';
-  const todayYMD = useMemo(() => formatDateYMD(new Date()), []);
+  const [todayYMD, setTodayYMD] = useState(() => formatDateYMD(new Date()));
+  useEffect(() => {
+    const sync = () => {
+      const next = formatDateYMD(new Date());
+      setTodayYMD(prev => (prev === next ? prev : next));
+    };
+    const timer = setInterval(sync, 60000);
+    if (typeof window !== 'undefined') window.addEventListener('focus', sync);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearInterval(timer);
+      if (typeof window !== 'undefined') window.removeEventListener('focus', sync);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
 
   // Determine default entity from activeNav or employee scope
   const defaultEntity = useMemo(() => {
@@ -249,6 +264,7 @@ export default React.memo(function SalesIncomeCalendarView({
               lastSyncedAt={lastSyncedAt}
               isSyncing={isSyncing}
               onRefresh={onRefresh}
+              onVisibleItemsChange={onVisibleItemsChange}
               onViewItem={onViewItem}
               onDeleteItem={onDeleteItem}
               isAdmin={isAdmin}
@@ -263,6 +279,7 @@ export default React.memo(function SalesIncomeCalendarView({
               lastSyncedAt={lastSyncedAt}
               isSyncing={isSyncing}
               onRefresh={onRefresh}
+              onVisibleItemsChange={onVisibleItemsChange}
               palette={palette}
             />
           )}

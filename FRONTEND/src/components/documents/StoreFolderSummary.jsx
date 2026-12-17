@@ -321,15 +321,15 @@ function ChartTooltip({ x, y, point, theme }) {
   );
 }
 
-function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelectMonth, theme, isLight, cardBasis = 0, cardMinWidth = 0, isStacked = false }) {
+function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelectMonth, theme, isLight, cardBasis = 0, cardMinWidth = 0, isStacked = false, isFullWidth = false }) {
   const latestWithData = [...monthly].reverse().find(p => p.moneyIn > 0 || p.moneyOut > 0) || monthly[monthly.length - 1] || null;
   const [hoveredKey, setHoveredKey] = useState(null);
 
   const effectiveKey = selectedMonthKey || hoveredKey || latestWithData?.key;
   const activePoint = monthly.find(p => p.key === effectiveKey) || latestWithData;
 
-  // Chart geometry — proportional to 60% desktop card & aligned with 260px hero chart height
-  const W = 660;
+  // Chart geometry — proportional to card width (full-width branch view vs 60% all-branches card)
+  const W = isFullWidth ? 1020 : 660;
   const H = 260;
   const padLeft = 50;
   const padRight = 14;
@@ -339,7 +339,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
   const halfH = (H - padTop - padBottom) / 2 - 6;
   const plotW = W - padLeft - padRight;
   const groupW = plotW / 12;
-  const barW = Math.min(13, groupW * 0.24);
+  const barW = Math.min(isFullWidth ? 20 : 13, groupW * 0.24);
   const barGap = 2;
 
   const maxVal = Math.max(1, ...monthly.map(p => Math.max(p.moneyIn, p.moneyOut)));
@@ -408,7 +408,7 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
       </View>
 
       <View style={{ width: '100%', position: 'relative' }}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', maxHeight: 260, display: 'block', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', fontFamily: 'Inter, system-ui, sans-serif' }}>
           <defs>
             <linearGradient id="km-net-line" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={COLORS.indigo} stopOpacity="1" />
@@ -1034,6 +1034,7 @@ export default React.memo(function StoreFolderSummary({
           cardBasis={row2CardBasis}
           cardMinWidth={row2CardMinWidth}
           isStacked={row2Stacked}
+          isFullWidth={!isAllBranches}
         />
         {isAllBranches && <CompanyComparisonCard companies={companies} theme={theme} onSelectCompany={onSelectCompany} cardBasis={row2CardBasis} cardMinWidth={row2CardMinWidth} isStacked={row2Stacked} />}
       </View>

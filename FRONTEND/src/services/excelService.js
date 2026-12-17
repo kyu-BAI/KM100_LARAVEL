@@ -1,4 +1,97 @@
 import XLSX from 'xlsx-js-style';
+import { BRANDS } from '../constants/branding';
+
+function stripHash(hex = '') {
+  return String(hex || '').replace('#', '').toUpperCase();
+}
+
+function resolveExcelBrand(folderLabel = '', folderItems = [], explicitBrand = null) {
+  const hay = String(folderLabel || '').toLowerCase();
+  let key = null;
+  if (hay.includes('red goose') || hay.includes('red-goose') || hay.includes('redgoose')) key = 'redGoose';
+  else if (hay.includes('knoah')) key = 'knoahMari';
+  else if (hay.includes('petc') || hay.includes('emission') || hay.includes('office supplies')) key = 'petc';
+  else if (hay.includes('stc')) key = 'stc';
+  else if (explicitBrand?.key && BRANDS[explicitBrand.key]) key = explicitBrand.key;
+  else if (folderItems.length > 0) {
+    const firstEnt = String(folderItems[0]?.entity || '').toLowerCase();
+    if (firstEnt.includes('red')) key = 'redGoose';
+    else if (firstEnt.includes('knoah')) key = 'knoahMari';
+    else if (firstEnt.includes('stc')) key = 'stc';
+    else if (firstEnt.includes('petc')) key = 'petc';
+  }
+
+  const b = (key && BRANDS[key]) || BRANDS.km100;
+  const p = b.palette;
+  if (b.key === 'petc') {
+    return {
+      key: 'petc',
+      bannerTitle: 'KM100 PRIVATE EMISSION TESTING CENTER (PETC)',
+      shortTag: 'PETC',
+      filePrefix: 'PETC',
+      darkRgb: stripHash(p.primaryDark),
+      accentRgb: stripHash(p.primary),
+      softRgb: stripHash(p.soft),
+      altRowRgb: 'F6F8FD',
+      borderRgb: stripHash(p.softBorder),
+      deepBorderRgb: stripHash(p.primaryDark),
+    };
+  }
+  if (b.key === 'knoahMari') {
+    return {
+      key: 'knoahMari',
+      bannerTitle: 'KNOAH MARI',
+      shortTag: 'KNOAH MARI',
+      filePrefix: 'Knoah_Mari',
+      darkRgb: stripHash(p.primaryDark),
+      accentRgb: stripHash(p.primary),
+      softRgb: stripHash(p.soft),
+      altRowRgb: 'F4FAFB',
+      borderRgb: stripHash(p.softBorder),
+      deepBorderRgb: stripHash(p.primaryDark),
+    };
+  }
+  if (b.key === 'redGoose') {
+    return {
+      key: 'redGoose',
+      bannerTitle: 'RED GOOSE',
+      shortTag: 'RED GOOSE',
+      filePrefix: 'Red_Goose',
+      darkRgb: stripHash(p.primaryDark),
+      accentRgb: stripHash(p.primary),
+      softRgb: stripHash(p.soft),
+      altRowRgb: 'FEF6F6',
+      borderRgb: stripHash(p.softBorder),
+      deepBorderRgb: stripHash(p.primaryDark),
+    };
+  }
+  if (b.key === 'stc') {
+    return {
+      key: 'stc',
+      bannerTitle: 'KM100 SKILLS AND TRAINING CENTER, INC. (STC)',
+      shortTag: 'STC',
+      filePrefix: 'STC',
+      darkRgb: stripHash(p.primaryDark),
+      accentRgb: stripHash(p.primary),
+      softRgb: stripHash(p.soft),
+      altRowRgb: 'F8F8F7',
+      borderRgb: stripHash(p.softBorder),
+      deepBorderRgb: stripHash(p.primaryDark),
+    };
+  }
+  return {
+    key: 'km100',
+    bannerTitle: 'KM100 SKILLS & TRAINING CENTER, INC.',
+    shortTag: 'KM100',
+    filePrefix: 'KM100',
+    darkRgb: '1E293B',
+    accentRgb: 'F47721',
+    softRgb: 'FFEDD5',
+    altRowRgb: 'FFFBF5',
+    borderRgb: 'FED7AA',
+    deepBorderRgb: '9A3412',
+  };
+}
 
 /**
  * Generates and downloads a clean, executive, and professional Excel report (.xlsx)
@@ -8,16 +101,16 @@ import XLSX from 'xlsx-js-style';
  * @param {string} options.folderLabel - Active folder/branch name (used only to identify scope)
  * @param {Array} options.folderItems - Array of receipt items to export
  * @param {Function} options.showNotice - Notification callback (text, type)
+ * @param {Object} [options.brand] - Active establishment brand object from branding.js
  */
-export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folderItems = [], showNotice }) {
-  if (!folderItems || folderItems.length === 0) {
-    if (showNotice) showNotice('No records available to export.', 'error');
-    return;
-  }
+export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folderItems = [], showNotice, brand = null }) {
+  const safeItems = Array.isArray(folderItems) ? folderItems : [];
 
   try {
+    const excelTheme = resolveExcelBrand(folderLabel, safeItems, brand);
     const encodeCell = (r, c) => XLSX.utils.encode_cell({ r, c });
     const now = new Date();
+    const localYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const dateStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
@@ -28,17 +121,17 @@ export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folder
       .filter(Boolean)
       .pop() || 'Inventory Records';
 
-    const isConsumablesReport = cleanScope.toLowerCase().includes('consumable') || 
-                                cleanScope.toLowerCase().includes('office') || 
-                                folderItems.every(it => it.category === 'Consumables' || it.categoryId === 'consumables');
+    const isConsumablesReport = cleanScope.toLowerCase().includes('consumable') ||
+                                cleanScope.toLowerCase().includes('office') ||
+                                (safeItems.length > 0 && safeItems.every(it => it.category === 'Consumables' || it.categoryId === 'consumables'));
 
     const isSalesReport = !isConsumablesReport && (
       cleanScope.toLowerCase().includes('sales') ||
-      folderItems.every(it => (it.category || '').toLowerCase() === 'sales')
+      (safeItems.length > 0 && safeItems.every(it => (it.category || '').toLowerCase() === 'sales'))
     );
     const isIncomeReport = !isConsumablesReport && (
       cleanScope.toLowerCase().includes('income') ||
-      folderItems.every(it => (it.category || '').toLowerCase() === 'income')
+      (safeItems.length > 0 && safeItems.every(it => (it.category || '').toLowerCase() === 'income'))
     );
     const isDailySalesOrIncome = isSalesReport || isIncomeReport;
 
@@ -69,7 +162,7 @@ export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folder
 
     const aoa = [
       // Row 0: Company Header Banner
-      ['KM100 SKILLS & TRAINING CENTER, INC.'],
+      [excelTheme.bannerTitle],
       // Row 1: Report Title Banner
       [reportTitle],
       // Row 2: Metadata Summary Bar
@@ -165,10 +258,10 @@ export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folder
     const totalRow = new Array(colCount).fill('');
     totalRow[0] = isSalesReport ? 'TOTAL SALES (PHP):' : isIncomeReport ? 'TOTAL INCOME (PHP):' : 'TOTAL AMOUNT (PHP):';
     totalRow[amountColIdx] = totalAmount;
-    totalRow[statusColIdx] = 'KM100 VERIFIED';
+    totalRow[statusColIdx] = `${excelTheme.shortTag} VERIFIED`;
     aoa.push(totalRow);
     aoa.push([
-      'KM100 • OFFICIAL AUDIT COPY'
+      `${excelTheme.shortTag} • OFFICIAL AUDIT COPY`
     ]);
 
     // 4. Create Worksheet
@@ -231,33 +324,33 @@ export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folder
       { hpt: 25 }  // Row 4: Column Headers
     ];
 
-    // 7. KM100 Orange Styling Palette
-    const brandNavy = { fgColor: { rgb: '1E293B' } };
-    const brandBlue = { fgColor: { rgb: 'F47721' } };
-    const metadataFill = { fgColor: { rgb: 'FFF7ED' } };
-    const headerFill = { fgColor: { rgb: 'FFEDD5' } };
-    const altRowFill = { fgColor: { rgb: 'FFFBF5' } };
-    const summaryFill = { fgColor: { rgb: 'FFEDD5' } };
+    // 7. Establishment-Specific Styling Palette
+    const brandNavy = { fgColor: { rgb: excelTheme.darkRgb } };
+    const brandBlue = { fgColor: { rgb: excelTheme.accentRgb } };
+    const metadataFill = { fgColor: { rgb: excelTheme.altRowRgb } };
+    const headerFill = { fgColor: { rgb: excelTheme.softRgb } };
+    const altRowFill = { fgColor: { rgb: excelTheme.altRowRgb } };
+    const summaryFill = { fgColor: { rgb: excelTheme.softRgb } };
 
     const thinBorder = {
-      top: { style: 'thin', color: { rgb: 'FED7AA' } },
-      bottom: { style: 'thin', color: { rgb: 'FED7AA' } },
-      left: { style: 'thin', color: { rgb: 'FED7AA' } },
-      right: { style: 'thin', color: { rgb: 'FED7AA' } }
+      top: { style: 'thin', color: { rgb: excelTheme.borderRgb } },
+      bottom: { style: 'thin', color: { rgb: excelTheme.borderRgb } },
+      left: { style: 'thin', color: { rgb: excelTheme.borderRgb } },
+      right: { style: 'thin', color: { rgb: excelTheme.borderRgb } }
     };
 
     const headerBorder = {
-      top: { style: 'medium', color: { rgb: 'F47721' } },
-      bottom: { style: 'medium', color: { rgb: 'F47721' } },
-      left: { style: 'thin', color: { rgb: 'FDBA74' } },
-      right: { style: 'thin', color: { rgb: 'FDBA74' } }
+      top: { style: 'medium', color: { rgb: excelTheme.accentRgb } },
+      bottom: { style: 'medium', color: { rgb: excelTheme.accentRgb } },
+      left: { style: 'thin', color: { rgb: excelTheme.borderRgb } },
+      right: { style: 'thin', color: { rgb: excelTheme.borderRgb } }
     };
 
     const doubleBottomBorder = {
-      top: { style: 'thin', color: { rgb: 'F47721' } },
-      bottom: { style: 'double', color: { rgb: '9A3412' } },
-      left: { style: 'thin', color: { rgb: 'FDBA74' } },
-      right: { style: 'thin', color: { rgb: 'FDBA74' } }
+      top: { style: 'thin', color: { rgb: excelTheme.accentRgb } },
+      bottom: { style: 'double', color: { rgb: excelTheme.deepBorderRgb } },
+      left: { style: 'thin', color: { rgb: excelTheme.borderRgb } },
+      right: { style: 'thin', color: { rgb: excelTheme.borderRgb } }
     };
 
     // Style Row 0: Company Header
@@ -392,14 +485,19 @@ export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folder
     const safeSheetName = (cleanScope.replace(/[\\/?*[\]:]/g, ' ').substring(0, 31).trim()) || 'Audit Report';
     XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
 
-    // Clean, short, professional file name: e.g. "KM100_Knoah_Mari_Expenses_Audit_2026-11-19.xlsx"
+    // Clean, short, establishment-prefixed file name: e.g. "PETC_Expenses_2026_2026-12-16.xlsx"
     const cleanFileScope = cleanScope.replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-    const safeFileName = `KM100_${cleanFileScope || 'Audit'}_${now.toISOString().split('T')[0]}.xlsx`;
+    const prefixUpper = excelTheme.filePrefix.toLowerCase();
+    const scopeStartsWithPrefix = cleanFileScope.toLowerCase().startsWith(prefixUpper);
+    const fileStem = scopeStartsWithPrefix
+      ? cleanFileScope
+      : `${excelTheme.filePrefix}_${cleanFileScope || 'Audit'}`;
+    const safeFileName = `${fileStem}_${localYmd}.xlsx`;
 
     XLSX.writeFile(wb, safeFileName);
 
     if (showNotice) {
-      showNotice(`Successfully exported ${folderItems.length} records to "${safeFileName}"!`);
+      showNotice(`Successfully exported ${safeItems.length} record${safeItems.length === 1 ? '' : 's'} to "${safeFileName}"!`);
     }
   } catch (err) {
     console.error('Error exporting to Excel:', err);

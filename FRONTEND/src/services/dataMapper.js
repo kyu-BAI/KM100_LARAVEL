@@ -4,6 +4,13 @@
  * Transforms between MySQL snake_case database columns and frontend camelCase attributes.
  */
 
+function toLocalDateYMD(raw) {
+  if (!raw) return '';
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
 export function mapFromDb(row, tableName = '') {
   if (!row) return null;
 
@@ -73,9 +80,9 @@ export function mapFromDb(row, tableName = '') {
     }
   }
 
-  const scanDate = row.scanned_at 
-    ? new Date(row.scanned_at).toISOString().split('T')[0]
-    : (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : '');
+  const scanDate = row.scanned_at
+    ? toLocalDateYMD(row.scanned_at)
+    : (row.created_at ? toLocalDateYMD(row.created_at) : '');
   const recDate = row.receipt_date || row.preview_data?.receipt_date || '';
 
   const preview = row.preview_data || {};
@@ -114,8 +121,8 @@ export function mapFromDb(row, tableName = '') {
     notes: row.notes || '',
     tags: Array.isArray(row.tags) ? row.tags : [],
     previewData: row.preview_data || null,
-    createdAt: row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : '',
-    updatedAt: row.updated_at ? new Date(row.updated_at).toISOString().split('T')[0] : ''
+    createdAt: row.created_at ? toLocalDateYMD(row.created_at) : '',
+    updatedAt: row.updated_at ? toLocalDateYMD(row.updated_at) : ''
   };
 }
 

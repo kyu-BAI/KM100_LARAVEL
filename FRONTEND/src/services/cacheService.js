@@ -86,36 +86,28 @@ export function saveUserCachedItems(user, items) {
   const timeKey = `${key}_time`;
 
   try {
-    // 1. Try standard serialization
-    localStorage.setItem(key, JSON.stringify(items));
+    // 1. Proactively strip heavy base64 strings (>25KB) to avoid quota errors and slow serialization
+    const compactItems = items.map(item => {
+      const hasHeavyFile = item?.filePath && item.filePath.length > 25000;
+      const hasHeavyPreview = item?.previewData?.image && item.previewData.image.length > 25000;
+      if (!hasHeavyFile && !hasHeavyPreview) return item;
+      const copy = { ...item };
+      if (hasHeavyFile) copy.filePath = '';
+      if (hasHeavyPreview) copy.previewData = { ...copy.previewData, image: '' };
+      return copy;
+    });
+
+    localStorage.setItem(key, JSON.stringify(compactItems));
     localStorage.setItem(timeKey, Date.now().toString());
   } catch (err) {
-    console.warn('[CacheService] Storage quota reached, saving compact cache without heavy base64 images...');
+    console.warn('[CacheService] Fallback to minimal metadata cache:', err);
     try {
-      // 2. Fallback: Strip heavy base64 strings (>25KB) from filePath & previewData to avoid quota errors
-      const compactItems = items.map(item => {
-        const copy = { ...item };
-        if (copy.filePath && copy.filePath.length > 25000) {
-          copy.filePath = '';
-        }
-        if (copy.previewData && copy.previewData.image && copy.previewData.image.length > 25000) {
-          copy.previewData = { ...copy.previewData, image: '' };
-        }
-        return copy;
-      });
-
-      localStorage.setItem(key, JSON.stringify(compactItems));
+      // 2. Minimal metadata fallback
+      const minimalItems = items.map(({ filePath, previewData, ...rest }) => rest);
+      localStorage.setItem(key, JSON.stringify(minimalItems));
       localStorage.setItem(timeKey, Date.now().toString());
-    } catch (innerErr) {
-      console.warn('[CacheService] Fallback to minimal metadata cache:', innerErr);
-      try {
-        // 3. Minimal metadata fallback
-        const minimalItems = items.map(({ filePath, previewData, ...rest }) => rest);
-        localStorage.setItem(key, JSON.stringify(minimalItems));
-        localStorage.setItem(timeKey, Date.now().toString());
-      } catch (finalErr) {
-        console.error('[CacheService] Failed to cache items:', finalErr);
-      }
+    } catch (finalErr) {
+      console.error('[CacheService] Failed to cache items:', finalErr);
     }
   }
 }

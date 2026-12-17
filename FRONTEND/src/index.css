@@ -191,3 +191,11 @@ html.light-theme, body.light-theme, #root.light-theme {
     background: #eceae6;
   }
 }
+
+[role="button"]:focus-visible,
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

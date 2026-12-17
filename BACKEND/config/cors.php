@@ -28,7 +28,8 @@ return [
     ],
 
     'allowed_origins_patterns' => [
-        '#^https://.*\.vercel\.app$#',
+        '#^https://km100receiptsystem(-[a-z0-9-]+)?\.vercel\.app$#',
+        '#^https://km100-six(-[a-z0-9-]+)?\.vercel\.app$#',
     ],
 
     'allowed_headers' => ['*'],

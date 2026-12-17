@@ -9,6 +9,7 @@ export default React.memo(function ExpensesDashboardView({
   activeNav,
   onViewItem,
   onDeleteItem,
+  onVisibleItemsChange,
   isAdmin = false
 }) {
   const scopeLabel = activeNav?.subCategory || activeNav?.label || '';
@@ -23,6 +24,7 @@ export default React.memo(function ExpensesDashboardView({
         scopeLabel={scopeLabel}
         onViewItem={onViewItem}
         onDeleteItem={onDeleteItem}
+        onVisibleItemsChange={onVisibleItemsChange}
         isAdmin={isAdmin}
         breakdownLabel="Expenses by Category"
         // dataMapper.js always sets category='Expenses', so prefer the specific source first.

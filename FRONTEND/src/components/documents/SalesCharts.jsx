@@ -42,6 +42,7 @@ export default React.memo(function SalesCharts({
   lastSyncedAt = null,
   isSyncing = false,
   onRefresh,
+  onVisibleItemsChange,
   onViewItem,
   onDeleteItem,
   isAdmin = false
@@ -80,6 +81,7 @@ export default React.memo(function SalesCharts({
       onDeleteItem={onDeleteItem}
       isAdmin={isAdmin}
       onRefresh={onRefresh}
+      onVisibleItemsChange={onVisibleItemsChange}
       isSyncing={isSyncing}
       lastSyncedAt={lastSyncedAt}
       breakdownLabel={`${label} by Source`}

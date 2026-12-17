@@ -252,6 +252,14 @@ class ReceiptService
                 $query->where('month', strtoupper((string) $filters['month']));
             }
 
+            if (!empty($filters['date_from'])) {
+                $query->where('receipt_date', '>=', (string) $filters['date_from']);
+            }
+
+            if (!empty($filters['date_to'])) {
+                $query->where('receipt_date', '<=', (string) $filters['date_to']);
+            }
+
             if (!empty($filters['category'])) {
                 $query->where(function ($q) use ($filters) {
                     $q->where('category', $filters['category'])

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useDeferredValue, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, useDeferredValue, lazy, Suspense } from 'react';
 import TopHeader from './components/navigation/TopHeader';
 import SidebarDirectory from './components/navigation/SidebarDirectory';
 import AuthPortalView from './components/auth/AuthPortalView';
@@ -1613,13 +1613,27 @@ export default function App() {
     });
   };
 
+  const activeExportViewRef = useRef(null);
+  const handleVisibleExportChange = useCallback((snapshot) => {
+    activeExportViewRef.current = snapshot;
+  }, []);
+
+  useEffect(() => {
+    activeExportViewRef.current = null;
+  }, [activeNav]);
+
   // Export any selected folder's records into a clean, executive formal Excel (.xlsx) file (lazy-loads xlsx bundle on demand)
   const exportFolderToExcel = async (targetNav) => {
     const nav = targetNav || activeNav;
-    const folderLabel = nav.label || 'Inventory Folder';
-    const folderItems = getItemsForFolder(nav);
+    const isCurrentView = !targetNav || targetNav === activeNav;
+    const viewSnap = isCurrentView ? activeExportViewRef.current : null;
+    const baseLabel = nav.label || 'Inventory Folder';
+    const folderLabel = viewSnap?.periodLabel ? `${baseLabel} - ${viewSnap.periodLabel}` : baseLabel;
+    const folderItems = viewSnap && Array.isArray(viewSnap.items)
+      ? viewSnap.items
+      : (isCurrentView ? filteredItems : getItemsForFolder(nav));
     const { exportRecordsToExcel } = await import('./services/excelService');
-    exportRecordsToExcel({ folderLabel, folderItems, showNotice });
+    exportRecordsToExcel({ folderLabel, folderItems, showNotice, brand });
   };
 
   // Open & Close Add Document Modal
@@ -3313,9 +3327,8 @@ export default function App() {
                 )}
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: isMobile ? 'space-between' : 'flex-end', width: isMobile ? '100%' : 'auto', flexWrap: 'wrap' }}>
-                  {/* Export Excel Button - only visible when navigated into a sub-folder.
-                      The Income view is derived, so there is no raw folder to export. */}
-                  {!isIncomeView && (activeNav.year || activeNav.month || activeNav.subCategory) && (
+                  {/* Export Excel Button - available on every folder */}
+                  {activeNav && (
                     <TouchableOpacity
                       style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight]}
                       onPress={() => exportFolderToExcel(activeNav)}
@@ -3398,6 +3411,7 @@ export default function App() {
                   onSaveDailyEntry={handleSaveDailySalesIncome}
                   onDeleteItem={handleDeleteItem}
                   onViewItem={(item) => setViewItem(item)}
+                  onVisibleItemsChange={handleVisibleExportChange}
                   onExportExcel={() => exportFolderToExcel(activeNav)}
                   isAdmin={isAdmin}
                   isPetcEmployee={isPetcEmployee}
@@ -3460,6 +3474,7 @@ export default function App() {
                   activeNav={activeNav}
                   onViewItem={(item) => setViewItem(item)}
                   onDeleteItem={handleDeleteItem}
+                  onVisibleItemsChange={handleVisibleExportChange}
                   isAdmin={isAdmin}
                 />
               </Suspense>
@@ -3470,6 +3485,7 @@ export default function App() {
                   onViewItem={(item) => setViewItem(item)}
                   onEditItem={(item) => openAddModal(item)}
                   onDeleteItem={handleDeleteItem}
+                  onVisibleItemsChange={handleVisibleExportChange}
                   onAddConsumable={() => openAddModal()}
                   onExportExcel={() => exportFolderToExcel(activeNav)}
                   isAdmin={isAdmin}

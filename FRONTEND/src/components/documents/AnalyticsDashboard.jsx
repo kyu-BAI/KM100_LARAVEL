@@ -86,6 +86,29 @@ function todayKey() {
   const n = new Date();
   return keyFromParts(n.getFullYear(), n.getMonth() + 1, n.getDate());
 }
+
+function useLiveTodayKey() {
+  const [today, setToday] = useState(() => todayKey());
+  useEffect(() => {
+    const sync = () => {
+      const next = todayKey();
+      setToday(prev => (prev === next ? prev : next));
+    };
+    const timer = setInterval(sync, 30000);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', sync);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', sync);
+    }
+    return () => {
+      clearInterval(timer);
+      if (typeof window !== 'undefined') window.removeEventListener('focus', sync);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
+  return today;
+}
 export function safeAmount(item) {
   const v = Number(item?.amount ?? item?.total);
   return Number.isFinite(v) ? v : 0;
@@ -347,6 +370,8 @@ function ChartCard({ title, infoTooltip, subtitle, right, children, theme, style
       borderRadius: 12,
       padding: 16,
       gap: 10,
+      minWidth: 0,
+      overflow: 'hidden',
       shadowColor: '#000',
       shadowOpacity: 0.03,
       shadowRadius: 6,
@@ -437,6 +462,12 @@ function SwipePager({ pageKeys, activeKey, renderPage, onChangePage, onPanEnd, s
     if (!width) return;
     lockUntilRef.current = Date.now() + 400;
     scrollTo(activeIndex * width);
+    const raf = typeof requestAnimationFrame === 'function'
+      ? requestAnimationFrame(() => scrollTo(activeIndex * width))
+      : null;
+    return () => {
+      if (raf != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
+    };
   }, [width, activeIndex, activeKey]);
 
   useEffect(() => () => {
@@ -506,7 +537,7 @@ function SwipePager({ pageKeys, activeKey, renderPage, onChangePage, onPanEnd, s
       onMouseMove={handleMouseMove}
       onMouseUp={finishDrag}
       onMouseLeave={finishDrag}
-      style={[{ width: '100%', position: 'relative' }, { userSelect: 'none', cursor: grabbing ? 'grabbing' : 'grab' }, style]}
+      style={[{ width: '100%', minWidth: 0, overflow: 'hidden', position: 'relative' }, { userSelect: 'none', cursor: grabbing ? 'grabbing' : 'grab' }, style]}
     >
       {width > 0 ? (
         <ScrollView
@@ -516,6 +547,7 @@ function SwipePager({ pageKeys, activeKey, renderPage, onChangePage, onPanEnd, s
           showsHorizontalScrollIndicator={false}
           onScroll={handleScroll}
           scrollEventThrottle={16}
+          style={{ width: '100%' }}
         >
           {pageKeys.map((key, index) => (
             <View key={key} style={{ width }}>
@@ -595,7 +627,7 @@ function SmoothAreaChart({ points, theme, accent, onSelect, selectedKey, formatV
             tooltip={{ xPct: (active.x / W) * 100, label: active.longLabel || active.label, value: active.value }}
           />
         ) : null}
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', maxHeight: 260, display: 'block' }}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={230} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: 230, display: 'block' }}>
           <defs>
             <linearGradient id={`areaFill-${accent.key}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={accent.gradientTop} />
@@ -684,7 +716,7 @@ function BarChart({ points, theme, accent, selectedKey, onSelect, formatValue, l
             tooltip={{ xPct: (active.x / W) * 100, label: active.longLabel || active.label, value: active.value }}
           />
         ) : null}
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', maxHeight: 260, display: 'block' }}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={230} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: 230, display: 'block' }}>
           {ticks.map((t, i) => {
             const y = yFor(t);
             return (
@@ -1092,6 +1124,7 @@ export function AnalyticsDashboard({
   headerNote,
   onRefresh,
   onPeriodChange,
+  onVisibleItemsChange,
   isSyncing = false,
   lastSyncedAt = null,
 }) {
@@ -1137,17 +1170,17 @@ export function AnalyticsDashboard({
   const recordedVisible = !isCollapsibleRecorded || recordedOpen;
 
   const { list: normalized, undated } = useMemo(() => normalizeItems(items), [items]);
-  const todayK = todayKey();
+  const todayK = useLiveTodayKey();
   const todayParts = parseYMD(todayK);
 
   const [selectedMonth, setSelectedMonth] = useState(() => ({ year: todayParts.year, month: todayParts.month - 1 }));
 
   useEffect(() => {
-    const tp = parseYMD(todayKey());
+    const tp = parseYMD(todayK);
     setSelectedMonth({ year: tp.year, month: tp.month - 1 });
     // Clear any day/week/month drill so a branch or variant switch never shows stale entries.
     setDrill(null);
-  }, [variant, scopeLabel]);
+  }, [variant, scopeLabel, todayK]);
 
   const selectedYearItems = useMemo(() => normalized.filter(it => {
     const p = parseYMD(it.__dateKey);
@@ -1389,6 +1422,13 @@ export function AnalyticsDashboard({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recordedItems, entrySearch, entrySource, entrySort]);
+
+  useEffect(() => {
+    onVisibleItemsChange?.({
+      items: visibleRecordedItems,
+      periodLabel: drill ? drill.label : monthLabel(selectedMonth.year, selectedMonth.month)
+    });
+  }, [visibleRecordedItems, drill, selectedMonth.year, selectedMonth.month, onVisibleItemsChange]);
 
   const handleEntrySort = (key) => {
     setEntrySort(prev => (prev.key === key

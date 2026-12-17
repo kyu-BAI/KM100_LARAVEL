@@ -13,6 +13,11 @@ import { X, Search, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DEFAULT_BRAND } from '../../constants/branding';
 import { RADIUS } from '../../styles/themeStyles';
 
+function localTodayYMD() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function formatConfirmationMessage(raw) {
   const text = String(raw || '').trim();
   if (!text) return '';
@@ -294,6 +299,7 @@ const TICKET_TYPES = [
   { key: 'vouchers', label: 'Vouchers' },
   { key: 'insurance', label: 'Insurance' }
 ];
+const CREATE_TICKET_TYPES = TICKET_TYPES.filter(tt => ['sales', 'income', 'expenses'].includes(tt.key));
 
 const OUTCOME_TABS = [
   { key: 'pending', label: 'Pending' },
@@ -340,14 +346,22 @@ export default React.memo(function TicketPortalModal({
   const [searchQuery, setSearchQuery] = useState('');
 
   // Manager new ticket form state
+  const defaultEstablishment = currentUser?.assignedBranch || currentUser?.branch || currentUser?.department || '';
   const [ticketType, setTicketType] = useState('sales');
   const [title, setTitle] = useState('');
-  const [establishment, setEstablishment] = useState('');
-  const [receiptDate, setReceiptDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [establishment, setEstablishment] = useState(defaultEstablishment);
+  const [receiptDate, setReceiptDate] = useState(() => localTodayYMD());
   const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
   const [managerNotes, setManagerNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Keep default ticket date & establishment synced whenever modal opens
+  useEffect(() => {
+    if (visible) {
+      setReceiptDate(localTodayYMD());
+      setEstablishment(defaultEstablishment);
+    }
+  }, [visible, defaultEstablishment]);
 
   // Admin per-ticket review notes
   const [adminNotesMap, setAdminNotesMap] = useState({});
@@ -438,17 +452,16 @@ export default React.memo(function TicketPortalModal({
       const ok = await onCreateTicket({
         ticket_type: ticketType,
         title: title.trim(),
-        establishment: establishment.trim() || currentUser?.assignedBranch || currentUser?.branch || '',
+        establishment: establishment.trim() || defaultEstablishment,
         receipt_date: receiptDate.trim(),
         amount: numAmt,
-        description: description.trim(),
+        description: '',
         manager_notes: managerNotes.trim()
       });
       if (ok) {
         setTitle('');
-        setEstablishment('');
+        setEstablishment(defaultEstablishment);
         setAmount('');
-        setDescription('');
         setManagerNotes('');
         setOutcomeTab('pending');
         setActiveTab('list');
@@ -649,12 +662,25 @@ export default React.memo(function TicketPortalModal({
             {/* Manager New Ticket Form */}
             {isManager && !isAdmin && activeTab === 'new' ? (
               <View style={{ gap: 14 }}>
+                <View style={{ gap: 5 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>
+                    ESTABLISHMENT / PAYEE
+                  </Text>
+                  <TextInput
+                    value={establishment}
+                    onChangeText={setEstablishment}
+                    placeholder={defaultEstablishment || 'Establishment'}
+                    placeholderTextColor={textMuted}
+                    style={inputStyle}
+                  />
+                </View>
+
                 <View style={{ gap: 6 }}>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>
                     CATEGORY
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {TICKET_TYPES.map(tt => {
+                    {CREATE_TICKET_TYPES.map(tt => {
                       const active = ticketType === tt.key;
                       return (
                         <TouchableOpacity
@@ -730,44 +756,15 @@ export default React.memo(function TicketPortalModal({
                   </View>
                 </View>
 
-                <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 10 }}>
-                  <View style={{ flex: 1, gap: 5 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>
-                      ESTABLISHMENT / PAYEE
-                    </Text>
-                    <TextInput
-                      value={establishment}
-                      onChangeText={setEstablishment}
-                      placeholder={currentUser?.assignedBranch || currentUser?.branch || 'Branch'}
-                      placeholderTextColor={textMuted}
-                      style={inputStyle}
-                    />
-                  </View>
-                  <View style={{ width: isPhone ? '100%' : 170, gap: 5 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>AMOUNT (₱)</Text>
-                    <TextInput
-                      value={amount}
-                      onChangeText={setAmount}
-                      keyboardType="decimal-pad"
-                      placeholder="0.00"
-                      placeholderTextColor={textMuted}
-                      style={[inputStyle, { fontVariant: ['tabular-nums'] }]}
-                    />
-                  </View>
-                </View>
-
                 <View style={{ gap: 5 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>
-                    DETAILS (OPTIONAL)
-                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: textMuted, letterSpacing: 0.4 }}>AMOUNT (₱)</Text>
                   <TextInput
-                    value={description}
-                    onChangeText={setDescription}
-                    multiline
-                    numberOfLines={2}
-                    placeholder="Short description of the entry"
+                    value={amount}
+                    onChangeText={setAmount}
+                    keyboardType="decimal-pad"
+                    placeholder="0.00"
                     placeholderTextColor={textMuted}
-                    style={[inputStyle, { height: 'auto', minHeight: 58, paddingVertical: 9 }]}
+                    style={[inputStyle, { fontVariant: ['tabular-nums'] }]}
                   />
                 </View>
 

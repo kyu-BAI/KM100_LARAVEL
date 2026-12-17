@@ -16,6 +16,7 @@ export default React.memo(function ComputedIncomeView({
   lastSyncedAt = null,
   isSyncing = false,
   onRefresh,
+  onVisibleItemsChange,
   palette = null
 }) {
   // Preserve the sales-vs-expenses classification and expose net income rows.
@@ -142,6 +143,7 @@ export default React.memo(function ComputedIncomeView({
           scopeLabel={scopeLabel}
           onRefresh={onRefresh}
           onPeriodChange={handlePeriodChange}
+          onVisibleItemsChange={onVisibleItemsChange}
           isSyncing={isSyncing}
           lastSyncedAt={lastSyncedAt}
           breakdownLabel="Money In vs Money Out"
