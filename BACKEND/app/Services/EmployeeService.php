@@ -31,9 +31,20 @@ class EmployeeService
     public function invalidateEmployeeCache(): void
     {
         try {
-            Cache::increment('employees:version');
+            // Database cache stores return false when the version key is missing,
+            // so seed the key (with a long TTL) before bumping it on later writes.
+            if (! Cache::add('employees:version', 2, 315360000)) {
+                Cache::increment('employees:version');
+            }
+            if (Cache::get('employees:version') === null) {
+                Cache::forever('employees:version', time());
+            }
         } catch (\Throwable $e) {
-            Cache::put('employees:version', time());
+            try {
+                Cache::forever('employees:version', time());
+            } catch (\Throwable $ignored) {
+                // Cache unavailable: nothing to invalidate.
+            }
         }
     }
 

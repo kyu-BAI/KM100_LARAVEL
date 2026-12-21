@@ -271,7 +271,11 @@ export default function AddDocumentModal({
                 <TouchableOpacity
                   onPress={() => {
                     stopCamera();
-                    setAddMode('options');
+                    if (addMode === 'insert') {
+                      closeAddModal();
+                    } else {
+                      setAddMode('options');
+                    }
                   }}
                   style={styles.backModalBtn}
                 >
@@ -302,7 +306,7 @@ export default function AddDocumentModal({
                     : (consumableEntity === 'PETC' ? 'Add Office Supplies' : 'Add Store Consumable'))}
                 </Text>
                 <Text style={[styles.modalHeaderSub, isMobile && { fontSize: 11 }, isLight && styles.viewerSubtitleLight]} numberOfLines={1}>
-                  {addMode === 'options' && (isAnyConsumables ? 'Choose an option to add supplies or documents' : 'Choose one of the two options below to add records')}
+                  {addMode === 'options' && (isAnyConsumables ? 'Choose an option to add supplies or documents' : 'Scan a receipt document to add records')}
                   {addMode === 'insert' && `Target Category: ${activeNav?.label || 'General'}`}
                   {addMode === 'scan' && 'Choose receipt type and capture with camera'}
                   {addMode === 'store-consumable' && (editingConsumableId
@@ -326,29 +330,7 @@ export default function AddDocumentModal({
               contentContainerStyle={[styles.optionsBody, isMobile && styles.optionsBodyMobile]}
               showsVerticalScrollIndicator={false}
             >
-              {/* Option 1: Insert Document */}
-              <TouchableOpacity
-                style={[styles.optionCard, isMobile && styles.optionCardMobile, isLight && styles.optionCardLight]}
-                onPress={() => setAddMode('insert')}
-              >
-                <View style={styles.optionCardTopRow}>
-                  <View style={styles.optionIconBox}>
-                    <UploadCloud size={24} color={p.primary} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[styles.optionTitle, isLight && styles.optionTitleLight]}>Insert Document</Text>
-                    <Text style={[styles.optionSubtitle, isLight && styles.optionSubtitleLight]}>Select file from device</Text>
-                  </View>
-                </View>
-                <Text style={[styles.optionDescription, isLight && styles.optionDescriptionLight]}>
-                  Browse or upload PDF reports, Excel spreadsheets (.xlsx), text files, or pre-scanned digital images stored on your device.
-                </Text>
-                <View style={[styles.optionActionBadge, isMobile && { width: '100%', alignItems: 'center' }]}>
-                  <Text style={styles.optionActionText}>Select File →</Text>
-                </View>
-              </TouchableOpacity>
-
-              {/* Option 2: Add Supplies / Consumables OR Scan Document */}
+              {/* Option: Add Supplies / Consumables OR Scan Document */}
               {isAnyConsumables ? (
                 <TouchableOpacity
                   style={[styles.optionCard, styles.optionCardScan, isMobile && styles.optionCardMobile, isLight && styles.optionCardLight]}
@@ -469,9 +451,9 @@ export default function AddDocumentModal({
               <View style={styles.modalFooter}>
                 <TouchableOpacity
                   style={styles.btnSecondary}
-                  onPress={() => setAddMode('options')}
+                  onPress={closeAddModal}
                 >
-                  <Text style={styles.btnSecondaryText}>Back</Text>
+                  <Text style={styles.btnSecondaryText}>Cancel</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity

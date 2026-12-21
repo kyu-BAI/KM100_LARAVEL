@@ -42,6 +42,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ReceiptService
 {
+    /**
+     * Lifetime of the cache version counters. They must never expire while
+     * cached receipt rows exist, or the version falls back to 1 and stale
+     * entries become visible again.
+     */
+    protected const CACHE_VERSION_TTL = 315360000;
+
     protected FileStorageService $fileStorageService;
 
     public function __construct(FileStorageService $fileStorageService)
@@ -304,9 +311,22 @@ class ReceiptService
     public function invalidateReceiptCache(): void
     {
         try {
-            Cache::increment('receipts:version');
+            // The database cache store returns false (not an exception) when the
+            // version key does not exist yet, so seed it before incrementing.
+            // Without this, the cache key never changes and every list, stats
+            // and analytics read serves data from before the write.
+            if (! Cache::add('receipts:version', 2, self::CACHE_VERSION_TTL)) {
+                Cache::increment('receipts:version');
+            }
+            if (Cache::get('receipts:version') === null) {
+                Cache::forever('receipts:version', time());
+            }
         } catch (\Throwable $e) {
-            Cache::put('receipts:version', time());
+            try {
+                Cache::forever('receipts:version', time());
+            } catch (\Throwable $ignored) {
+                // Cache unavailable: nothing to invalidate.
+            }
         }
     }
 

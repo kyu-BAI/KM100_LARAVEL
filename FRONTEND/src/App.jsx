@@ -1742,6 +1742,27 @@ export default function App() {
     setShowAddModal(false);
   };
 
+  const openImportDocument = () => {
+    stopCamera();
+    setEditingConsumableId(null);
+    setInsertedFile(null);
+    setCapturedReceiptPhoto(null);
+    ticketExpenseModeRef.current = true;
+    setTicketExpenseMode(true);
+    const branchKey = isKnoahEmployee ? 'knoah' : isRedGooseEmployee ? 'red' : isStcEmployee ? 'stc' : 'petc';
+    const expenseId = branchKey === 'red'
+      ? 'expenses-red-goose'
+      : branchKey === 'knoah'
+        ? 'expenses-knoah-mari'
+        : branchKey === 'stc'
+          ? 'expenses-stc'
+          : 'expenses-petc';
+    const match = RECEIPT_TYPES.find(r => r.id === expenseId);
+    if (match) setSelectedReceiptType(match);
+    setAddMode('insert');
+    setShowAddModal(true);
+  };
+
   const openExpenseTicketScanner = () => {
     setShowTicketsModal(false);
     setEditingConsumableId(null);
@@ -2081,6 +2102,7 @@ export default function App() {
         targetCategory = 'Expenses';
         targetCategoryId = 'expenses';
         targetEntity = isKnoahEmployee ? 'Knoah Mari' : isRedGooseEmployee ? 'Red Goose' : isStcEmployee ? 'STC' : 'PETC';
+        targetYear = targetYear || new Date().getFullYear();
         targetSubCategory = `${targetEntity} Expenses ${targetYear}`;
       } else if (activeNav.type === 'sales' || activeNav.type === 'petc-sales') {
         targetCategory = 'Sales';
@@ -3081,6 +3103,7 @@ export default function App() {
               loadTickets();
               setShowTicketsModal(true);
             }}
+            onOpenImport={openImportDocument}
           />
 
           {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}

@@ -206,7 +206,7 @@ class TicketService
             throw new AccessDeniedHttpException('Only administrators can verify and approve tickets.');
         }
 
-        return DB::transaction(function () use ($admin, $id, $adminNotes, $closeTicket) {
+        $ticket = DB::transaction(function () use ($admin, $id, $adminNotes, $closeTicket) {
             $ticket = $this->lockTicketForUpdate($id);
             if ($ticket->status !== 'pending') {
                 throw ValidationException::withMessages([
@@ -236,8 +236,15 @@ class TicketService
 
             $ticket->update($updates);
 
-            return $ticket->fresh(['creator:id,name,email,branch,position', 'reviewer:id,name,email']);
+            return $ticket;
         });
+
+        // Bump the receipt cache version only after the outer transaction commits.
+        // createReceipt() invalidates inside this transaction, so a dashboard poll
+        // that lands before the commit could re-cache the pre-approval rows.
+        $this->receiptService->invalidateReceiptCache();
+
+        return $ticket->fresh(['creator:id,name,email,branch,position', 'reviewer:id,name,email']);
     }
 
     public function rejectTicket(User $admin, string $id, ?string $adminNotes = null, bool $closeTicket = false): Ticket

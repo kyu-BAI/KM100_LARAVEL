@@ -11,7 +11,8 @@ import {
   RefreshCw,
   ChevronDown,
   Check,
-  Ticket
+  Ticket,
+  Upload
 } from 'lucide-react';
 
 const COMPANY_SWITCHER_OPTIONS = [
@@ -66,7 +67,8 @@ export default React.memo(function TopHeader({
   onSelectAdminCompany,
   isManager = false,
   ticketBadgeCount = 0,
-  onOpenTickets
+  onOpenTickets,
+  onOpenImport
 }) {
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
   const searchInputRef = useRef(null);
@@ -298,6 +300,33 @@ export default React.memo(function TopHeader({
       )}
 
       <View style={[styles.topHeaderRight, isSmallMobile && { gap: 5 }]}>
+        {(isAdmin || isManager) && onOpenImport && (
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: isSmallMobile ? 8 : 11,
+              height: 34,
+              borderRadius: RADIUS.sm,
+              borderWidth: 1,
+              borderColor: isLight ? SURFACES.border : '#334155',
+              backgroundColor: isLight ? SURFACES.card : '#0f172a'
+            }}
+            onPress={onOpenImport}
+            title="Import a document from your device"
+            accessibilityRole="button"
+            accessibilityLabel="Import document"
+          >
+            <Upload size={15} color={isLight ? SURFACES.textSecondary : '#94a3b8'} />
+            {!isSmallMobile && (
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }}>
+                IMPORT
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
+
         {(isAdmin || isManager) && onOpenTickets && (
           <TouchableOpacity
             style={{
