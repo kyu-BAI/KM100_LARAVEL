@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { View, Text, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
 import { RefreshCw, PieChart, PackageSearch, Info } from 'lucide-react';
 import { RecordedEntriesSection } from './RecordedEntriesSection';
+import ChartJsCanvas from '../charts/ChartJsCanvas';
 
 export const ANALYTICS_VARIANTS = {
   sales: {
@@ -721,200 +722,453 @@ function TooltipBubble({ tooltip, theme, formatValue }) {
   );
 }
 
+function hexToRgba(hex, alpha) {
+  const clean = String(hex || '#10b981').replace('#', '');
+  if (clean.length !== 6) return `rgba(16, 185, 129, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 function SmoothAreaChart({ points, theme, accent, onSelect, selectedKey, formatValue }) {
-  const [hover, setHover] = useState(null);
-  const W = 420;
-  const H = 260;
-  const pad = { top: 18, right: 14, bottom: 30, left: 46 };
-  const innerW = W - pad.left - pad.right;
-  const innerH = H - pad.top - pad.bottom;
-  const values = points.map(p => p.value);
-  const { bottom, span, ticks } = buildAxis(values, 4);
-  const hasNegative = bottom < 0;
-  const xFor = (i) => pad.left + (points.length <= 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
-  const yFor = (v) => pad.top + innerH - (((v - bottom) / span) * innerH);
-  const baselineY = yFor(0);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
+  const accentRef = useRef(accent);
+  accentRef.current = accent;
 
-  const coords = points.map((p, i) => ({ x: xFor(i), y: yFor(p.value), ...p, index: i }));
-  const lineD = coords.reduce((d, pt, i) => {
-    if (i === 0) return `M ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`;
-    const prev = coords[i - 1];
-    const cx = ((prev.x + pt.x) / 2).toFixed(2);
-    return d + ` C ${cx} ${prev.y.toFixed(2)}, ${cx} ${pt.y.toFixed(2)}, ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`;
-  }, '');
-  const areaD = lineD
-    ? `${lineD} L ${coords[coords.length - 1].x.toFixed(2)} ${baselineY.toFixed(2)} L ${coords[0].x.toFixed(2)} ${baselineY.toFixed(2)} Z`
-    : '';
-
-  const activeIndex = hover != null ? hover : coords.findIndex(c => c.key === selectedKey);
-  const active = activeIndex >= 0 ? coords[activeIndex] : null;
   const labelEvery = points.length > 14 ? Math.ceil(points.length / 8) : points.length > 8 ? 2 : 1;
+  const selectedIndex = useMemo(() => points.findIndex(p => p.key === selectedKey), [points, selectedKey]);
+  const peakIndex = useMemo(() => {
+    let bestIdx = -1;
+    let bestVal = 0;
+    points.forEach((p, i) => {
+      const v = Number(p.value) || 0;
+      if (v > bestVal) { bestVal = v; bestIdx = i; }
+    });
+    return bestIdx;
+  }, [points]);
+
+  const crosshairPlugin = useMemo(() => ({
+    id: 'kmCrosshairGlow',
+    beforeDatasetsDraw(chart) {
+      const active = chart.tooltip?.getActiveElements?.() || [];
+      if (!active.length) return;
+      const { ctx, chartArea } = chart;
+      if (!chartArea) return;
+      const x = active[0].element?.x;
+      if (!Number.isFinite(x)) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = hexToRgba(accentRef.current.accent, 0.45);
+      ctx.moveTo(x, chartArea.top);
+      ctx.lineTo(x, chartArea.bottom);
+      ctx.stroke();
+      ctx.restore();
+    },
+    beforeDatasetDraw(chart, args) {
+      if (args.index !== 0) return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.shadowColor = hexToRgba(accentRef.current.accent, 0.28);
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+    },
+    afterDatasetDraw(chart, args) {
+      if (args.index !== 0) return;
+      const { ctx, chartArea } = chart;
+      ctx.restore();
+
+      const pts = pointsRef.current;
+      if (pts.length > 0 && pts.length <= 10) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta?.data) return;
+        ctx.save();
+        ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        meta.data.forEach((ptEl, idx) => {
+          const v = Number(pts[idx]?.value) || 0;
+          if (v <= 0) return;
+          ctx.fillStyle = accentRef.current.accentDark;
+          ctx.fillText(formatCompactMoney(v), ptEl.x, Math.max(chartArea.top + 10, ptEl.y - 10));
+        });
+        ctx.restore();
+      }
+    },
+  }), []);
+
+  const data = useMemo(() => ({
+    labels: points.map(p => p.label),
+    datasets: [
+      {
+        label: accent.label,
+        data: points.map(p => Number(p.value) || 0),
+        borderColor: accent.accent,
+        borderWidth: 3,
+        tension: 0.38,
+        fill: true,
+        backgroundColor: (context) => {
+          const { chart } = context;
+          const { ctx, chartArea } = chart;
+          if (!chartArea) return accent.gradientTop;
+          const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          grad.addColorStop(0, hexToRgba(accent.accent, 0.34));
+          grad.addColorStop(0.55, hexToRgba(accent.accent, 0.11));
+          grad.addColorStop(1, hexToRgba(accent.accent, 0.0));
+          return grad;
+        },
+        pointRadius: points.map((p, i) => {
+          if (i === selectedIndex) return 6;
+          if (i === peakIndex) return 5;
+          return (Number(p.value) || 0) > 0 ? 3.5 : 2;
+        }),
+        pointHoverRadius: 7,
+        pointBorderWidth: points.map((_, i) => (i === selectedIndex || i === peakIndex ? 2.5 : 1.5)),
+        pointBorderColor: points.map((_, i) => (i === selectedIndex || i === peakIndex ? accent.accentDark : theme.cardBg)),
+        pointBackgroundColor: points.map((_, i) => (i === selectedIndex || i === peakIndex ? '#ffffff' : accent.accent)),
+      },
+    ],
+  }), [points, selectedIndex, peakIndex, accent, theme.cardBg]);
+
+  const options = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 520, easing: 'easeOutQuart' },
+    interaction: { mode: 'index', intersect: false },
+    onClick: (_event, elements) => {
+      if (!elements || !elements.length) return;
+      const idx = elements[0].index;
+      const pt = pointsRef.current[idx];
+      if (pt && onSelectRef.current) onSelectRef.current(pt);
+    },
+    onHover: (event, elements) => {
+      const target = event?.native?.target;
+      if (target) target.style.cursor = elements?.length ? 'pointer' : 'default';
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: theme.tooltipBg,
+        titleColor: theme.tooltipSub || '#cbd5e1',
+        bodyColor: theme.tooltipText || '#ffffff',
+        padding: 11,
+        cornerRadius: 10,
+        displayColors: false,
+        titleFont: { size: 11, weight: '600' },
+        bodyFont: { size: 13.5, weight: '800' },
+        callbacks: {
+          title: (items) => {
+            const idx = items?.[0]?.dataIndex ?? -1;
+            const pt = pointsRef.current[idx];
+            return pt ? (pt.longLabel || pt.label) : '';
+          },
+          label: (ctx) => formatValue(ctx.parsed?.y ?? 0),
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: theme.axis,
+          font: { size: 10, weight: '500' },
+          maxRotation: 0,
+          autoSkip: false,
+          callback: (_val, index) => {
+            if (index === 0 || index === pointsRef.current.length - 1 || index % labelEvery === 0) {
+              return pointsRef.current[index]?.label ?? '';
+            }
+            return '';
+          },
+        },
+      },
+      y: {
+        beginAtZero: true,
+        grace: '16%',
+        border: { display: false, dash: [4, 4] },
+        grid: {
+          color: theme.grid,
+        },
+        ticks: {
+          color: theme.axis,
+          font: { size: 10 },
+          maxTicksLimit: 5,
+          callback: (value) => formatCompactMoney(Number(value) || 0),
+        },
+      },
+    },
+  }), [theme, labelEvery, formatValue]);
 
   if (!points.length) return <EmptyChart theme={theme} message="No daily data available." />;
 
   return (
     <View style={{ width: '100%' }}>
-      <View style={{ width: '100%', position: 'relative' }}>
-        {active ? (
-          <TooltipBubble
-            theme={theme}
-            formatValue={formatValue}
-            tooltip={{ xPct: (active.x / W) * 100, label: active.longLabel || active.label, value: active.value }}
-          />
-        ) : null}
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={230} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: 230, display: 'block' }}>
-          <defs>
-            <linearGradient id={`areaFill-${accent.key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={accent.gradientTop} />
-              <stop offset="100%" stopColor={accent.gradientBottom} />
-            </linearGradient>
-          </defs>
-
-          {ticks.map((t, i) => {
-            const y = yFor(t);
-            return (
-              <g key={`tick-${i}`}>
-                <line x1={pad.left} x2={W - pad.right} y1={y} y2={y} stroke={theme.grid} strokeDasharray="4 4" strokeWidth="1" />
-                <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill={theme.axis} style={{ fontFamily: 'System, -apple-system, sans-serif' }}>
-                  {formatCompactMoney(t)}
-                </text>
-              </g>
-            );
-          })}
-
-          {hasNegative ? (
-            <line x1={pad.left} x2={W - pad.right} y1={baselineY} y2={baselineY} stroke={theme.axis} strokeWidth="1.4" strokeOpacity="0.7" />
-          ) : null}
-
-          {areaD ? <path d={areaD} fill={`url(#areaFill-${accent.key})`} /> : null}
-          {lineD ? <path d={lineD} fill="none" stroke={accent.accent} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /> : null}
-
-          {coords.map((pt, i) => {
-            const showLabel = i === 0 || i === coords.length - 1 || i % labelEvery === 0;
-            const isActive = activeIndex === i;
-            const isSelected = selectedKey === pt.key;
-            return (
-              <g key={pt.key}>
-                {showLabel ? (
-                  <text x={pt.x} y={H - 6} textAnchor="middle" fontSize="10" fill={isActive || isSelected ? accent.accentDark : theme.axis} fontWeight={isActive || isSelected ? '700' : '400'} style={{ fontFamily: 'System, -apple-system, sans-serif' }}>
-                    {pt.label}
-                  </text>
-                ) : null}
-                {(isActive || isSelected) ? (
-                  <line x1={pt.x} x2={pt.x} y1={pad.top} y2={pad.top + innerH} stroke={accent.accent} strokeDasharray="4 4" strokeOpacity="0.35" />
-                ) : null}
-                <circle cx={pt.x} cy={pt.y} r={isActive || isSelected ? 4.5 : 3} fill={isActive || isSelected ? accent.accentDark : accent.accent} stroke={theme.cardBg} strokeWidth="2" />
-                <rect
-                  x={pt.x - Math.max(10, innerW / Math.max(points.length, 1) / 2)}
-                  y={pad.top}
-                  width={Math.max(20, innerW / Math.max(points.length, 1))}
-                  height={innerH + 20}
-                  fill="transparent"
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
-                  onClick={() => onSelect && onSelect(pt)}
-                />
-              </g>
-            );
-          })}
-        </svg>
-      </View>
+      <ChartJsCanvas
+        type="line"
+        data={data}
+        options={options}
+        plugins={[crosshairPlugin]}
+        height={230}
+        accessibilityLabel={`${accent.label} daily trend chart`}
+      />
     </View>
   );
 }
 
 function BarChart({ points, theme, accent, selectedKey, onSelect, formatValue, labelStep = 1 }) {
-  const [hover, setHover] = useState(null);
-  const W = 420;
-  const H = 260;
-  const pad = { top: 18, right: 12, bottom: 30, left: 46 };
-  const innerW = W - pad.left - pad.right;
-  const innerH = H - pad.top - pad.bottom;
-  const { bottom, span, ticks } = buildAxis(points.map(p => p.value), 4);
-  const hasNegative = bottom < 0;
-  const groupW = innerW / Math.max(points.length, 1);
-  const barW = Math.min(20, groupW * 0.62);
-  const yFor = (v) => pad.top + innerH - (((v - bottom) / span) * innerH);
-  const baselineY = yFor(0);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
+  const accentRef = useRef(accent);
+  accentRef.current = accent;
 
-  const activeIndex = hover != null ? hover : points.findIndex(p => p.key === selectedKey);
-  const active = activeIndex >= 0 ? { ...points[activeIndex], x: pad.left + activeIndex * groupW + groupW / 2, y: yFor(points[activeIndex].value) } : null;
+  const hasNegative = useMemo(() => points.some(p => (Number(p.value) || 0) < 0), [points]);
+  const selectedIndex = useMemo(() => points.findIndex(p => p.key === selectedKey), [points, selectedKey]);
+  const { avgPositive, positiveCount, peakIndex } = useMemo(() => {
+    let sumPos = 0;
+    let countPos = 0;
+    let bestIdx = -1;
+    let bestVal = 0;
+    points.forEach((p, i) => {
+      const v = Number(p.value) || 0;
+      if (v > 0) {
+        sumPos += v;
+        countPos += 1;
+        if (v > bestVal) { bestVal = v; bestIdx = i; }
+      }
+    });
+    return {
+      avgPositive: countPos > 0 ? sumPos / countPos : 0,
+      positiveCount: countPos,
+      peakIndex: bestIdx,
+    };
+  }, [points]);
+  const avgRef = useRef(avgPositive);
+  avgRef.current = avgPositive;
+  const posCountRef = useRef(positiveCount);
+  posCountRef.current = positiveCount;
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+
+  const barExtrasPlugin = useMemo(() => ({
+    id: 'kmBarEnhancements',
+    beforeDatasetsDraw(chart) {
+      const { ctx, chartArea } = chart;
+      const meta = chart.getDatasetMeta(0);
+      if (!chartArea || !meta?.data?.length) return;
+      const trackColor = themeRef.current.isLight ? 'rgba(241, 245, 249, 0.9)' : 'rgba(30, 41, 59, 0.65)';
+      ctx.save();
+      ctx.fillStyle = trackColor;
+      meta.data.forEach((barEl) => {
+        const w = Math.max(barEl.width || 14, 10);
+        const x = barEl.x - w / 2;
+        const y = chartArea.top;
+        const h = chartArea.bottom - chartArea.top;
+        const r = Math.min(7, w / 2);
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+      });
+      ctx.restore();
+    },
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea, scales } = chart;
+      if (!chartArea || !scales?.y) return;
+
+      // Dashed average line only when 2+ bars have active positive data
+      const avg = avgRef.current;
+      if (avg > 0 && posCountRef.current >= 2) {
+        const y = scales.y.getPixelForValue(avg);
+        if (y >= chartArea.top && y <= chartArea.bottom) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.15;
+          ctx.strokeStyle = hexToRgba(accentRef.current.accentDark, 0.48);
+          ctx.moveTo(chartArea.left, y);
+          ctx.lineTo(chartArea.right, y);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          const label = `AVG ${formatCompactMoney(avg)}`;
+          ctx.font = '700 9px system-ui, -apple-system, sans-serif';
+          const tw = ctx.measureText(label).width + 10;
+          const bx = chartArea.right - tw - 2;
+          const by = Math.max(chartArea.top + 2, y - 16);
+          ctx.fillStyle = themeRef.current.isLight ? '#ffffff' : '#0f172a';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 14, 4);
+          ctx.fill();
+          ctx.strokeStyle = hexToRgba(accentRef.current.accentDark, 0.35);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = accentRef.current.accentDark;
+          ctx.textAlign = 'center';
+          ctx.fillText(label, bx + tw / 2, by + 10);
+          ctx.restore();
+        }
+      }
+
+      // Compact value labels above bars on Weekly Overview (<= 6 bars) or sparse Monthly (<= 3 active bars)
+      const pts = pointsRef.current;
+      if (pts.length > 0 && (pts.length <= 6 || posCountRef.current <= 3)) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta?.data) return;
+        ctx.save();
+        ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        meta.data.forEach((barEl, idx) => {
+          const v = Number(pts[idx]?.value) || 0;
+          if (v <= 0) return;
+          ctx.fillStyle = accentRef.current.accentDark;
+          ctx.fillText(formatCompactMoney(v), barEl.x, Math.max(chartArea.top + 10, barEl.y - 6));
+        });
+        ctx.restore();
+      }
+    },
+  }), []);
+
+  const data = useMemo(() => ({
+    labels: points.map(p => p.label),
+    datasets: [
+      {
+        label: accent.label,
+        data: points.map(p => Number(p.value) || 0),
+        backgroundColor: (context) => {
+          const idx = context.dataIndex;
+          const pt = points[idx];
+          const val = Number(pt?.value) || 0;
+          const { ctx, chartArea } = context.chart;
+          const isPrimary = idx === selectedIndex || (selectedIndex === -1 && idx === peakIndex);
+
+          if (!chartArea) {
+            return isPrimary ? accent.accent : hexToRgba(accent.accent, 0.55);
+          }
+
+          const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          if (isPrimary) {
+            grad.addColorStop(0, accent.accentDark);
+            grad.addColorStop(0.55, accent.accent);
+            grad.addColorStop(1, hexToRgba(accent.accent, 0.78));
+            return grad;
+          }
+          if (hasNegative) {
+            const c = val >= 0 ? '#10b981' : '#ef4444';
+            grad.addColorStop(0, hexToRgba(c, 0.90));
+            grad.addColorStop(1, hexToRgba(c, 0.55));
+            return grad;
+          }
+          if (val > 0) {
+            grad.addColorStop(0, hexToRgba(accent.accent, 0.78));
+            grad.addColorStop(1, hexToRgba(accent.accent, 0.42));
+            return grad;
+          }
+          return 'transparent';
+        },
+        hoverBackgroundColor: accent.accentDark,
+        borderColor: points.map((p, i) => {
+          const isPrimary = i === selectedIndex || (selectedIndex === -1 && i === peakIndex);
+          return isPrimary ? accent.accentDark : (Number(p.value) > 0 ? hexToRgba(accent.accent, 0.65) : 'transparent');
+        }),
+        borderWidth: points.map((p, i) => {
+          const isPrimary = i === selectedIndex || (selectedIndex === -1 && i === peakIndex);
+          return isPrimary ? 1.5 : (Number(p.value) > 0 ? 1 : 0);
+        }),
+        borderRadius: 7,
+        borderSkipped: false,
+        minBarLength: 4,
+        maxBarThickness: points.length <= 6 ? 34 : 22,
+      },
+    ],
+  }), [points, selectedIndex, peakIndex, hasNegative, accent]);
+
+  const options = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 480, easing: 'easeOutQuart' },
+    interaction: { mode: 'index', intersect: false },
+    onClick: (_event, elements) => {
+      if (!elements || !elements.length) return;
+      const idx = elements[0].index;
+      const pt = pointsRef.current[idx];
+      if (pt && onSelectRef.current) onSelectRef.current(pt);
+    },
+    onHover: (event, elements) => {
+      const target = event?.native?.target;
+      if (target) target.style.cursor = elements?.length ? 'pointer' : 'default';
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: theme.tooltipBg,
+        titleColor: theme.tooltipSub || '#cbd5e1',
+        bodyColor: theme.tooltipText || '#ffffff',
+        padding: 11,
+        cornerRadius: 10,
+        displayColors: false,
+        titleFont: { size: 11, weight: '600' },
+        bodyFont: { size: 13.5, weight: '800' },
+        callbacks: {
+          title: (items) => {
+            const idx = items?.[0]?.dataIndex ?? -1;
+            const pt = pointsRef.current[idx];
+            return pt ? (pt.longLabel || pt.label) : '';
+          },
+          label: (ctx) => formatValue(ctx.parsed?.y ?? 0),
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: (ctx) => (ctx.index === selectedIndex ? accent.accentDark : theme.axis),
+          font: (ctx) => ({ size: 10, weight: ctx.index === selectedIndex ? '800' : '500' }),
+          maxRotation: 0,
+          autoSkip: false,
+          callback: (_val, index) => {
+            if (((pointsRef.current.length - 1 - index) % labelStep) === 0) {
+              return pointsRef.current[index]?.label ?? '';
+            }
+            return '';
+          },
+        },
+      },
+      y: {
+        beginAtZero: true,
+        grace: '16%',
+        border: { display: false, dash: [4, 4] },
+        grid: {
+          color: theme.grid,
+        },
+        ticks: {
+          color: theme.axis,
+          font: { size: 10 },
+          maxTicksLimit: 5,
+          callback: (value) => formatCompactMoney(Number(value) || 0),
+        },
+      },
+    },
+  }), [theme, accent.accentDark, selectedIndex, labelStep, formatValue]);
 
   return (
     <View style={{ width: '100%' }}>
-      <View style={{ width: '100%', position: 'relative' }}>
-        {active ? (
-          <TooltipBubble
-            theme={theme}
-            formatValue={formatValue}
-            tooltip={{ xPct: (active.x / W) * 100, label: active.longLabel || active.label, value: active.value }}
-          />
-        ) : null}
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={230} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: 230, display: 'block' }}>
-          {ticks.map((t, i) => {
-            const y = yFor(t);
-            return (
-              <g key={`mt-${i}`}>
-                <line x1={pad.left} x2={W - pad.right} y1={y} y2={y} stroke={theme.grid} strokeDasharray="4 4" strokeWidth="1" />
-                <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill={theme.axis} style={{ fontFamily: 'System, -apple-system, sans-serif' }}>
-                  {formatCompactMoney(t)}
-                </text>
-              </g>
-            );
-          })}
-
-          {hasNegative ? (
-            <line x1={pad.left} x2={W - pad.right} y1={baselineY} y2={baselineY} stroke={theme.axis} strokeWidth="1.4" strokeOpacity="0.7" />
-          ) : null}
-
-          {points.map((p, i) => {
-            const xCenter = pad.left + i * groupW + groupW / 2;
-            const y = yFor(p.value);
-            const isActive = activeIndex === i;
-            const isSelected = selectedKey === p.key;
-            const positive = p.value > 0;
-            const barTop = positive ? y : baselineY;
-            const barHeight = Math.max(Math.abs(baselineY - y), p.value !== 0 ? 2 : (isSelected ? 3 : 0));
-            const signedFill = hasNegative ? (positive ? '#10b981' : '#ef4444') : undefined;
-            const fill = (isActive || isSelected)
-              ? accent.accent
-              : signedFill || (positive ? (theme.isLight ? '#cbd5e1' : '#475569') : (theme.isLight ? '#e2e8f0' : '#334155'));
-            return (
-              <g key={p.key}>
-                <rect
-                  x={xCenter - Math.max(barW, groupW) / 2}
-                  y={pad.top}
-                  width={Math.max(barW, groupW)}
-                  height={innerH}
-                  fill="transparent"
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
-                  onClick={() => onSelect && onSelect(p)}
-                />
-                <rect
-                  x={xCenter - barW / 2}
-                  y={isSelected && p.value === 0 ? baselineY - 3 : barTop}
-                  width={barW}
-                  height={barHeight}
-                  rx={4}
-                  fill={fill}
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
-                  onClick={() => onSelect && onSelect(p)}
-                />
-                {((points.length - 1 - i) % labelStep) === 0 ? (
-                  <text x={xCenter} y={H - 6} textAnchor="middle" fontSize="9.5" fill={(isActive || isSelected) ? accent.accentDark : theme.axis} fontWeight={(isActive || isSelected) ? '700' : '400'} style={{ fontFamily: 'System, -apple-system, sans-serif' }}>
-                    {p.label}
-                  </text>
-                ) : null}
-              </g>
-            );
-          })}
-        </svg>
-      </View>
+      <ChartJsCanvas
+        type="bar"
+        data={data}
+        options={options}
+        plugins={[barExtrasPlugin]}
+        height={230}
+        accessibilityLabel={`${accent.label} bar chart`}
+      />
     </View>
   );
 }
@@ -1021,51 +1275,83 @@ function DonutBreakdown({ entries, total, theme, accent, formatValue, monthLabel
     );
   }
 
-  // Slimmer, refined donut ring with generous center breathing room for the KPI
-  const size = 152;
-  const strokeW = 10.5;
-  const center = size / 2;
-  const radius = (size - strokeW - 6) / 2;
+  // Refined Chart.js doughnut ring with soft shadow, inner track, and center KPI overlay
+  const size = 156;
   const active = hover != null ? slices[hover] : null;
   const singleSlice = slices.length === 1;
+
+  const donutShadowPlugin = useMemo(() => ({
+    id: 'kmDonutShadow',
+    beforeDatasetDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+    },
+    afterDatasetDraw(chart) {
+      chart.ctx.restore();
+    },
+  }), []);
+
+  const donutData = useMemo(() => ({
+    labels: slices.map(s => prettifyLabel(s.label) || 'Unspecified'),
+    datasets: [
+      {
+        data: slices.map(s => Math.max(0, Number(s.value) || 0)),
+        backgroundColor: slices.map((s) => {
+          if (hover == null || hover === s.index) return s.color;
+          return hexToRgba(s.color, 0.35);
+        }),
+        hoverBackgroundColor: slices.map(s => s.color),
+        borderWidth: 0,
+        hoverOffset: 7,
+        spacing: singleSlice ? 0 : 4,
+        borderRadius: singleSlice ? 0 : 6,
+      },
+    ],
+  }), [slices, hover, singleSlice]);
+
+  const donutOptions = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 550, easing: 'easeOutQuart' },
+    layout: { padding: 6 },
+    cutout: '75%',
+    onHover: (event, elements) => {
+      const target = event?.native?.target;
+      if (target) target.style.cursor = elements?.length ? 'pointer' : 'default';
+      if (elements && elements.length > 0) {
+        const idx = elements[0].index;
+        setHover(prev => (prev === idx ? prev : idx));
+      } else {
+        setHover(prev => (prev !== null ? null : prev));
+      }
+    },
+    onClick: (_event, elements) => {
+      if (!elements || !elements.length) return;
+      const idx = elements[0].index;
+      setHover(prev => (prev === idx ? null : idx));
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { enabled: false },
+    },
+  }), []);
 
   return (
     <View style={{ flex: 1, flexDirection: isMobile ? 'column' : 'row', alignItems: 'center', gap: isMobile ? 16 : 22, paddingVertical: 4 }}>
       <View style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} style={{ display: 'block' }}>
-          <circle cx={center} cy={center} r={radius} fill="none" stroke={theme.softBgAlt} strokeWidth={strokeW} />
-          {slices.map((slice) => {
-            const sweep = Math.max(slice.end - slice.start, 0.1);
-            const gap = singleSlice ? 0 : Math.min(SLICE_GAP_DEG, sweep * 0.22);
-            const a0 = slice.start + gap / 2;
-            const a1 = slice.end - gap / 2;
-            const isActive = hover === slice.index;
-            const path = arcPath(center, center, radius, a0, a1);
-            return (
-              <g key={`${slice.label}-${slice.index}`}>
-                <path
-                  d={path}
-                  fill="none"
-                  stroke={slice.color}
-                  strokeWidth={isActive ? strokeW + 2.5 : strokeW}
-                  strokeLinecap="round"
-                  opacity={hover == null || isActive ? 1 : 0.42}
-                  style={{ transition: 'stroke-width 150ms ease, opacity 150ms ease' }}
-                />
-                <path
-                  d={path}
-                  fill="none"
-                  stroke="transparent"
-                  strokeWidth={strokeW + 14}
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={() => setHover(slice.index)}
-                  onMouseLeave={() => setHover(null)}
-                  onClick={() => setHover(hover === slice.index ? null : slice.index)}
-                />
-              </g>
-            );
-          })}
-        </svg>
+        <ChartJsCanvas
+          type="doughnut"
+          data={donutData}
+          options={donutOptions}
+          plugins={[donutShadowPlugin]}
+          updateMode="none"
+          width={size}
+          height={size}
+          accessibilityLabel={`${accent.label} breakdown doughnut chart`}
+        />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 }}>
           {active ? (
             <>
@@ -1681,7 +1967,7 @@ export function AnalyticsDashboard({
       <View style={{ flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' }}>
         <ChartCard
           title="Daily Trend"
-          subtitle={`${activeDailyWindow?.rangeLabel || monthLabelText} • anchored to Day 1 • drag or swipe`}
+          subtitle={`${activeDailyWindow?.rangeLabel || monthLabelText} • swipe or drag`}
           right={(
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <TouchableOpacity
@@ -1727,7 +2013,7 @@ export function AnalyticsDashboard({
 
         <ChartCard
           title="Weekly Overview"
-          subtitle={`${monthLabelText} • weeks 1–7, 8–14… • swipe month`}
+          subtitle={`${monthLabelText} • 7-day buckets • swipe month`}
           right={(
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <TouchableOpacity

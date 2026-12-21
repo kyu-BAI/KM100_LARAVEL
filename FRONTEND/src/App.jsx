@@ -20,6 +20,7 @@ const ExpensesDashboardView = lazy(() => import('./components/documents/Expenses
 const DocumentViewerModal = lazy(() => import('./components/documents/DocumentViewerModal'));
 const AdminPortalPage = lazy(() => import('./components/admin/AdminPortalPage'));
 const TicketPortalModal = lazy(() => import('./components/tickets/TicketPortalModal'));
+const ImportRecordsModal = lazy(() => import('./components/modals/ImportRecordsModal'));
 import {
   View,
   Text,
@@ -1055,6 +1056,7 @@ export default function App() {
   const [tickets, setTickets] = useState([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [showTicketsModal, setShowTicketsModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   const loadTickets = async () => {
     if (!currentUser || (!isAdmin && !isManager)) return;
@@ -3104,7 +3106,6 @@ export default function App() {
               loadTickets();
               setShowTicketsModal(true);
             }}
-            onOpenImport={openImportDocument}
           />
 
           {/* MAIN WORKSPACE: LEFT SIDEBAR IS THE SOLE NAVIGATION */}
@@ -3312,6 +3313,21 @@ export default function App() {
                 )}
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: isMobile ? 'space-between' : 'flex-end', width: isMobile ? '100%' : 'auto', flexWrap: 'wrap' }}>
+                  {/* Admin-only Import Button (Historical Sales & Expenses) */}
+                  {isAdmin && activeNav && (
+                    <TouchableOpacity
+                      style={[styles.exportExcelBtn, isLight && styles.exportExcelBtnLight, { borderColor: isLight ? '#cbd5e1' : '#334155', backgroundColor: isLight ? '#f8fafc' : '#1e293b' }]}
+                      onPress={() => setShowImportModal(true)}
+                      title="Import existing Sales or Expenses from Excel / CSV"
+                      accessibilityRole="button"
+                      accessibilityLabel="Import existing Sales or Expenses"
+                    >
+                      <UploadCloud size={13} color={brand.palette.primary} />
+                      <Text style={[styles.exportExcelBtnText, { color: isLight ? '#0f172a' : '#f8fafc' }]}>
+                        Import
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                   {/* Export Excel Button - available on every folder */}
                   {activeNav && (
                     <TouchableOpacity
@@ -3722,6 +3738,29 @@ export default function App() {
           palette={brand.palette}
         />
       </Suspense>
+
+      {isAdmin && (
+        <Suspense fallback={null}>
+          <ImportRecordsModal
+            visible={showImportModal}
+            onClose={() => setShowImportModal(false)}
+            defaultEntity={activeNav?.entity || 'PETC'}
+            defaultEntryType={null}
+            isLight={isLight}
+            isMobile={isMobile}
+            palette={brand.palette}
+            onSuccess={(resData, meta) => {
+              const count = resData?.imported_count ?? 0;
+              const skipped = resData?.skipped_count ?? 0;
+              const label = meta?.entryType === 'expenses' ? 'Expenses' : 'Sales';
+              showNotice(
+                `Imported ${count} ${meta?.entity || ''} ${label} record${count === 1 ? '' : 's'}${skipped > 0 ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : ''}!`
+              );
+              fetchData(false, true);
+            }}
+          />
+        </Suspense>
+      )}
 
     </View>
   );

@@ -336,6 +336,20 @@ export const backend = {
   /**
    * Upload binary file to Laravel Storage
    */
+  async importReceipts({ entity, entryType, rows, skipDuplicates = true }) {
+    try {
+      const response = await api.post('/receipts/import', {
+        entity,
+        entry_type: entryType,
+        skip_duplicates: skipDuplicates,
+        rows,
+      });
+      return { data: response.data || response, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
   async uploadFile(file, folder = 'documents') {
     try {
       const response = await api.uploadFile(file, folder);

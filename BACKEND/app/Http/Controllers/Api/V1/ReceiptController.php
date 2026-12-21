@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\BulkDeleteReceiptRequest;
+use App\Http\Requests\V1\ImportReceiptsRequest;
 use App\Http\Requests\V1\StoreReceiptRequest;
 use App\Http\Requests\V1\UpdateReceiptRequest;
 use App\Http\Resources\V1\ReceiptResource;
@@ -141,5 +142,32 @@ class ReceiptController extends Controller
                 'deleted_count' => $deletedCount,
             ],
         ], 200);
+    }
+
+    /**
+     * Batch import historical Sales or Expenses records (Admin only).
+     */
+    public function import(ImportReceiptsRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $result = $this->receiptService->importReceipts(
+            $request->user(),
+            $validated['entity'],
+            $validated['entry_type'],
+            $validated['rows'],
+            (bool) ($validated['skip_duplicates'] ?? true)
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => "Imported {$result['imported_count']} record(s)" . ($result['skipped_count'] > 0 ? " ({$result['skipped_count']} duplicate(s) skipped)." : '.'),
+            'data' => [
+                'imported_count' => $result['imported_count'],
+                'skipped_count' => $result['skipped_count'],
+                'total_amount' => $result['total_amount'],
+                'table' => $result['table'],
+                'receipts' => ReceiptResource::collection($result['receipts']),
+            ],
+        ], 201);
     }
 }

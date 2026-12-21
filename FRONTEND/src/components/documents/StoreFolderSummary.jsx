@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
 import { Calendar, ChevronRight, ChevronUp, ChevronDown, Minus } from 'lucide-react';
 import { BRANDS, DEFAULT_BRAND } from '../../constants/branding';
 import { classifyLedgerItem, formatCompactMoney, formatMoney, parseYMD } from '../../utils/incomeAnalytics';
+import ChartJsCanvas from '../charts/ChartJsCanvas';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_FULL = [
@@ -328,44 +329,217 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
   const effectiveKey = selectedMonthKey || hoveredKey || latestWithData?.key;
   const activePoint = monthly.find(p => p.key === effectiveKey) || latestWithData;
 
-  // Chart geometry — proportional to card width (full-width branch view vs 60% all-branches card)
-  const W = isFullWidth ? 1020 : 660;
-  const H = 260;
-  const padLeft = 50;
-  const padRight = 14;
-  const padTop = 18;
-  const padBottom = 32;
-  const midY = padTop + (H - padTop - padBottom) / 2;
-  const halfH = (H - padTop - padBottom) / 2 - 6;
-  const plotW = W - padLeft - padRight;
-  const groupW = plotW / 12;
-  const barW = Math.min(isFullWidth ? 20 : 13, groupW * 0.24);
-  const barGap = 2;
+  const monthlyRef = useRef(monthly);
+  monthlyRef.current = monthly;
+  const selectedKeyRef = useRef(selectedMonthKey);
+  selectedKeyRef.current = selectedMonthKey;
+  const onSelectMonthRef = useRef(onSelectMonth);
+  onSelectMonthRef.current = onSelectMonth;
 
   const maxVal = Math.max(1, ...monthly.map(p => Math.max(p.moneyIn, p.moneyOut)));
   const ceiling = niceAxisMax(maxVal) || 1;
-  const yScale = (v) => (Math.max(0, v) / ceiling) * halfH;
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map(t => ({ v: ceiling * t, yUp: midY - yScale(ceiling * t), yDown: midY + yScale(ceiling * t) }));
+  const cashflowPlugin = useMemo(() => ({
+    id: 'kmCashflowEnhance',
+    beforeDatasetsDraw(chart) {
+      const active = chart.tooltip?.getActiveElements?.() || [];
+      if (!active.length) return;
+      const { ctx, chartArea } = chart;
+      const x = active[0].element?.x;
+      if (!chartArea || !Number.isFinite(x)) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(79, 70, 229, 0.35)';
+      ctx.moveTo(x, chartArea.top);
+      ctx.lineTo(x, chartArea.bottom);
+      ctx.stroke();
+      ctx.restore();
+    },
+    beforeDatasetDraw(chart, args) {
+      if (args.index !== 0) return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.shadowColor = 'rgba(79, 70, 229, 0.30)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+    },
+    afterDatasetDraw(chart, args) {
+      if (args.index !== 0) return;
+      chart.ctx.restore();
+    },
+  }), []);
 
-  const points = monthly.map((p, i) => {
-    const cx = padLeft + i * groupW + groupW / 2;
-    return { ...p, cx, index: i };
-  });
+  const chartData = useMemo(() => ({
+    labels: monthly.map(p => p.label),
+    datasets: [
+      {
+        type: 'line',
+        label: 'Net Profit',
+        data: monthly.map(p => round2(p.moneyIn - p.moneyOut)),
+        borderColor: COLORS.indigo,
+        borderWidth: 2.6,
+        tension: 0.32,
+        fill: {
+          target: 'origin',
+          above: 'rgba(79, 70, 229, 0.08)',
+          below: 'rgba(239, 68, 68, 0.08)',
+        },
+        order: 0,
+        pointRadius: monthly.map(p => (p.key === effectiveKey ? 5.5 : 3.2)),
+        pointHoverRadius: 7,
+        pointBorderWidth: 2.2,
+        pointBorderColor: COLORS.indigo,
+        pointBackgroundColor: monthly.map(p => (p.key === effectiveKey ? COLORS.indigo : '#ffffff')),
+      },
+      {
+        type: 'bar',
+        label: 'Money In',
+        data: monthly.map(p => round2(p.moneyIn)),
+        backgroundColor: (context) => {
+          const idx = context.dataIndex;
+          const p = monthly[idx];
+          const { ctx, chartArea } = context.chart;
+          if (!p || p.moneyIn <= 0) return theme.track;
+          const isFocus = p.key === effectiveKey || !effectiveKey;
+          if (!chartArea) return isFocus ? COLORS.moneyIn : 'rgba(16, 185, 129, 0.45)';
+          const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          grad.addColorStop(0, isFocus ? 'rgba(5, 150, 105, 0.98)' : 'rgba(16, 185, 129, 0.55)');
+          grad.addColorStop(0.5, isFocus ? 'rgba(16, 185, 129, 0.85)' : 'rgba(16, 185, 129, 0.35)');
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0.25)');
+          return grad;
+        },
+        hoverBackgroundColor: COLORS.moneyInDark,
+        borderRadius: 5,
+        borderSkipped: false,
+        barPercentage: 0.72,
+        categoryPercentage: 0.68,
+        order: 1,
+      },
+      {
+        type: 'bar',
+        label: 'Money Out',
+        data: monthly.map(p => -round2(p.moneyOut)),
+        backgroundColor: (context) => {
+          const idx = context.dataIndex;
+          const p = monthly[idx];
+          const { ctx, chartArea } = context.chart;
+          if (!p || p.moneyOut <= 0) return theme.track;
+          const isFocus = p.key === effectiveKey || !effectiveKey;
+          if (!chartArea) return isFocus ? COLORS.moneyOut : 'rgba(239, 68, 68, 0.45)';
+          const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          grad.addColorStop(0, 'rgba(239, 68, 68, 0.28)');
+          grad.addColorStop(0.5, isFocus ? 'rgba(239, 68, 68, 0.85)' : 'rgba(239, 68, 68, 0.38)');
+          grad.addColorStop(1, isFocus ? 'rgba(220, 38, 38, 0.98)' : 'rgba(239, 68, 68, 0.55)');
+          return grad;
+        },
+        hoverBackgroundColor: COLORS.moneyOutDark,
+        borderRadius: 5,
+        borderSkipped: false,
+        barPercentage: 0.72,
+        categoryPercentage: 0.68,
+        order: 2,
+      },
+    ],
+  }), [monthly, effectiveKey, theme.track]);
 
-  const netPoints = points.map(p => {
-    const net = round2(p.moneyIn - p.moneyOut);
-    const y = midY - (net / ceiling) * halfH;
-    return { ...p, net, y };
-  });
-  const netPath = netPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-
-  const handleSelect = (p) => {
-    setHoveredKey(p.key);
-    if (onSelectMonth) {
-      onSelectMonth(selectedMonthKey === p.key ? 'all' : p.key);
-    }
-  };
+  const chartOptions = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    onClick: (_event, elements) => {
+      if (!elements || !elements.length) return;
+      const idx = elements[0].index;
+      const p = monthlyRef.current[idx];
+      if (!p) return;
+      setHoveredKey(p.key);
+      if (onSelectMonthRef.current) {
+        onSelectMonthRef.current(selectedKeyRef.current === p.key ? 'all' : p.key);
+      }
+    },
+    onHover: (event, elements) => {
+      const target = event?.native?.target;
+      if (target) target.style.cursor = elements?.length ? 'pointer' : 'default';
+      if (elements && elements.length > 0) {
+        const p = monthlyRef.current[elements[0].index];
+        if (p) setHoveredKey(prev => (prev === p.key ? prev : p.key));
+      } else {
+        setHoveredKey(prev => (prev !== null ? null : prev));
+      }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: theme.tooltipBg,
+        titleColor: theme.tooltipSub || '#cbd5e1',
+        bodyColor: theme.tooltipText || '#ffffff',
+        padding: 10,
+        cornerRadius: 8,
+        titleFont: { size: 11.5, weight: '700' },
+        bodyFont: { size: 11.5, weight: '600' },
+        callbacks: {
+          title: (items) => {
+            const idx = items?.[0]?.dataIndex ?? -1;
+            const p = monthlyRef.current[idx];
+            return p ? (MONTHS_FULL[idx] || p.label) : '';
+          },
+          label: (ctx) => {
+            const dsLabel = ctx.dataset?.label || '';
+            const raw = Number(ctx.parsed?.y ?? 0);
+            if (dsLabel === 'Money Out') return `Money Out: ${formatMoney(Math.abs(raw))}`;
+            return `${dsLabel}: ${formatMoney(raw)}`;
+          },
+          afterBody: (items) => {
+            const idx = items?.[0]?.dataIndex ?? -1;
+            const p = monthlyRef.current[idx];
+            if (!p) return [];
+            const net = round2(p.moneyIn - p.moneyOut);
+            const margin = getMargin(p.moneyIn, net);
+            return margin == null ? [] : [`Margin: ${margin.toFixed(1)}%`];
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        stacked: false,
+        grid: { display: false },
+        border: { display: false, dash: [4, 4] },
+        ticks: {
+          color: (ctx) => {
+            const p = monthlyRef.current[ctx.index];
+            return p && p.key === effectiveKey ? theme.textPrimary : theme.textMuted;
+          },
+          font: (ctx) => {
+            const p = monthlyRef.current[ctx.index];
+            return { size: 10, weight: p && p.key === effectiveKey ? '800' : '600' };
+          },
+          maxRotation: 0,
+        },
+      },
+      y: {
+        min: -ceiling,
+        max: ceiling,
+        border: { display: false, dash: [4, 4] },
+        grid: {
+          color: (ctx) => (ctx.tick?.value === 0 ? (isLight ? '#cbd5e1' : '#475569') : theme.grid),
+          lineWidth: (ctx) => (ctx.tick?.value === 0 ? 1.2 : 1),
+        },
+        ticks: {
+          color: theme.textSoft,
+          font: { size: 9.5 },
+          maxTicksLimit: 9,
+          callback: (val) => {
+            const num = Number(val) || 0;
+            if (num === 0) return '₱0';
+            if (num < 0) return `-${formatCompactMoney(Math.abs(num)).replace('₱', '')}`;
+            return formatCompactMoney(num);
+          },
+        },
+      },
+    },
+  }), [ceiling, effectiveKey, isLight, theme]);
 
   const summaryPoint = activePoint || { moneyIn: 0, moneyOut: 0, label: '—' };
   const summaryNet = round2(summaryPoint.moneyIn - summaryPoint.moneyOut);
@@ -408,84 +582,15 @@ function MoneyFlowCard({ monthly, selectedMonthKey, selectedMonthLabel, onSelect
       </View>
 
       <View style={{ width: '100%', position: 'relative' }}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', fontFamily: 'Inter, system-ui, sans-serif' }}>
-          <defs>
-            <linearGradient id="km-net-line" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={COLORS.indigo} stopOpacity="1" />
-              <stop offset="100%" stopColor={COLORS.indigo} stopOpacity="0.7" />
-            </linearGradient>
-          </defs>
-
-          {/* gridlines */}
-          {yTicks.map((t, i) => (
-            <g key={`t-${i}`}>
-              {i > 0 && <line x1={padLeft} x2={W - padRight} y1={t.yUp} y2={t.yUp} stroke={theme.grid} strokeWidth="1" strokeDasharray="4 4" />}
-              {i > 0 && <line x1={padLeft} x2={W - padRight} y1={t.yDown} y2={t.yDown} stroke={theme.grid} strokeWidth="1" strokeDasharray="4 4" />}
-              {i > 0 && (
-                <text x={padLeft - 8} y={t.yUp + 3} textAnchor="end" fontSize="9" fill={theme.textSoft} style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCompactMoney(t.v)}</text>
-              )}
-              {i > 0 && (
-                <text x={padLeft - 8} y={t.yDown + 3} textAnchor="end" fontSize="9" fill={theme.textSoft} style={{ fontVariantNumeric: 'tabular-nums' }}>{`-${formatCompactMoney(t.v).replace('₱', '')}`}</text>
-              )}
-            </g>
-          ))}
-
-          {/* zero baseline */}
-          <line x1={padLeft} x2={W - padRight} y1={midY} y2={midY} stroke={isLight ? '#cbd5e1' : '#475569'} strokeWidth="1" />
-          <text x={padLeft - 8} y={midY + 3} textAnchor="end" fontSize="9" fontWeight="600" fill={theme.textMuted} style={{ fontVariantNumeric: 'tabular-nums' }}>₱0</text>
-
-          {/* month columns */}
-          {points.map((p) => {
-            const inH = p.moneyIn > 0 ? Math.max(3, yScale(p.moneyIn)) : 0;
-            const outH = p.moneyOut > 0 ? Math.max(4, yScale(p.moneyOut)) : 0; // min 4px for visibility
-            const isActive = effectiveKey === p.key;
-            const isHovered = hoveredKey === p.key;
-            const inX = p.cx - barGap / 2 - barW;
-            const outX = p.cx + barGap / 2;
-            return (
-              <g key={p.key} onMouseEnter={() => setHoveredKey(p.key)} onMouseLeave={() => setHoveredKey(null)} onClick={() => handleSelect(p)} style={{ cursor: 'pointer' }}>
-                {/* hit area */}
-                <rect x={p.cx - groupW / 2 + 2} y={padTop} width={groupW - 4} height={H - padTop - padBottom} fill="transparent" rx="6" />
-                {/* money in (up) */}
-                {inH > 0 ? (
-                  <rect x={inX} y={midY - inH} width={barW} height={inH} rx="3" fill={COLORS.moneyIn} opacity={isActive || isHovered || !effectiveKey ? 0.95 : 0.55} />
-                ) : (
-                  <rect x={inX} y={midY - 2} width={barW} height={2} rx="1" fill={theme.track} />
-                )}
-                {/* money out (down) */}
-                {outH > 0 ? (
-                  <rect x={outX} y={midY} width={barW} height={outH} rx="3" fill={COLORS.moneyOut} opacity={isActive || isHovered || !effectiveKey ? 0.9 : 0.55} />
-                ) : (
-                  <rect x={outX} y={midY} width={barW} height={2} rx="1" fill={theme.track} />
-                )}
-                {/* month label */}
-                <text x={p.cx} y={H - 8} textAnchor="middle" fontSize="10" fontWeight={isActive ? '800' : '600'} fill={isActive ? theme.textPrimary : theme.textMuted}>{p.label}</text>
-              </g>
-            );
-          })}
-
-          {/* net profit line */}
-          <path d={netPath} fill="none" stroke={COLORS.indigo} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
-          {netPoints.map((p) => {
-            const isActive = effectiveKey === p.key;
-            const hasData = p.moneyIn > 0 || p.moneyOut > 0;
-            return (
-              <g key={`n-${p.key}`}>
-                <circle cx={p.cx} cy={p.y} r={isActive ? 4 : 2.8} fill={isActive ? COLORS.indigo : '#ffffff'} stroke={COLORS.indigo} strokeWidth={isActive ? 2 : 1.5} />
-                {isActive && hasData && (
-                  <circle cx={p.cx} cy={p.y} r={7} fill="none" stroke={COLORS.indigo} strokeWidth="1" opacity="0.25" />
-                )}
-              </g>
-            );
-          })}
-
-          {/* hover tooltip */}
-          {hoveredKey && (() => {
-            const p = points.find(x => x.key === hoveredKey);
-            if (!p) return null;
-            return <ChartTooltip x={p.cx} y={padTop + 10} point={{ ...p, labelFull: MONTHS_FULL[p.index] }} theme={theme} />;
-          })()}
-        </svg>
+        <ChartJsCanvas
+          type="bar"
+          data={chartData}
+          options={chartOptions}
+          plugins={[cashflowPlugin]}
+          updateMode="none"
+          height={isFullWidth ? 250 : 235}
+          accessibilityLabel="Monthly Cashflow Chart"
+        />
       </View>
 
       {/* summary strip / empty state */}

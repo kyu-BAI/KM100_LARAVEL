@@ -550,4 +550,180 @@ class ReceiptService
             ];
         });
     }
+
+    /**
+     * Batch import historical Sales or Expenses records for a branch (Admin only).
+     */
+    public function importReceipts(
+        User $user,
+        string $entity,
+        string $entryType,
+        array $rows,
+        bool $skipDuplicates = true
+    ): array {
+        if (!$user->isAdmin()) {
+            throw new AccessDeniedHttpException('Only administrators can bulk import records.');
+        }
+
+        $tableMap = [
+            'PETC' => [
+                'sales' => ['table' => 'petc_sales_receipts', 'category' => 'Sales', 'category_id' => 'sales', 'sub_category_id' => 'petc-sales'],
+                'expenses' => ['table' => 'petc_expense_receipts', 'category' => 'Expenses', 'category_id' => 'expenses', 'sub_category_id' => 'expenses-petc'],
+            ],
+            'Knoah Mari' => [
+                'sales' => ['table' => 'knoah_mari_sales_receipts', 'category' => 'Sales', 'category_id' => 'sales', 'sub_category_id' => 'knoah-mari-sales'],
+                'expenses' => ['table' => 'knoah_mari_expense_receipts', 'category' => 'Expenses', 'category_id' => 'expenses', 'sub_category_id' => 'expenses-knoah-mari'],
+            ],
+            'Red Goose' => [
+                'sales' => ['table' => 'red_goose_sales_receipts', 'category' => 'Sales', 'category_id' => 'sales', 'sub_category_id' => 'red-goose-sales'],
+                'expenses' => ['table' => 'red_goose_expense_receipts', 'category' => 'Expenses', 'category_id' => 'expenses', 'sub_category_id' => 'expenses-red-goose'],
+            ],
+            'STC' => [
+                'sales' => ['table' => 'stc_sales_receipts', 'category' => 'Sales', 'category_id' => 'sales', 'sub_category_id' => 'stc-sales'],
+                'expenses' => ['table' => 'stc_expense_receipts', 'category' => 'Expenses', 'category_id' => 'expenses', 'sub_category_id' => 'expenses-stc'],
+            ],
+        ];
+
+        $target = $tableMap[$entity][$entryType] ?? null;
+        if (!$target) {
+            throw new InvalidArgumentException("Unsupported branch or entry type: {$entity} / {$entryType}.");
+        }
+
+        $tableName = $target['table'];
+        $modelClass = $this->resolveModelClass($tableName);
+        $monthNames = [1 => 'JAN', 2 => 'FEB', 3 => 'MAR', 4 => 'APR', 5 => 'MAY', 6 => 'JUN', 7 => 'JUL', 8 => 'AUG', 9 => 'SEP', 10 => 'OCT', 11 => 'NOV', 12 => 'DEC'];
+
+        // Preload existing date+amount signatures to avoid N+1 duplicate queries
+        $existingSignatures = [];
+        if ($skipDuplicates) {
+            $dates = array_values(array_unique(array_column($rows, 'receipt_date')));
+            $existingRows = $modelClass::query()
+                ->where('entity', $entity)
+                ->whereIn('receipt_date', $dates)
+                ->get(['receipt_date', 'amount', 'establishment', 'description', 'preview_data']);
+
+            foreach ($existingRows as $ex) {
+                $amtKey = number_format((float) $ex->amount, 2, '.', '');
+                $orVal = strtolower(trim((string) ($ex->preview_data['or_number'] ?? '')));
+                $descKey = strtolower(trim((string) ($ex->description ?: $ex->establishment ?: '')));
+                $sig = $orVal !== ''
+                    ? "{$ex->receipt_date}|{$amtKey}|or:{$orVal}"
+                    : "{$ex->receipt_date}|{$amtKey}|d:{$descKey}";
+                $existingSignatures[$sig] = true;
+            }
+        }
+
+        $created = [];
+        $skippedCount = 0;
+        $totalAmount = 0.0;
+        $now = now();
+
+        DB::transaction(function () use (
+            $user,
+            $entity,
+            $entryType,
+            $target,
+            $tableName,
+            $modelClass,
+            $rows,
+            $skipDuplicates,
+            &$existingSignatures,
+            &$created,
+            &$skippedCount,
+            &$totalAmount,
+            $monthNames,
+            $now
+        ) {
+            $labelType = $entryType === 'sales' ? 'Sales' : 'Expenses';
+
+            foreach ($rows as $idx => $row) {
+                $receiptDate = trim((string) $row['receipt_date']);
+                $amount = round((float) $row['amount'], 2);
+                $amtKey = number_format($amount, 2, '.', '');
+                $description = trim((string) ($row['description'] ?? ''));
+                $establishment = trim((string) ($row['establishment'] ?? '')) ?: $entity;
+                $orNumber = trim((string) ($row['or_number'] ?? ''));
+
+                if ($skipDuplicates) {
+                    $descKey = strtolower($description ?: $establishment);
+                    $sig = $orNumber !== ''
+                        ? "{$receiptDate}|{$amtKey}|or:" . strtolower($orNumber)
+                        : "{$receiptDate}|{$amtKey}|d:{$descKey}";
+
+                    if (isset($existingSignatures[$sig])) {
+                        $skippedCount++;
+                        continue;
+                    }
+                    $existingSignatures[$sig] = true;
+                }
+
+                $parts = explode('-', $receiptDate);
+                $year = $parts[0] ?? date('Y');
+                $monthNum = (int) ($parts[1] ?? date('n'));
+                $monthShort = $monthNames[$monthNum] ?? strtoupper(date('M'));
+                $subCategory = "{$entity} {$labelType} {$year}";
+                $title = $description !== '' ? mb_substr($description, 0, 120) : "{$entity} {$labelType} ({$receiptDate})";
+                $fileName = sprintf('Import_%s_%s_%s_%d.xlsx', strtoupper(str_replace(' ', '_', $entity)), strtoupper($entryType), $receiptDate, $idx + 1);
+
+                $recordData = [
+                    'user_id' => $user->id,
+                    'file_name' => $fileName,
+                    'title' => $title,
+                    'establishment' => $establishment,
+                    'receipt_date' => $receiptDate,
+                    'description' => $description !== '' ? $description : "{$labelType} entry imported from spreadsheet",
+                    'category' => $target['category'],
+                    'category_id' => $target['category_id'],
+                    'sub_category' => $subCategory,
+                    'sub_category_id' => $target['sub_category_id'],
+                    'entity' => $entity,
+                    'year' => (string) $year,
+                    'month' => $monthShort,
+                    'amount' => $amount,
+                    'currency' => 'PHP',
+                    'quantity' => 1,
+                    'unit' => 'entry',
+                    'status' => 'Imported',
+                    'file_format' => 'XLSX',
+                    'file_size' => 'Imported',
+                    'notes' => trim(implode(' | ', array_filter([
+                        "Imported {$labelType}",
+                        "Establishment: {$establishment}",
+                        "Date: {$receiptDate}",
+                        $orNumber !== '' ? "OR#: {$orNumber}" : null,
+                        $description !== '' ? "Details: {$description}" : null,
+                    ]))),
+                    'tags' => ['imported', $entryType, strtolower(str_replace(' ', '-', $entity))],
+                    'preview_data' => array_filter([
+                        'import_source' => 'excel_import',
+                        'or_number' => $orNumber !== '' ? $orNumber : null,
+                        'establishment' => $establishment,
+                        'receipt_date' => $receiptDate,
+                    ], fn ($v) => $v !== null),
+                    'scanned_at' => $now,
+                ];
+
+                $saved = $modelClass::create($recordData);
+
+                $mirrorData = $recordData;
+                $mirrorData['id'] = $saved->id;
+                InventoryItem::create($mirrorData);
+
+                $created[] = $saved;
+                $totalAmount += $amount;
+            }
+        });
+
+        if (count($created) > 0) {
+            $this->invalidateReceiptCache();
+        }
+
+        return [
+            'imported_count' => count($created),
+            'skipped_count' => $skippedCount,
+            'total_amount' => round($totalAmount, 2),
+            'table' => $tableName,
+            'receipts' => $created,
+        ];
+    }
 }

@@ -506,3 +506,207 @@ export function exportRecordsToExcel({ folderLabel = 'Inventory Records', folder
     }
   }
 }
+
+function pad2(v) {
+  return String(v).padStart(2, '0');
+}
+
+/**
+ * Normalize an Excel cell value (Date, serial number, YYYY-MM-DD, YYYY-DD-MM, or MM/DD/YYYY)
+ * into a local calendar YYYY-MM-DD string, or '' if invalid.
+ */
+function normalizeImportDate(raw) {
+  if (raw == null || raw === '') return '';
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    const y = raw.getFullYear();
+    const m = raw.getMonth() + 1;
+    const d = raw.getDate();
+    return `${y}-${pad2(m)}-${pad2(d)}`;
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 20000 && raw < 80000) {
+    const parsed = XLSX.SSF?.parse_date_code?.(raw);
+    if (parsed && parsed.y && parsed.m && parsed.d) {
+      return `${parsed.y}-${pad2(parsed.m)}-${pad2(parsed.d)}`;
+    }
+  }
+  const str = String(raw).trim();
+  if (!str) return '';
+
+  const iso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (iso) {
+    const y = Number(iso[1]);
+    let m = Number(iso[2]);
+    let d = Number(iso[3]);
+    if (m > 12 && d >= 1 && d <= 12) { const tmp = m; m = d; d = tmp; }
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) {
+      return `${y}-${pad2(m)}-${pad2(d)}`;
+    }
+    return '';
+  }
+
+  const slash = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (slash) {
+    let m = Number(slash[1]);
+    let d = Number(slash[2]);
+    const y = Number(slash[3]);
+    if (m > 12 && d >= 1 && d <= 12) { const tmp = m; m = d; d = tmp; }
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) {
+      return `${y}-${pad2(m)}-${pad2(d)}`;
+    }
+    return '';
+  }
+
+  const parsedDt = new Date(str);
+  if (!Number.isNaN(parsedDt.getTime())) {
+    return `${parsedDt.getFullYear()}-${pad2(parsedDt.getMonth() + 1)}-${pad2(parsedDt.getDate())}`;
+  }
+  return '';
+}
+
+function parseImportAmount(raw) {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
+  }
+  const cleaned = String(raw ?? '').replace(/[₱$,\s]|php/gi, '').trim();
+  if (!cleaned) return 0;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? Math.round(num * 100) / 100 : 0;
+}
+
+/**
+ * Download a ready-to-fill Excel template for Sales or Expenses bulk import.
+ */
+export const downloadImportTemplate = (entryType = 'sales', branchName = 'PETC') => {
+  const isSales = entryType === 'sales';
+  const label = isSales ? 'Sales' : 'Expenses';
+  const today = new Date();
+  const sampleDate = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
+
+  const headers = ['Date (YYYY-MM-DD)', 'Description', 'Establishment / Source', 'OR / Ref #', 'Amount (PHP)'];
+  const sampleRow = isSales
+    ? [sampleDate, `${branchName} Daily Sales Summary`, branchName, 'OR-1001', 2500]
+    : [sampleDate, 'Office Supplies & Utilities', 'Supplier / Store Name', 'INV-204', 850];
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
+  ws['!cols'] = [{ wch: 18 }, { wch: 32 }, { wch: 24 }, { wch: 16 }, { wch: 16 }];
+
+  for (let c = 0; c < headers.length; c++) {
+    const addr = XLSX.utils.encode_cell({ r: 0, c });
+    if (ws[addr]) {
+      ws[addr].s = {
+        font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: isSales ? '059669' : 'DC2626' } },
+        alignment: { horizontal: c === 4 ? 'right' : 'left', vertical: 'center' },
+      };
+    }
+  }
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `${label} Import`);
+  const safeBranch = String(branchName || 'KM100').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const fileName = `${safeBranch}_${label}_Import_Template.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  return fileName;
+};
+
+/**
+ * Parse an uploaded .xlsx, .xls, or .csv file into validated Sales/Expenses import rows.
+ */
+export const parseImportSpreadsheet = async (file, defaultBranch = 'PETC') => {
+  const buffer = await file.arrayBuffer();
+  const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
+  const firstSheetName = wb.SheetNames?.[0];
+  if (!firstSheetName) {
+    throw new Error('The uploaded spreadsheet has no sheets.');
+  }
+
+  const ws = wb.Sheets[firstSheetName];
+  const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+  if (!Array.isArray(matrix) || matrix.length < 2) {
+    throw new Error('The spreadsheet needs a header row and at least one data row.');
+  }
+
+  let headerRowIdx = 0;
+  for (let i = 0; i < Math.min(matrix.length, 10); i++) {
+    const cells = (matrix[i] || []).map(c => String(c ?? '').trim().toLowerCase());
+    const hasDateCol = cells.some(c => c.includes('date'));
+    const hasAmtCol = cells.some(c => c.includes('amount') || c.includes('total') || c.includes('php'));
+    if (hasDateCol && hasAmtCol) {
+      headerRowIdx = i;
+      break;
+    }
+    const nonEmpty = cells.filter(Boolean);
+    if (nonEmpty.length >= 2 && headerRowIdx === 0) {
+      headerRowIdx = i;
+    }
+  }
+
+  const rawHeaders = (matrix[headerRowIdx] || []).map(h => String(h ?? '').trim());
+  const normHeaders = rawHeaders.map(h => h.toLowerCase());
+
+  const findCol = (patterns) => normHeaders.findIndex(h => patterns.some(p => h.includes(p)));
+
+  const colMap = {
+    date: findCol(['receipt date', 'receipt_date', 'date', 'scanned']),
+    description: findCol(['document title', 'description', 'particular', 'detail', 'title', 'item', 'remark']),
+    establishment: findCol(['establishment', 'source', 'store', 'vendor', 'payee', 'branch', 'supplier']),
+    orNumber: findCol(['invoice / or', 'or / ref', 'or#', 'or no', 'ref', 'invoice', 'receipt #', 'receipt no']),
+    amount: findCol(['amount', 'total', 'sales', 'expense', 'price', 'php']),
+  };
+
+  if (colMap.date === -1) colMap.date = 0;
+  if (colMap.amount === -1) colMap.amount = Math.min(4, Math.max(1, rawHeaders.length - 1));
+
+  const parsedRows = [];
+  for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r] || [];
+    const joined = row.map(c => String(c ?? '').trim()).filter(Boolean).join(' ').toLowerCase();
+    if (!joined) continue;
+    // Skip summary/footer rows from KM100 Audit Exports
+    if (joined.includes('total amount (php)') || joined.includes('official audit copy') || joined.startsWith('total amount')) {
+      continue;
+    }
+
+    const rawDate = row[colMap.date];
+    const rawDesc = colMap.description >= 0 ? row[colMap.description] : '';
+    const rawEst = colMap.establishment >= 0 ? row[colMap.establishment] : '';
+    const rawOr = colMap.orNumber >= 0 ? row[colMap.orNumber] : '';
+    const rawAmt = row[colMap.amount];
+
+    const receiptDate = normalizeImportDate(rawDate);
+    const amount = parseImportAmount(rawAmt);
+    const description = String(rawDesc ?? '').trim();
+    const establishment = String(rawEst ?? '').trim() || defaultBranch;
+    const orNumber = String(rawOr ?? '').trim();
+
+    const errors = [];
+    if (!receiptDate) errors.push('Invalid or missing date');
+    if (!(amount > 0)) errors.push('Amount must be > 0');
+
+    parsedRows.push({
+      rowNumber: r + 1,
+      receipt_date: receiptDate,
+      raw_date: String(rawDate ?? '').trim(),
+      description,
+      establishment,
+      or_number: orNumber,
+      amount,
+      valid: errors.length === 0,
+      errors,
+    });
+  }
+
+  const validRows = parsedRows.filter(r => r.valid);
+  const totalAmount = Math.round(validRows.reduce((sum, r) => sum + r.amount, 0) * 100) / 100;
+
+  return {
+    fileName: file.name,
+    rows: parsedRows,
+    totalRows: parsedRows.length,
+    validCount: validRows.length,
+    invalidCount: parsedRows.length - validRows.length,
+    totalAmount,
+  };
+};

@@ -72,6 +72,7 @@ Route::prefix('v1')->group(function () {
         // Receipt and inventory management
         Route::get('/receipts', [ReceiptController::class, 'index']);
         Route::post('/receipts', [ReceiptController::class, 'store']);
+        Route::post('/receipts/import', [ReceiptController::class, 'import']);
         Route::get('/receipts/{id}', [ReceiptController::class, 'show']);
         Route::put('/receipts/{id}', [ReceiptController::class, 'update']);
         Route::delete('/receipts/{id}', [ReceiptController::class, 'destroy']);
