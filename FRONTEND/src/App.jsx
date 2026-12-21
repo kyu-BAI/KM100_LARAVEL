@@ -1743,6 +1743,7 @@ export default function App() {
   };
 
   const openImportDocument = () => {
+    if (!isAdmin) return;
     stopCamera();
     setEditingConsumableId(null);
     setInsertedFile(null);

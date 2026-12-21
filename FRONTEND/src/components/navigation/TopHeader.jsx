@@ -300,7 +300,7 @@ export default React.memo(function TopHeader({
       )}
 
       <View style={[styles.topHeaderRight, isSmallMobile && { gap: 5 }]}>
-        {(isAdmin || isManager) && onOpenImport && (
+        {isAdmin && onOpenImport && (
           <TouchableOpacity
             style={{
               flexDirection: 'row',
@@ -321,7 +321,7 @@ export default React.memo(function TopHeader({
             <Upload size={15} color={isLight ? SURFACES.textSecondary : '#94a3b8'} />
             {!isSmallMobile && (
               <Text style={{ fontSize: 12, fontWeight: '700', color: isLight ? '#252525' : '#f8fafc' }}>
-                IMPORT
+                Import
               </Text>
             )}
           </TouchableOpacity>
